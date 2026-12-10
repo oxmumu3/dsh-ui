@@ -1,6 +1,6 @@
 {
   "name": "@oxmumu3/dsh-ui",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Host-native, zero-dependency, source-copy plugin design system and component kit for DeepSeek Harness (DSH).",
   "type": "module",
   "license": "MIT",

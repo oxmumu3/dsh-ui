@@ -300,7 +300,7 @@ function main() {
     console.log(JSON.stringify(buildDocs({ write: true }), null, 2));
   } else {
     console.log([
-      'dsh-ui v1.0.0 — DeepSeek Harness Plugin Design System CLI',
+      'dsh-ui v1.0.1 — DeepSeek Harness Plugin Design System CLI',
       '',
       'Commands:',
       '  dsh-ui list',
