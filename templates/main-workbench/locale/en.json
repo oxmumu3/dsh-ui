@@ -1,0 +1,12 @@
+{
+  "title": "Workbench Starter",
+  "tabs": {
+    "overview": "Overview",
+    "settings": "Preferences"
+  },
+  "actions": {
+    "createRule": "New rule",
+    "confirm": "Confirm",
+    "close": "Close"
+  }
+}

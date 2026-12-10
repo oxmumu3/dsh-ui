@@ -1,0 +1,1157 @@
+/**
+ * dsh-ui component styles (v1.0.0)
+ * - Zero-specificity reset inside :where(.dui-root)
+ * - Container queries (@container) for DSH split-pane responsiveness
+ * - Two-level button specificity to survive global button{padding:0} resets
+ * - Explicit corner-shape: round on all circular/pill controls (DSH 0.2.3+ squircle rule)
+ * - Explicit CSS transition properties only; respects prefers-reduced-motion
+ */
+
+:where(.dui-root),
+:where(.dui-root) *,
+:where(.dui-root) *::before,
+:where(.dui-root) *::after {
+  box-sizing: border-box;
+}
+
+:where(.dui-root) h1,
+:where(.dui-root) h2,
+:where(.dui-root) h3,
+:where(.dui-root) p {
+  margin: 0;
+}
+
+.dui-root {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  color: var(--dui-ink);
+  background: var(--dui-bg);
+}
+
+/* 1. PanelShell: owned scroll port inside DSH main slot + @container host */
+.dui-panel {
+  container-type: inline-size;
+  container-name: dui-panel;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--dui-bg);
+}
+
+.dui-panel--host-clearance {
+  padding-top: var(--dui-frame-top);
+}
+
+.dui-panel-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--dui-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--dui-space-5);
+}
+
+.dui-panel-inner {
+  width: 100%;
+  max-width: 980px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dui-space-5);
+}
+
+/* 2. Topbar: single-line chrome-aware header */
+.dui-topbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-3);
+  min-height: 48px;
+  padding: 8px var(--dui-space-5);
+  padding-inline-start: calc(var(--dui-space-5) + var(--dui-frame-leading));
+  border-bottom: var(--dui-hairline) solid var(--dui-border-subtle);
+  background: var(--dui-bg);
+}
+
+.dui-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--dui-space-4);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dui-topbar-brand {
+  font-size: var(--dui-text-body);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--dui-ink);
+  white-space: nowrap;
+}
+
+.dui-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--dui-space-2);
+  flex-shrink: 0;
+}
+
+/* 3. Section & Divider: direct semantic heading, zero decorative eyebrows */
+.dui-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dui-space-3);
+  min-width: 0;
+}
+
+.dui-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--dui-space-3);
+  flex-wrap: wrap;
+}
+
+.dui-section-title {
+  font-size: var(--dui-text-title);
+  font-weight: 600;
+  line-height: var(--dui-leading-tight);
+  letter-spacing: -0.015em;
+  color: var(--dui-ink);
+  overflow-wrap: anywhere;
+}
+
+.dui-section-desc {
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-2);
+  max-width: 65ch;
+  line-break: strict;
+  overflow-wrap: anywhere;
+}
+
+.dui-divider {
+  width: 100%;
+  height: var(--dui-hairline);
+  border: 0;
+  margin: 0;
+  background: var(--dui-border-subtle);
+}
+
+/* 4. Colophon */
+.dui-colophon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-3);
+  flex-wrap: wrap;
+  padding-top: var(--dui-space-4);
+  border-top: var(--dui-hairline) solid var(--dui-border-subtle);
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-3);
+}
+
+.dui-colophon-links {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dui-space-3);
+}
+
+.dui-link {
+  color: var(--dui-ink-2);
+  text-decoration: none;
+  transition: color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-link:hover {
+  color: var(--dui-accent);
+  text-decoration: underline;
+}
+
+/* 5. Button: two-level class specificity survives global button resets */
+.dui-btn.dui-btn--base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--dui-ctrl-h);
+  padding: 0 13px;
+  border-radius: var(--dui-radius-sm);
+  border: var(--dui-hairline) solid transparent;
+  font-family: inherit;
+  font-size: var(--dui-text-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  background: transparent;
+  color: var(--dui-ink);
+  transition:
+    background-color var(--dui-dur-fast) var(--dui-ease),
+    border-color var(--dui-dur-fast) var(--dui-ease),
+    color var(--dui-dur-fast) var(--dui-ease),
+    opacity var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-btn.dui-btn--sm {
+  height: var(--dui-ctrl-h-sm);
+  padding: 0 10px;
+}
+
+.dui-btn.dui-btn--icon {
+  width: var(--dui-ctrl-h);
+  padding: 0;
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+.dui-btn.dui-btn--icon.dui-btn--sm {
+  width: var(--dui-ctrl-h-sm);
+}
+
+.dui-btn.dui-btn--primary {
+  background: var(--dui-primary);
+  color: var(--dui-on-primary);
+  border-color: var(--dui-primary);
+}
+
+.dui-btn.dui-btn--primary:hover:not(:disabled) {
+  background: var(--dui-primary-hover);
+  border-color: var(--dui-primary-hover);
+}
+
+.dui-btn.dui-btn--secondary {
+  background: var(--dui-surface);
+  color: var(--dui-ink);
+  border-color: var(--dui-border);
+}
+
+.dui-btn.dui-btn--secondary:hover:not(:disabled) {
+  background: var(--dui-surface-hover);
+  border-color: var(--dui-border-strong);
+}
+
+.dui-btn.dui-btn--ghost {
+  background: transparent;
+  color: var(--dui-ink-2);
+  border-color: transparent;
+}
+
+.dui-btn.dui-btn--ghost:hover:not(:disabled) {
+  background: var(--dui-interactive-hover);
+  color: var(--dui-ink);
+}
+
+.dui-btn.dui-btn--danger {
+  background: var(--dui-danger-soft);
+  color: var(--dui-danger);
+  border-color: rgba(200, 30, 30, 0.24);
+}
+
+.dui-btn.dui-btn--danger:hover:not(:disabled) {
+  background: var(--dui-danger);
+  color: var(--dui-on-color);
+  border-color: var(--dui-danger);
+}
+
+.dui-btn.dui-btn--base:disabled,
+.dui-btn.dui-btn--base[aria-disabled="true"] {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
+.dui-btn.dui-btn--base:focus-visible,
+.dui-seg-item:focus-visible,
+.dui-tab:focus-visible,
+.dui-switch:focus-visible,
+.dui-input:focus-visible,
+.dui-textarea:focus-visible {
+  outline: var(--dui-focus-width) solid var(--dui-focus-ring);
+  outline-offset: 2px;
+}
+
+html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
+  outline-color: transparent;
+}
+
+/* 6. SegmentedControl: single-choice selector rail (replaces button walls) */
+.dui-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--dui-radius-sm);
+  background: var(--dui-surface-subtle);
+  border: var(--dui-hairline) solid var(--dui-border-subtle);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.dui-seg-item {
+  height: calc(var(--dui-ctrl-h-sm) - 2px);
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(var(--dui-radius-sm) - 2px);
+  background: transparent;
+  color: var(--dui-ink-2);
+  font-family: inherit;
+  font-size: var(--dui-text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dui-dur-fast) var(--dui-ease),
+    color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-seg-item:hover {
+  color: var(--dui-ink);
+}
+
+.dui-seg-item[aria-checked="true"],
+.dui-seg-item[aria-selected="true"] {
+  background: var(--dui-overlay);
+  color: var(--dui-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* 7. Tabs */
+.dui-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dui-space-1);
+  border-bottom: var(--dui-hairline) solid var(--dui-border-subtle);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.dui-tab {
+  position: relative;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--dui-ink-2);
+  font-family: inherit;
+  font-size: var(--dui-text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: var(--dui-radius-xs);
+  transition: color var(--dui-dur-fast) var(--dui-ease), background-color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-tab:hover {
+  color: var(--dui-ink);
+  background: var(--dui-interactive-hover);
+}
+
+.dui-tab[aria-selected="true"] {
+  color: var(--dui-ink);
+  font-weight: 600;
+}
+
+.dui-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 2px;
+  background: var(--dui-ink);
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+/* 8. Switch (pill track + circular thumb, both explicit corner-shape: round) */
+.dui-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 22px;
+  padding: 2px;
+  border: var(--dui-hairline) solid var(--dui-border);
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--dui-surface-subtle);
+  cursor: pointer;
+  transition:
+    background-color var(--dui-dur-fast) var(--dui-ease),
+    border-color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-switch[aria-checked="true"] {
+  background: var(--dui-accent);
+  border-color: var(--dui-accent);
+}
+
+.dui-switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dui-switch-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--dui-switch-thumb);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+  transform: translateX(0);
+  transition: transform var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-switch[aria-checked="true"] .dui-switch-thumb {
+  transform: translateX(16px);
+  background: var(--dui-on-color);
+}
+
+/* 9. Input, Textarea & SearchField */
+.dui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dui-field-label {
+  font-size: var(--dui-text-sm);
+  font-weight: 500;
+  color: var(--dui-ink);
+}
+
+.dui-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.dui-input,
+.dui-textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 11px;
+  border-radius: var(--dui-radius-sm);
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-bg);
+  color: var(--dui-ink);
+  font-family: inherit;
+  font-size: var(--dui-text-body);
+  line-height: 1.45;
+  transition: border-color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-input {
+  height: var(--dui-ctrl-h);
+}
+
+.dui-input-wrap--has-suffix .dui-input {
+  padding-inline-end: 56px;
+}
+
+.dui-textarea {
+  min-height: 78px;
+  resize: vertical;
+}
+
+.dui-input:hover,
+.dui-textarea:hover {
+  border-color: var(--dui-border-strong);
+}
+
+.dui-input::placeholder,
+.dui-textarea::placeholder {
+  color: var(--dui-ink-3);
+}
+
+.dui-input-suffix {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dui-field-hint {
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-3);
+}
+
+/* 10. SettingsRow (responsive horizontal -> stacked in narrow split panes) */
+.dui-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-4);
+  padding: var(--dui-pad-row-y) var(--dui-pad-row-x);
+  min-width: 0;
+}
+
+.dui-settings-row + .dui-settings-row {
+  border-top: var(--dui-hairline) solid var(--dui-border-subtle);
+}
+
+.dui-settings-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dui-settings-title {
+  font-size: var(--dui-text-body);
+  font-weight: 500;
+  color: var(--dui-ink);
+}
+
+.dui-settings-desc {
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-2);
+  overflow-wrap: anywhere;
+}
+
+.dui-settings-ctrl {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dui-space-2);
+}
+
+/* 11. Card (single flat surface, zero nested card-in-card cages) */
+.dui-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dui-space-3);
+  padding: var(--dui-pad-card);
+  border-radius: var(--dui-radius-md);
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-surface);
+  min-width: 0;
+}
+
+.dui-card--flush {
+  padding: 0;
+  gap: 0;
+}
+
+.dui-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--dui-space-3);
+  min-width: 0;
+}
+
+.dui-card-title {
+  font-size: var(--dui-text-body);
+  font-weight: 600;
+  color: var(--dui-ink);
+  overflow-wrap: anywhere;
+}
+
+.dui-card-meta {
+  font-size: var(--dui-text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--dui-ink-3);
+  white-space: nowrap;
+}
+
+.dui-card-body {
+  min-width: 0;
+  font-size: var(--dui-text-body);
+  color: var(--dui-ink-2);
+}
+
+.dui-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--dui-space-2);
+  padding-top: var(--dui-space-2);
+  border-top: var(--dui-hairline) solid var(--dui-border-subtle);
+}
+
+/* 12. List & ListRow (uniform scannable cadence) */
+.dui-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--dui-radius-md);
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-surface);
+  overflow: hidden;
+}
+
+.dui-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-3);
+  padding: var(--dui-pad-row-y) var(--dui-pad-row-x);
+  min-width: 0;
+  transition: background-color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-row + .dui-row {
+  border-top: var(--dui-hairline) solid var(--dui-border-subtle);
+}
+
+.dui-row--interactive:hover {
+  background: var(--dui-surface-hover);
+}
+
+.dui-row-main {
+  display: flex;
+  align-items: center;
+  gap: var(--dui-space-3);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dui-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dui-row-title {
+  font-size: var(--dui-text-body);
+  font-weight: 500;
+  color: var(--dui-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dui-row-sub {
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dui-row-aside {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dui-space-2);
+  flex-shrink: 0;
+}
+
+.dui-meta-num {
+  font-size: var(--dui-text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--dui-ink-3);
+  white-space: nowrap;
+}
+
+/* 13. StatusIndicator: mandatory text label, circular dot + corner-shape: round, pulse ONLY on running */
+.dui-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--dui-text-sm);
+  font-weight: 500;
+  color: var(--dui-ink-2);
+  white-space: nowrap;
+}
+
+.dui-status-dot {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  corner-shape: round;
+  flex-shrink: 0;
+  background: var(--dui-idle);
+}
+
+.dui-status[data-state="running"] .dui-status-dot {
+  background: var(--dui-accent);
+}
+
+.dui-status[data-state="running"] .dui-status-dot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  corner-shape: round;
+  border: 1.5px solid var(--dui-accent);
+  opacity: 0.45;
+  animation: dui-pulse 1.8s var(--dui-ease) infinite;
+}
+
+.dui-status[data-state="wait"] .dui-status-dot {
+  background: var(--dui-warn);
+  box-shadow: 0 0 0 3px var(--dui-warn-soft);
+}
+
+.dui-status[data-state="done"] .dui-status-dot {
+  background: var(--dui-success);
+}
+
+.dui-status[data-state="error"] .dui-status-dot {
+  background: var(--dui-danger);
+}
+
+.dui-status[data-state="idle"] .dui-status-dot {
+  background: var(--dui-idle);
+}
+
+@keyframes dui-pulse {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.15;
+  }
+}
+
+/* 14. Dialog: native top-layer <dialog> */
+.dui-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  margin: auto;
+  padding: 0;
+  border: var(--dui-hairline) solid var(--dui-border-strong);
+  border-radius: var(--dui-radius-lg);
+  background: var(--dui-overlay);
+  color: var(--dui-ink);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+
+.dui-dialog::backdrop {
+  background: var(--dui-mask);
+}
+
+.dui-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-3);
+  padding: 14px 18px;
+  border-bottom: var(--dui-hairline) solid var(--dui-border-subtle);
+}
+
+.dui-dialog-title {
+  font-size: var(--dui-text-body);
+  font-weight: 600;
+  color: var(--dui-ink);
+}
+
+.dui-dialog-body {
+  padding: 16px 18px;
+  font-size: var(--dui-text-body);
+  color: var(--dui-ink-2);
+  overflow-y: auto;
+  max-height: 60vh;
+}
+
+.dui-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--dui-space-2);
+  padding: 12px 18px;
+  border-top: var(--dui-hairline) solid var(--dui-border-subtle);
+  background: var(--dui-surface);
+}
+
+/* 15. Feedback: Toast (Undo), EmptyState (zero hype), Skeleton */
+.dui-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--dui-space-3);
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 10px 14px;
+  border-radius: var(--dui-radius-md);
+  background: var(--dui-toast-bg);
+  color: var(--dui-toast-ink);
+  font-size: var(--dui-text-sm);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+}
+
+.dui-toast-msg {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dui-toast-action.dui-btn--base {
+  color: var(--dui-toast-action);
+  font-weight: 600;
+  padding: 0 8px;
+  height: 26px;
+}
+
+.dui-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--dui-space-2);
+  padding: var(--dui-space-5);
+  border-radius: var(--dui-radius-md);
+  border: var(--dui-hairline) dashed var(--dui-border);
+  background: var(--dui-bg);
+}
+
+.dui-empty-title {
+  font-size: var(--dui-text-body);
+  font-weight: 600;
+  color: var(--dui-ink);
+}
+
+.dui-empty-desc {
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-2);
+  max-width: 56ch;
+}
+
+.dui-skeleton {
+  display: block;
+  width: 100%;
+  height: 14px;
+  border-radius: var(--dui-radius-xs);
+  background: var(--dui-skeleton);
+}
+
+/* 16. ActionCard: DSH ctx.actionCards conversation turn-tail contract */
+.dui-action-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dui-space-3);
+  padding: var(--dui-pad-card);
+  border-radius: var(--dui-radius-md);
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-surface);
+}
+
+.dui-action-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-2);
+}
+
+.dui-action-card-title {
+  font-size: var(--dui-text-body);
+  font-weight: 600;
+  color: var(--dui-ink);
+}
+
+.dui-action-card-summary {
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-2);
+  line-height: var(--dui-leading-body);
+  overflow-wrap: anywhere;
+}
+
+.dui-action-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-2);
+  flex-wrap: wrap;
+}
+
+.dui-action-card-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dui-space-2);
+}
+
+.dui-action-card-decision {
+  font-size: var(--dui-text-sm);
+  font-weight: 500;
+  color: var(--dui-ink-2);
+}
+
+/* 17. ExecutionTrace: collapsible agent/tool trajectory timeline */
+.dui-trace {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--dui-radius-md);
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-surface);
+  overflow: hidden;
+}
+
+.dui-trace-step {
+  display: flex;
+  flex-direction: column;
+}
+
+.dui-trace-step + .dui-trace-step {
+  border-top: var(--dui-hairline) solid var(--dui-border-subtle);
+}
+
+.dui-trace-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-3);
+  padding: 10px var(--dui-pad-row-x);
+  border: 0;
+  background: transparent;
+  color: var(--dui-ink);
+  font-family: inherit;
+  font-size: var(--dui-text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-trace-trigger:hover {
+  background: var(--dui-surface-hover);
+}
+
+.dui-trace-left {
+  display: flex;
+  align-items: center;
+  gap: var(--dui-space-2);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dui-trace-title {
+  font-weight: 500;
+  color: var(--dui-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dui-trace-detail {
+  padding: 0 var(--dui-pad-row-x) 12px 30px;
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-2);
+}
+
+/* 18. ApprovalBanner: clear reversibility & target scope */
+.dui-approval {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dui-space-3);
+  padding: var(--dui-pad-card);
+  border-radius: var(--dui-radius-md);
+  border: var(--dui-hairline) solid var(--dui-border-strong);
+  border-inline-start: 3px solid var(--dui-warn);
+  background: var(--dui-surface);
+}
+
+.dui-approval[data-risk="irreversible"] {
+  border-inline-start-color: var(--dui-danger);
+}
+
+.dui-approval-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--dui-space-2);
+  flex-wrap: wrap;
+}
+
+.dui-approval-title {
+  font-size: var(--dui-text-body);
+  font-weight: 600;
+  color: var(--dui-ink);
+}
+
+.dui-approval-scope {
+  font-size: var(--dui-text-sm);
+  font-family: var(--dui-font-code);
+  color: var(--dui-ink-2);
+  word-break: break-all;
+}
+
+.dui-approval-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-2);
+  flex-wrap: wrap;
+}
+
+/* 19. CodeSnippet & KeyValueList */
+.dui-code-box {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--dui-radius-sm);
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-code-bg);
+  overflow: hidden;
+}
+
+.dui-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-2);
+  padding: 6px 10px;
+  border-bottom: var(--dui-hairline) solid var(--dui-border-subtle);
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-2);
+}
+
+.dui-code-pre {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  font-family: var(--dui-font-code);
+  font-size: var(--dui-text-code);
+  line-height: 1.55;
+  color: var(--dui-ink);
+}
+
+.dui-kv-list {
+  display: grid;
+  grid-template-columns: minmax(110px, max-content) minmax(0, 1fr);
+  gap: 8px 16px;
+  font-size: var(--dui-text-sm);
+}
+
+.dui-kv-key {
+  color: var(--dui-ink-2);
+  font-weight: 500;
+}
+
+.dui-kv-val {
+  color: var(--dui-ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* 20. Tooltip & Kbd */
+.dui-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--dui-radius-xs);
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-surface-subtle);
+  color: var(--dui-ink-2);
+  font-family: var(--dui-font-code);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.dui-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.dui-tooltip-bubble {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 5px 8px;
+  border-radius: var(--dui-radius-xs);
+  background: var(--dui-tooltip-bg);
+  color: var(--dui-tooltip-ink);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-tooltip-wrap:hover .dui-tooltip-bubble,
+.dui-tooltip-wrap:focus-within .dui-tooltip-bubble {
+  opacity: 1;
+}
+
+/* Grid helpers */
+.dui-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dui-gap-grid);
+}
+
+/* Container queries for real DSH Electron split-pane / rightbar responsiveness */
+@container dui-panel (max-width: 640px) {
+  .dui-panel-scroll {
+    padding: var(--dui-space-4);
+    gap: var(--dui-space-4);
+  }
+  .dui-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dui-topbar {
+    flex-wrap: wrap;
+    padding-inline: var(--dui-space-4);
+  }
+}
+
+@container dui-panel (max-width: 420px) {
+  .dui-settings-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--dui-space-2);
+  }
+  .dui-settings-ctrl {
+    justify-content: flex-start;
+  }
+  .dui-row {
+    flex-wrap: wrap;
+  }
+  .dui-kv-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+
+/* Reduced motion & Forced colors */
+@media (prefers-reduced-motion: reduce) {
+  .dui-status[data-state="running"] .dui-status-dot::after {
+    animation: none;
+  }
+  .dui-btn.dui-btn--base,
+  .dui-seg-item,
+  .dui-tab,
+  .dui-switch,
+  .dui-switch-thumb,
+  .dui-input,
+  .dui-textarea,
+  .dui-row,
+  .dui-trace-trigger,
+  .dui-tooltip-bubble,
+  .dui-link {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .dui-card,
+  .dui-list,
+  .dui-dialog,
+  .dui-btn.dui-btn--base,
+  .dui-switch {
+    border: 1px solid ButtonText;
+  }
+}

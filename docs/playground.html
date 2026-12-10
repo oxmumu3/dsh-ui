@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>dsh-ui v1.0 Studio — DeepSeek Harness Plugin Design System</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+
+    /* Core dsh-ui tokens (mirrored from tokens/dsh-tokens.css) */
+    .dui-root {
+      --dui-font-sans: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif);
+      --dui-font-code: var(--ds-font-family-code, "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", Menlo, Courier, "PingFang SC", "Microsoft YaHei");
+      --dui-text-body: var(--dsh-content-font-size, 14px);
+      --dui-text-title: calc(var(--dui-text-body) + 4px);
+      --dui-text-sm: clamp(12px, calc(var(--dui-text-body) - 1.5px), 13.5px);
+      --dui-text-code: var(--dsh-code-font-size, 12px);
+      --dui-leading-body: 1.58;
+      --dui-leading-tight: 1.3;
+
+      --dui-hairline: var(--dsh-hairline-width, 1px);
+      --dui-radius-xs: var(--dsw-radius-xs, 4px);
+      --dui-radius-sm: var(--dsw-radius-sm, 8px);
+      --dui-radius-md: var(--dsw-radius-md, 12px);
+      --dui-radius-lg: var(--dsw-radius-lg, 16px);
+      --dui-frame-leading: var(--dsh-frame-leading-clearance, 0px);
+      --dui-frame-top: var(--dsh-frame-top-clearance, 0px);
+
+      --dui-space-1: 4px;
+      --dui-space-2: 8px;
+      --dui-space-3: 12px;
+      --dui-space-4: 16px;
+      --dui-space-5: 20px;
+      --dui-pad-card: 16px;
+      --dui-pad-row-y: 11px;
+      --dui-pad-row-x: 14px;
+      --dui-ctrl-h: 34px;
+      --dui-ctrl-h-sm: 28px;
+      --dui-gap-grid: 14px;
+
+      --dui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --dui-dur-fast: 120ms;
+
+      --dui-bg: var(--dsw-alias-bg-base, #ffffff);
+      --dui-surface: var(--dsw-alias-card-fill, #fafafa);
+      --dui-surface-hover: var(--dsw-alias-card-fill-hover, #f5f5f5);
+      --dui-surface-subtle: var(--dsw-alias-bg-module-platform, #f5f6f7);
+      --dui-overlay: var(--dsw-alias-button-elevated-fill, #ffffff);
+      --dui-mask: var(--dsw-alias-bg-mask-1, rgba(15, 17, 21, 0.24));
+      --dui-skeleton: var(--dsw-alias-bg-skeleton, rgba(15, 17, 21, 0.06));
+
+      --dui-ink: var(--dsw-alias-label-primary, #0f1115);
+      --dui-ink-2: var(--dsw-alias-label-secondary, #525860);
+      --dui-ink-3: var(--dsw-alias-label-tertiary, #61666b);
+      --dui-border: var(--dsw-alias-border-l2, rgba(15, 17, 21, 0.10));
+      --dui-border-subtle: var(--dsw-alias-border-l1, rgba(15, 17, 21, 0.06));
+      --dui-border-strong: var(--dsw-alias-border-l3, rgba(15, 17, 21, 0.16));
+
+      --dui-primary: var(--dsw-alias-button-primary-fill, #0f1115);
+      --dui-primary-hover: var(--dsw-alias-button-primary-hover, #2d3138);
+      --dui-on-primary: var(--dsw-alias-label-primary-inverted, #ffffff);
+      --dui-on-color: var(--dsw-alias-label-on-color, #ffffff);
+      --dui-interactive-hover: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, 0.06));
+
+      --dui-accent: var(--dsw-alias-state-business-primary, #2d60d1);
+      --dui-accent-soft: var(--dsw-alias-state-business-tertiary, #eaf1fe);
+      --dui-success: var(--dsw-alias-state-success-primary, #167a3e);
+      --dui-warn: var(--dsw-alias-state-warn-label, #9c5608);
+      --dui-warn-soft: var(--dsw-alias-state-warn-tertiary, #fef5e7);
+      --dui-danger: var(--dsw-alias-state-error-primary, #c81e1e);
+      --dui-danger-soft: rgba(200, 30, 30, 0.08);
+      --dui-done: var(--dsw-alias-state-done-primary, #6d28d9);
+      --dui-idle: var(--dsw-alias-state-idle-primary, #6b7280);
+      --dui-switch-thumb: var(--dsw-alias-switch-thumb, #ffffff);
+
+      --dui-toast-bg: var(--dsw-alias-toast-bg, #24272d);
+      --dui-toast-ink: var(--dsw-alias-toast-label, #ffffff);
+      --dui-toast-action: var(--dsw-alias-toast-action, #7aaaff);
+      --dui-tooltip-bg: var(--dsw-alias-tooltip-bg, #2c2c2e);
+      --dui-tooltip-ink: var(--dsw-alias-tooltip-label, #ffffff);
+      --dui-code-bg: var(--dsw-alias-markdown-code-block, #f4f6f9);
+
+      font-family: var(--dui-font-sans);
+      font-size: var(--dui-text-body);
+      line-height: var(--dui-leading-body);
+      color: var(--dui-ink);
+      background: var(--dui-bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .dui-root[data-theme="dark"] {
+      --dui-bg: #151517;
+      --dui-surface: #212123;
+      --dui-surface-hover: #292929;
+      --dui-surface-subtle: #2c2c2e;
+      --dui-overlay: #232324;
+      --dui-mask: rgba(0, 0, 0, 0.56);
+      --dui-skeleton: rgba(255, 255, 255, 0.08);
+      --dui-ink: #f9fafb;
+      --dui-ink-2: #b8bfc9;
+      --dui-ink-3: #9ca3af;
+      --dui-border: rgba(255, 255, 255, 0.12);
+      --dui-border-subtle: rgba(255, 255, 255, 0.07);
+      --dui-border-strong: rgba(255, 255, 255, 0.20);
+      --dui-primary: #f9fafb;
+      --dui-primary-hover: #ebedf2;
+      --dui-on-primary: #0f1115;
+      --dui-interactive-hover: rgba(255, 255, 255, 0.08);
+      --dui-accent: #7aaaff;
+      --dui-accent-soft: #25334f;
+      --dui-success: #4ed17e;
+      --dui-warn: #f7ad31;
+      --dui-warn-soft: #27241f;
+      --dui-danger: #f25a5a;
+      --dui-danger-soft: rgba(242, 90, 90, 0.14);
+      --dui-done: #a78bfa;
+      --dui-switch-thumb: #adb2b8;
+      --dui-toast-bg: #2e3138;
+      --dui-toast-action: #8cb6ff;
+      --dui-tooltip-bg: #2e3138;
+      --dui-code-bg: #1b1c1f;
+    }
+
+    .dui-root[data-dui-skin="paper"] {
+      --dui-bg: #f7f5f0;
+      --dui-surface: #fcfbf8;
+      --dui-surface-hover: #f2efe8;
+      --dui-surface-subtle: #efece4;
+      --dui-overlay: #fcfbf8;
+      --dui-ink: #141820;
+      --dui-ink-2: #525864;
+      --dui-ink-3: #636873;
+      --dui-primary: #2558c4;
+      --dui-primary-hover: #1d49a8;
+      --dui-on-primary: #ffffff;
+      --dui-accent: #2558c4;
+      --dui-accent-soft: #e6eefc;
+      --dui-code-bg: #efece4;
+    }
+
+    .dui-root[data-theme="dark"][data-dui-skin="paper"] {
+      --dui-bg: #14161a;
+      --dui-surface: #1b1e24;
+      --dui-surface-hover: #22262e;
+      --dui-surface-subtle: #242831;
+      --dui-overlay: #1e222a;
+      --dui-ink: #eef1f6;
+      --dui-ink-2: #aeb6c4;
+      --dui-ink-3: #969fae;
+      --dui-primary: #7aaaff;
+      --dui-primary-hover: #95bcff;
+      --dui-on-primary: #0f1115;
+      --dui-accent: #7aaaff;
+      --dui-accent-soft: rgba(122, 170, 255, 0.16);
+      --dui-code-bg: #181b21;
+    }
+
+    .dui-root[data-dui-density="compact"] {
+      --dui-pad-card: 12px;
+      --dui-pad-row-y: 8px;
+      --dui-pad-row-x: 12px;
+      --dui-ctrl-h: 30px;
+      --dui-ctrl-h-sm: 24px;
+      --dui-gap-grid: 10px;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    :where(.dui-root), :where(.dui-root) *, :where(.dui-root) *::before, :where(.dui-root) *::after {
+      box-sizing: border-box;
+    }
+    :where(.dui-root) h1, :where(.dui-root) h2, :where(.dui-root) h3, :where(.dui-root) p {
+      margin: 0;
+    }
+
+    /* Studio layout chrome */
+    .studio-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--dui-bg);
+      color: var(--dui-ink);
+    }
+
+    .studio-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: var(--dui-hairline) solid var(--dui-border-subtle);
+      background: var(--dui-bg);
+    }
+
+    .studio-header-top {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px 20px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .studio-brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .studio-brand h1 {
+      font-size: 16px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: var(--dui-ink);
+    }
+
+    .studio-brand span {
+      font-size: var(--dui-text-sm);
+      color: var(--dui-ink-2);
+    }
+
+    .studio-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .studio-nav {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .studio-main {
+      flex: 1 1 auto;
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .studio-sim-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+      padding: 16px;
+      border-radius: var(--dui-radius-lg);
+      border: var(--dui-hairline) solid var(--dui-border);
+      background: var(--dui-surface-subtle);
+    }
+
+    .studio-sim-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .studio-sim-frame {
+      width: min(var(--sim-w, 1080px), 100%);
+      height: 600px;
+      border-radius: var(--dui-radius-md);
+      border: var(--dui-hairline) solid var(--dui-border-strong);
+      background: var(--dui-bg);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      transition: width 200ms var(--dui-ease);
+    }
+
+    .studio-ba-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+
+    .studio-gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .studio-swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .studio-swatch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: var(--dui-radius-sm);
+      border: var(--dui-hairline) solid var(--dui-border);
+      font-size: var(--dui-text-sm);
+    }
+
+    .studio-swatch-ratio {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Intentional "Raw AI Slop" before specimen (isolated inside .slop-box only) */
+    .slop-box {
+      background: linear-gradient(135deg, #f3e8ff 0%, #e0f2fe 100%);
+      border: 1px solid #d8b4fe;
+      border-radius: 16px;
+      padding: 16px;
+      color: #1e293b;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .slop-eyebrow {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: #7c3aed;
+      font-weight: 700;
+    }
+    .slop-pill-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .slop-pill {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #ede9fe;
+      color: #6d28d9;
+      border: 1px solid #c4b5fd;
+    }
+    .slop-card-nested {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .slop-btn-wall {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .slop-btn {
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #94a3b8;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* DSH UI primitive styles */
+    .dui-panel {
+      container-type: inline-size;
+      container-name: dui-panel;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      background: var(--dui-bg);
+    }
+    .dui-panel-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: var(--dui-space-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--dui-space-4);
+    }
+    .dui-panel-inner {
+      width: 100%;
+      max-width: 960px;
+      margin-inline: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--dui-space-4);
+    }
+    .dui-topbar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--dui-space-3);
+      min-height: 46px;
+      padding: 8px var(--dui-space-4);
+      border-bottom: var(--dui-hairline) solid var(--dui-border-subtle);
+      background: var(--dui-bg);
+    }
+    .dui-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: var(--dui-space-3);
+      min-width: 0;
+      flex: 1 1 auto;
+      flex-wrap: wrap;
+    }
+    .dui-topbar-brand {
+      font-weight: 600;
+      color: var(--dui-ink);
+      white-space: nowrap;
+    }
+    .dui-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: var(--dui-space-2);
+      flex-shrink: 0;
+    }
+    .dui-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--dui-space-3);
+      min-width: 0;
+    }
+    .dui-section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--dui-space-3);
+      flex-wrap: wrap;
+    }
+    .dui-section-title {
+      font-size: var(--dui-text-title);
+      font-weight: 600;
+      line-height: var(--dui-leading-tight);
+      letter-spacing: -0.015em;
+      color: var(--dui-ink);
+    }
+    .dui-section-desc {
+      font-size: var(--dui-text-sm);
+      color: var(--dui-ink-2);
+      max-width: 65ch;
+    }
+    .dui-divider {
+      width: 100%;
+      height: var(--dui-hairline);
+      border: 0;
+      margin: 0;
+      background: var(--dui-border-subtle);
+    }
+    .dui-colophon {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--dui-space-3);
+      flex-wrap: wrap;
+      padding-top: var(--dui-space-4);
+      border-top: var(--dui-hairline) solid var(--dui-border-subtle);
+      font-size: var(--dui-text-sm);
+      color: var(--dui-ink-3);
+    }
+    .dui-btn.dui-btn--base {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: var(--dui-ctrl-h);
+      padding: 0 13px;
+      border-radius: var(--dui-radius-sm);
+      border: var(--dui-hairline) solid transparent;
+      font-family: inherit;
+      font-size: var(--dui-text-sm);
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      background: transparent;
+      color: var(--dui-ink);
+      transition: background-color var(--dui-dur-fast) var(--dui-ease), border-color var(--dui-dur-fast) var(--dui-ease), color var(--dui-dur-fast) var(--dui-ease);
+    }
+    .dui-btn.dui-btn--sm {
+      height: var(--dui-ctrl-h-sm);
+      padding: 0 10px;
+    }
+    .dui-btn.dui-btn--icon {
+      width: var(--dui-ctrl-h-sm);
+      padding: 0;
+      border-radius: 999px;
+      corner-shape: round;
+    }
+    .dui-btn.dui-btn--primary {
+      background: var(--dui-primary);
+      color: var(--dui-on-primary);
+      border-color: var(--dui-primary);
+    }
+    .dui-btn.dui-btn--primary:hover:not(:disabled) {
+      background: var(--dui-primary-hover);
+      border-color: var(--dui-primary-hover);
+    }
+    .dui-btn.dui-btn--secondary {
+      background: var(--dui-surface);
+      color: var(--dui-ink);
+      border-color: var(--dui-border);
+    }
+    .dui-btn.dui-btn--secondary:hover:not(:disabled) {
+      background: var(--dui-surface-hover);
+      border-color: var(--dui-border-strong);
+    }
+    .dui-btn.dui-btn--ghost {
+      color: var(--dui-ink-2);
+    }
+    .dui-btn.dui-btn--ghost:hover:not(:disabled) {
+      background: var(--dui-interactive-hover);
+      color: var(--dui-ink);
+    }
+    .dui-btn.dui-btn--danger {
+      background: var(--dui-danger-soft);
+      color: var(--dui-danger);
+      border-color: rgba(200, 30, 30, 0.24);
+    }
+    .dui-btn.dui-btn--danger:hover:not(:disabled) {
+      background: var(--dui-danger);
+      color: var(--dui-on-color);
+    }
+    .dui-btn.dui-btn--base:disabled {
+      opacity: 0.56;
+      cursor: not-allowed;
+    }
+    .dui-btn.dui-btn--base:focus-visible,
+    .dui-seg-item:focus-visible,
+    .dui-tab:focus-visible,
+    .dui-switch:focus-visible,
+    .dui-input:focus-visible {
+      outline: 2px solid var(--dui-accent);
+      outline-offset: 2px;
+    }
+    .dui-seg {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: var(--dui-radius-sm);
+      background: var(--dui-surface-subtle);
+      border: var(--dui-hairline) solid var(--dui-border-subtle);
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    .dui-seg-item {
+      height: calc(var(--dui-ctrl-h-sm) - 2px);
+      padding: 0 10px;
+      border: 0;
+      border-radius: calc(var(--dui-radius-sm) - 2px);
+      background: transparent;
+      color: var(--dui-ink-2);
+      font-family: inherit;
+      font-size: var(--dui-text-sm);
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .dui-seg-item[aria-checked="true"] {
+      background: var(--dui-overlay);
+      color: var(--dui-ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .dui-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    .dui-tab {
+      position: relative;
+      height: 36px;
+      padding: 0 10px;
+      border: 0;
+      background: transparent;
+      color: var(--dui-ink-2);
+      font-family: inherit;
+      font-size: var(--dui-text-sm);
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      border-radius: var(--dui-radius-xs);
+    }
+    .dui-tab[aria-selected="true"] {
+      color: var(--dui-ink);
+      font-weight: 600;
+    }
+    .dui-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 0;
+      height: 2px;
+      background: var(--dui-ink);
+      border-radius: 999px;
+      corner-shape: round;
+    }
+    .dui-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      width: 38px;
+      height: 22px;
+      padding: 2px;
+      border: var(--dui-hairline) solid var(--dui-border);
+      border-radius: 999px;
+      corner-shape: round;
+      background: var(--dui-surface-subtle);
+      cursor: pointer;
+      transition: background-color var(--dui-dur-fast) var(--dui-ease);
+    }
+    .dui-switch[aria-checked="true"] {
+      background: var(--dui-accent);
+      border-color: var(--dui-accent);
+    }
+    .dui-switch-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      corner-shape: round;
+      background: var(--dui-switch-thumb);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+      transition: transform var(--dui-dur-fast) var(--dui-ease);
+    }
+    .dui-switch[aria-checked="true"] .dui-switch-thumb {
+      transform: translateX(16px);
+      background: var(--dui-on-color);
+    }
+    .dui-input, .dui-textarea {
+      width: 100%;
+      min-width: 0;
+      padding: 7px 11px;
+      border-radius: var(--dui-radius-sm);
+      border: var(--dui-hairline) solid var(--dui-border);
+      background: var(--dui-bg);
+      color: var(--dui-ink);
+      font-family: inherit;
+      font-size: var(--dui-text-body);
+    }
+    .dui-input { height: var(--dui-ctrl-h); }
+    .dui-textarea { min-height: 70px; resize: vertical; }
+    .dui-settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: var(--dui-pad-row-y) var(--dui-pad-row-x);
+      min-width: 0;
+    }
+    .dui-settings-row + .dui-settings-row {
+      border-top: var(--dui-hairline) solid var(--dui-border-subtle);
+    }
+    .dui-settings-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .dui-settings-title { font-weight: 500; color: var(--dui-ink); }
+    .dui-settings-desc { font-size: var(--dui-text-sm); color: var(--dui-ink-2); }
+    .dui-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--dui-space-3);
+      padding: var(--dui-pad-card);
+      border-radius: var(--dui-radius-md);
+      border: var(--dui-hairline) solid var(--dui-border);
+      background: var(--dui-surface);
+      min-width: 0;
+    }
+    .dui-card--flush { padding: 0; gap: 0; }
+    .dui-card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .dui-card-title { font-size: var(--dui-text-body); font-weight: 600; color: var(--dui-ink); }
+    .dui-card-meta { font-size: var(--dui-text-sm); font-variant-numeric: tabular-nums; color: var(--dui-ink-3); }
+    .dui-card-body { font-size: var(--dui-text-body); color: var(--dui-ink-2); min-width: 0; }
+    .dui-list {
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--dui-radius-md);
+      border: var(--dui-hairline) solid var(--dui-border);
+      background: var(--dui-surface);
+      overflow: hidden;
+    }
+    .dui-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: var(--dui-pad-row-y) var(--dui-pad-row-x);
+      min-width: 0;
+    }
+    .dui-row + .dui-row { border-top: var(--dui-hairline) solid var(--dui-border-subtle); }
+    .dui-row-main { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
+    .dui-row-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+    .dui-row-title { font-weight: 500; color: var(--dui-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dui-row-sub { font-size: var(--dui-text-sm); color: var(--dui-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dui-row-aside { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .dui-meta-num { font-size: var(--dui-text-sm); font-variant-numeric: tabular-nums; color: var(--dui-ink-3); white-space: nowrap; }
+    .dui-status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--dui-text-sm); font-weight: 500; color: var(--dui-ink-2); white-space: nowrap; }
+    .dui-status-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; corner-shape: round; flex-shrink: 0; background: var(--dui-idle); }
+    .dui-status[data-state="running"] .dui-status-dot { background: var(--dui-accent); }
+    .dui-status[data-state="running"] .dui-status-dot::after {
+      content: "";
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      corner-shape: round;
+      border: 1.5px solid var(--dui-accent);
+      opacity: 0.45;
+      animation: dui-pulse 1.8s var(--dui-ease) infinite;
+    }
+    .dui-status[data-state="wait"] .dui-status-dot { background: var(--dui-warn); box-shadow: 0 0 0 3px var(--dui-warn-soft); }
+    .dui-status[data-state="done"] .dui-status-dot { background: var(--dui-success); }
+    .dui-status[data-state="error"] .dui-status-dot { background: var(--dui-danger); }
+    @keyframes dui-pulse { 0%, 100% { transform: scale(0.95); opacity: 0.55; } 50% { transform: scale(1.25); opacity: 0.15; } }
+
+    .dui-dialog {
+      width: min(440px, calc(100vw - 32px));
+      margin: auto;
+      padding: 0;
+      border: var(--dui-hairline) solid var(--dui-border-strong);
+      border-radius: var(--dui-radius-lg);
+      background: var(--dui-overlay);
+      color: var(--dui-ink);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.24);
+    }
+    .dui-dialog::backdrop { background: var(--dui-mask); }
+    .dui-dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: var(--dui-hairline) solid var(--dui-border-subtle); }
+    .dui-dialog-title { font-size: var(--dui-text-body); font-weight: 600; color: var(--dui-ink); }
+    .dui-dialog-body { padding: 16px 18px; color: var(--dui-ink-2); }
+    .dui-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: var(--dui-hairline) solid var(--dui-border-subtle); background: var(--dui-surface); }
+
+    .dui-toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--dui-radius-md);
+      background: var(--dui-toast-bg);
+      color: var(--dui-toast-ink);
+      font-size: var(--dui-text-sm);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+    }
+    .dui-toast-action.dui-btn--base { color: var(--dui-toast-action); font-weight: 600; height: 26px; padding: 0 8px; }
+    .dui-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px; border-radius: var(--dui-radius-md); border: var(--dui-hairline) dashed var(--dui-border); background: var(--dui-bg); }
+    .dui-empty-title { font-weight: 600; color: var(--dui-ink); }
+    .dui-empty-desc { font-size: var(--dui-text-sm); color: var(--dui-ink-2); }
+    .dui-skeleton { display: block; width: 100%; height: 14px; border-radius: 4px; background: var(--dui-skeleton); }
+
+    .dui-action-card { display: flex; flex-direction: column; gap: 10px; padding: var(--dui-pad-card); border-radius: var(--dui-radius-md); border: var(--dui-hairline) solid var(--dui-border); background: var(--dui-surface); }
+    .dui-action-card-head, .dui-action-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .dui-action-card-title { font-weight: 600; color: var(--dui-ink); }
+    .dui-action-card-btns { display: inline-flex; gap: 8px; }
+
+    .dui-trace { display: flex; flex-direction: column; border-radius: var(--dui-radius-md); border: var(--dui-hairline) solid var(--dui-border); background: var(--dui-surface); overflow: hidden; }
+    .dui-trace-step + .dui-trace-step { border-top: var(--dui-hairline) solid var(--dui-border-subtle); }
+    .dui-trace-trigger { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 0; background: transparent; color: var(--dui-ink); font-family: inherit; font-size: var(--dui-text-sm); cursor: pointer; text-align: left; }
+    .dui-trace-trigger:hover { background: var(--dui-surface-hover); }
+    .dui-trace-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
+    .dui-trace-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dui-trace-detail { padding: 0 14px 12px 30px; font-size: var(--dui-text-sm); color: var(--dui-ink-2); }
+
+    .dui-approval { display: flex; flex-direction: column; gap: 10px; padding: var(--dui-pad-card); border-radius: var(--dui-radius-md); border: var(--dui-hairline) solid var(--dui-border-strong); border-inline-start: 3px solid var(--dui-warn); background: var(--dui-surface); }
+    .dui-approval-head, .dui-approval-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .dui-approval-title { font-weight: 600; color: var(--dui-ink); }
+    .dui-approval-scope { font-family: var(--dui-font-code); font-size: var(--dui-text-sm); color: var(--dui-ink-2); word-break: break-all; }
+
+    .dui-code-box { display: flex; flex-direction: column; border-radius: var(--dui-radius-sm); border: var(--dui-hairline) solid var(--dui-border); background: var(--dui-code-bg); overflow: hidden; }
+    .dui-code-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: var(--dui-hairline) solid var(--dui-border-subtle); font-size: var(--dui-text-sm); color: var(--dui-ink-2); }
+    .dui-code-pre { margin: 0; padding: 10px 12px; overflow-x: auto; font-family: var(--dui-font-code); font-size: var(--dui-text-code); color: var(--dui-ink); }
+    .dui-kv-list { display: grid; grid-template-columns: minmax(90px, max-content) minmax(0, 1fr); gap: 6px 14px; font-size: var(--dui-text-sm); }
+    .dui-kv-key { color: var(--dui-ink-2); font-weight: 500; }
+    .dui-kv-val { color: var(--dui-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .dui-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; border: var(--dui-hairline) solid var(--dui-border); background: var(--dui-surface-subtle); color: var(--dui-ink-2); font-family: var(--dui-font-code); font-size: 11px; }
+    .dui-tooltip-wrap { position: relative; display: inline-flex; align-items: center; }
+    .dui-tooltip-bubble { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 4px 8px; border-radius: 4px; background: var(--dui-tooltip-bg); color: var(--dui-tooltip-ink); font-size: 12px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--dui-dur-fast) var(--dui-ease); }
+    .dui-tooltip-wrap:hover .dui-tooltip-bubble, .dui-tooltip-wrap:focus-within .dui-tooltip-bubble { opacity: 1; }
+
+    .dui-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--dui-gap-grid); }
+
+    @container dui-panel (max-width: 640px) {
+      .dui-panel-scroll { padding: var(--dui-space-4); }
+      .dui-grid-2 { grid-template-columns: minmax(0, 1fr); }
+    }
+    @container dui-panel (max-width: 420px) {
+      .dui-settings-row { flex-direction: column; align-items: stretch; gap: 8px; }
+      .dui-row { flex-wrap: wrap; }
+      .dui-kv-list { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 900px) {
+      .studio-ba-grid, .studio-gallery-grid { grid-template-columns: minmax(0, 1fr); }
+      .studio-swatch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .studio-swatch-grid, .slop-btn-wall { grid-template-columns: minmax(0, 1fr); }
+      .studio-header-top, .studio-nav, .studio-main { padding-inline: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .dui-status[data-state="running"] .dui-status-dot::after { animation: none; }
+      .studio-sim-frame { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="studio" class="dui-root studio-shell"></div>
+
+  <script>
+    function el(tag, attrs, children) {
+      const node = document.createElement(tag);
+      if (attrs) {
+        for (const [k, v] of Object.entries(attrs)) {
+          if (v === undefined || v === null || v === false) continue;
+          if (k === 'className') node.className = String(v);
+          else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2).toLowerCase(), v);
+          else if (k === 'disabled' || k === 'open') { if (v) node.setAttribute(k, ''); }
+          else node.setAttribute(k, String(v));
+        }
+      }
+      const add = (c) => {
+        if (c === undefined || c === null || c === false) return;
+        if (Array.isArray(c)) c.forEach(add);
+        else if (c instanceof Node) node.appendChild(c);
+        else node.appendChild(document.createTextNode(String(c)));
+      };
+      add(children);
+      return node;
+    }
+
+    function seg(options, value, ariaLabel, onChange) {
+      return el('div', { className: 'dui-seg', role: 'radiogroup', 'aria-label': ariaLabel },
+        options.map((o) => el('button', {
+          type: 'button',
+          role: 'radio',
+          className: 'dui-seg-item',
+          'aria-checked': o.value === value ? 'true' : 'false',
+          onClick: () => onChange(o.value)
+        }, o.label))
+      );
+    }
+
+    function parseRgb(str) {
+      const m = String(str).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+    }
+    function lum([r, g, b]) {
+      const f = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    }
+    function ratio(fg, bg) {
+      const l1 = lum(parseRgb(fg)), l2 = lum(parseRgb(bg));
+      const hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+      return Number(((hi + 0.05) / (lo + 0.05)).toFixed(2));
+    }
+
+    const PRIMITIVE_CARDS = [
+      ['panel-shell', 'PanelShell', '自有滚动口 + @container 分屏上下文'],
+      ['topbar', 'Topbar', '单行顶栏 + window-drag 留白'],
+      ['section', 'Section / Divider', '直接 H2 标题（零眉标）+ 细线'],
+      ['colophon', 'Colophon', '克制插件版本与仓库尾注'],
+      ['button', 'Button', '2 级权重抗 reset + 圆标 corner-shape'],
+      ['segmented-control', 'SegmentedControl', '替代横排按钮墙的单选控制器'],
+      ['tabs', 'Tabs', '键盘左右导航的视图页签'],
+      ['switch', 'Switch', 'role=switch + 药丸与圆钮独立 round 保护'],
+      ['input', 'Input / Textarea / SearchField', '清晰焦点环、清空按钮与快捷键标'],
+      ['settings-row', 'SettingsRow', '窄于 420px 自动纵向堆叠'],
+      ['card', 'Card', '单层平面容器（禁卡片套卡片）'],
+      ['list-row', 'List / ListRow', '等距列表行 + 等宽数字右对齐'],
+      ['status-indicator', 'StatusIndicator', '5 态含必填文字；仅 running 态呼吸'],
+      ['dialog', 'Dialog', '原生顶层 dialog + Esc + 点击遮罩关闭'],
+      ['feedback', 'Toast / EmptyState / Skeleton', '支持撤回的单一轻提示与行动空态'],
+      ['action-card', 'ActionCard', '对齐 ctx.actionCards 的对话决策卡'],
+      ['execution-trace', 'ExecutionTrace', '可展开的 Agent/工具执行轨迹链'],
+      ['approval-banner', 'ApprovalBanner', '明确可逆性与作用域的用户授权条'],
+      ['code-snippet', 'CodeSnippet / KeyValueList', '宿主等宽代码框、复制与密钥脱敏'],
+      ['tooltip', 'Tooltip / Kbd', '映射宿主 tooltip 变量的悬浮提示与键帽']
+    ];
+
+    const state = {
+      tab: 'workbench',
+      theme: 'light',
+      skin: 'native',
+      density: 'comfortable',
+      fontSize: 14,
+      simWidth: 1080,
+      simTab: 'tasks',
+      emptyDemo: false,
+      autoCheck: true,
+      actionDecision: null,
+      approvalState: null,
+      traceOpen: { t1: true, t2: false, t3: false },
+      toastMsg: null,
+      dialogOpen: false,
+      copiedId: null
+    };
+
+    const root = document.getElementById('studio');
+
+    function showToast(msg) {
+      state.toastMsg = msg;
+      render();
+    }
+
+    function render() {
+      root.dataset.theme = state.theme;
+      if (state.skin === 'paper') root.dataset.duiSkin = 'paper'; else delete root.dataset.duiSkin;
+      if (state.density === 'compact') root.dataset.duiDensity = 'compact'; else delete root.dataset.duiDensity;
+      root.style.setProperty('--dsh-content-font-size', `${state.fontSize}px`);
+      root.innerHTML = '';
+
+      // Header
+      const header = el('header', { className: 'studio-header' }, [
+        el('div', { className: 'studio-header-top' }, [
+          el('div', { className: 'studio-brand' }, [
+            el('h1', null, 'dsh-ui v1.0 Studio'),
+            el('span', null, 'DeepSeek Harness 宿主原生 · 源码拷贝级组件工程体系')
+          ]),
+          el('div', { className: 'studio-controls' }, [
+            seg([{ value: 'light', label: '浅色' }, { value: 'dark', label: '深色' }], state.theme, '主题模式', (v) => { state.theme = v; render(); }),
+            seg([{ value: 'native', label: 'DeepSeek 原生' }, { value: 'paper', label: '宣纸皮肤' }], state.skin, '表面皮肤', (v) => { state.skin = v; render(); }),
+            seg([{ value: 'comfortable', label: '舒适' }, { value: 'compact', label: '紧凑' }], state.density, '信息密度', (v) => { state.density = v; render(); }),
+            seg([12, 14, 16, 18].map((n) => ({ value: n, label: `${n}px` })), state.fontSize, '宿主字号', (v) => { state.fontSize = v; render(); })
+          ])
+        ]),
+        el('nav', { className: 'studio-nav' }, [
+          el('div', { className: 'dui-tabs', role: 'tablist', 'aria-label': '工作台主视图' }, [
+            { id: 'workbench', label: '真机分屏工作台' },
+            { id: 'gallery', label: '20 原语交互画廊' },
+            { id: 'compare', label: '创造模式 Before vs After' },
+            { id: 'tokens', label: '令牌与 WCAG 实测' }
+          ].map((t) => el('button', {
+            type: 'button',
+            role: 'tab',
+            className: 'dui-tab',
+            'aria-selected': state.tab === t.id ? 'true' : 'false',
+            onClick: () => { state.tab = t.id; render(); }
+          }, t.label))),
+          el('span', { className: 'dui-meta-num' }, '0 运行时依赖 · 20 双端原语 · 4 套槽位模板')
+        ])
+      ]);
+      root.appendChild(header);
+
+      const main = el('main', { className: 'studio-main' });
+
+      if (state.tab === 'workbench') {
+        const simBar = el('div', { className: 'studio-sim-bar' }, [
+          el('span', { className: 'dui-section-desc' }, '切换下方展位宽度，实时触发 @container（而非窗口 @media）分屏响应式布局：'),
+          seg([
+            { value: 320, label: '320px 右侧栏' },
+            { value: 560, label: '560px 半屏分屏' },
+            { value: 1080, label: '1080px 主面板' }
+          ], state.simWidth, '宿主展位宽度', (v) => { state.simWidth = v; render(); })
+        ]);
+
+        const simPanel = el('div', { className: 'dui-panel' }, [
+          el('header', { className: 'dui-topbar' }, [
+            el('div', { className: 'dui-topbar-left' }, [
+              el('span', { className: 'dui-topbar-brand' }, '扩展检查台'),
+              el('div', { className: 'dui-tabs', role: 'tablist', 'aria-label': '模拟器内页签' }, [
+                { id: 'tasks', label: '任务与轨迹' },
+                { id: 'settings', label: '宿主偏好' }
+              ].map((t) => el('button', {
+                type: 'button',
+                role: 'tab',
+                className: 'dui-tab',
+                'aria-selected': state.simTab === t.id ? 'true' : 'false',
+                onClick: () => { state.simTab = t.id; render(); }
+              }, t.label)))
+            ]),
+            el('div', { className: 'dui-topbar-right' }, [
+              el('button', {
+                type: 'button',
+                className: 'dui-btn dui-btn--base dui-btn--primary dui-btn--sm',
+                onClick: () => { state.dialogOpen = true; render(); }
+              }, '确认弹窗')
+            ])
+          ]),
+          el('div', { className: 'dui-panel-scroll' }, [
+            el('div', { className: 'dui-panel-inner' }, state.simTab === 'tasks' ? [
+              el('div', { className: 'dui-section-head' }, [
+                el('h2', { className: 'dui-section-title' }, '运行队列与授权'),
+                el('button', {
+                  type: 'button',
+                  className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm',
+                  onClick: () => { state.emptyDemo = !state.emptyDemo; render(); }
+                }, state.emptyDemo ? '切回列表' : '预览空状态')
+              ]),
+              state.emptyDemo
+                ? el('div', { className: 'dui-empty' }, [
+                    el('div', { className: 'dui-empty-title' }, '当前暂无待检查任务'),
+                    el('p', { className: 'dui-empty-desc' }, '没有多余插画和营销口号，点击下方按钮可立即恢复示例列表。'),
+                    el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--secondary', onClick: () => { state.emptyDemo = false; render(); } }, '恢复示例任务')
+                  ])
+                : el('div', { className: 'dui-list' }, [
+                    el('div', { className: 'dui-row' }, [
+                      el('div', { className: 'dui-row-main' }, [
+                        el('span', { className: 'dui-status', 'data-state': 'running' }, [
+                          el('span', { className: 'dui-status-dot', 'aria-hidden': 'true' }),
+                          el('span', null, '同步中')
+                        ]),
+                        el('div', { className: 'dui-row-copy' }, [
+                          el('div', { className: 'dui-row-title' }, '校验 --dsw-alias-* 深浅双色映射'),
+                          el('div', { className: 'dui-row-sub' }, '继承宿主 ThemeSnapshot，禁止私自硬编码颜色')
+                        ])
+                      ]),
+                      el('div', { className: 'dui-row-aside' }, [
+                        el('span', { className: 'dui-meta-num' }, '42 ms'),
+                        el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--secondary dui-btn--sm', onClick: () => showToast('已记录本轮校验结果') }, '完成')
+                      ])
+                    ]),
+                    el('div', { className: 'dui-row' }, [
+                      el('div', { className: 'dui-row-main' }, [
+                        el('span', { className: 'dui-status', 'data-state': 'wait' }, [
+                          el('span', { className: 'dui-status-dot', 'aria-hidden': 'true' }),
+                          el('span', null, '待确认')
+                        ]),
+                        el('div', { className: 'dui-row-copy' }, [
+                          el('div', { className: 'dui-row-title' }, '确认是否迁出 2 处旧样式文件'),
+                          el('div', { className: 'dui-row-sub' }, '仅作用于当前插件目录，不改宿主全局样式')
+                        ])
+                      ]),
+                      el('span', { className: 'dui-meta-num' }, '待拍板')
+                    ])
+                  ]),
+              el('div', { className: 'dui-grid-2' }, [
+                el('section', { className: 'dui-action-card' }, [
+                  el('div', { className: 'dui-action-card-head' }, [
+                    el('h3', { className: 'dui-action-card-title' }, 'ActionCard（对话轮次决策）'),
+                    state.actionDecision ? el('span', { className: 'dui-meta-num' }, state.actionDecision) : null
+                  ]),
+                  el('div', { className: 'dui-card-body' }, '检测到未加 corner-shape: round 的圆形徽标，是否自动补全圆角保护？'),
+                  !state.actionDecision ? el('div', { className: 'dui-action-card-actions' }, [
+                    el('span', { className: 'dui-meta-num' }, '仅改本插件'),
+                    el('div', { className: 'dui-action-card-btns' }, [
+                      el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm', onClick: () => { state.actionDecision = '暂不需要'; render(); } }, '暂不需要'),
+                      el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--primary dui-btn--sm', onClick: () => { state.actionDecision = '已执行'; showToast('已补全圆角保护'); } }, '执行建议')
+                    ])
+                  ]) : null
+                ]),
+                el('div', { className: 'dui-trace' }, [
+                  [
+                    { id: 't1', s: 'done', l: '完成', t: '读取 DESIGN.md 令牌锁', d: '140 ms', b: '已锚定 tokens/dsh-tokens.css（无裸 hex）' },
+                    { id: 't2', s: 'running', l: '执行', t: '扫描 @container 分屏断点', d: '68 ms', b: '320px / 560px / 1080px 均无横向溢出' }
+                  ].map((step) => el('div', { className: 'dui-trace-step' }, [
+                    el('button', {
+                      type: 'button',
+                      className: 'dui-trace-trigger',
+                      'aria-expanded': state.traceOpen[step.id] ? 'true' : 'false',
+                      onClick: () => { state.traceOpen[step.id] = !state.traceOpen[step.id]; render(); }
+                    }, [
+                      el('span', { className: 'dui-trace-left' }, [
+                        el('span', { className: 'dui-status', 'data-state': step.s }, [
+                          el('span', { className: 'dui-status-dot', 'aria-hidden': 'true' }),
+                          el('span', null, step.l)
+                        ]),
+                        el('span', { className: 'dui-trace-title' }, step.t)
+                      ]),
+                      el('span', { className: 'dui-meta-num' }, step.d)
+                    ]),
+                    state.traceOpen[step.id] ? el('div', { className: 'dui-trace-detail' }, step.b) : null
+                  ]))
+                ])
+              ]),
+              el('section', { className: 'dui-approval' }, [
+                el('div', { className: 'dui-approval-head' }, [
+                  el('span', { className: 'dui-approval-title' }, 'ApprovalBanner · 写入插件配置授权'),
+                  el('span', { className: 'dui-meta-num' }, state.approvalState || '可撤回修改')
+                ]),
+                el('div', { className: 'dui-approval-scope' }, 'scope: ./dsh-ui.config.json (only adds prefix mapping)'),
+                el('div', { className: 'dui-approval-foot' }, [
+                  el('span', { className: 'dui-meta-num' }, '仅本轮操作生效'),
+                  el('div', { className: 'dui-action-card-btns' }, [
+                    el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm', onClick: () => { state.approvalState = '已拒绝'; render(); } }, '拒绝'),
+                    el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--primary dui-btn--sm', onClick: () => { state.approvalState = '已允许'; showToast('已允许写入 dsh-ui.config.json'); } }, '允许此次操作')
+                  ])
+                ])
+              ])
+            ] : [
+              el('h2', { className: 'dui-section-title' }, '宿主偏好与安全字段'),
+              el('section', { className: 'dui-card dui-card--flush' }, [
+                el('div', { className: 'dui-settings-row' }, [
+                  el('div', { className: 'dui-settings-copy' }, [
+                    el('span', { className: 'dui-settings-title' }, '自动执行去 AI 味静态体检'),
+                    el('span', { className: 'dui-settings-desc' }, '开启后在打包前自动拦截裸色、@media 断点和装饰废话')
+                  ]),
+                  el('button', {
+                    type: 'button',
+                    role: 'switch',
+                    className: 'dui-switch',
+                    'aria-checked': state.autoCheck ? 'true' : 'false',
+                    'aria-label': '自动执行去 AI 味静态体检',
+                    onClick: () => { state.autoCheck = !state.autoCheck; render(); }
+                  }, el('span', { className: 'dui-switch-thumb', 'aria-hidden': 'true' }))
+                ]),
+                el('div', { className: 'dui-settings-row' }, [
+                  el('div', { className: 'dui-settings-copy' }, [
+                    el('span', { className: 'dui-settings-title' }, 'API 密钥摘要（仅前端脱敏展示）'),
+                    el('span', { className: 'dui-settings-desc' }, '明文只留在后台进程，界面永远只显示最后 4 位')
+                  ]),
+                  el('span', { className: 'dui-meta-num' }, '已配置 (••••8f3a)')
+                ])
+              ])
+            ])
+          ])
+        ]);
+
+        const frame = el('div', {
+          className: 'studio-sim-frame',
+          style: `--sim-w: ${state.simWidth}px;`
+        }, simPanel);
+
+        main.appendChild(el('section', { className: 'studio-sim-stage' }, [simBar, frame]));
+      }
+
+      if (state.tab === 'gallery') {
+        main.appendChild(el('div', { className: 'dui-section-head' }, [
+          el('h2', { className: 'dui-section-title' }, '全部 20 个双端原语清单（Host React + Vanilla DOM）'),
+          el('span', { className: 'dui-meta-num' }, '全部支持 npx @oxmumu3/dsh-ui add <id> 按需拷贝')
+        ]));
+        main.appendChild(el('div', { className: 'studio-gallery-grid' }, PRIMITIVE_CARDS.map(([id, title, desc]) =>
+          el('section', { className: 'dui-card' }, [
+            el('div', { className: 'dui-card-head' }, [
+              el('h3', { className: 'dui-card-title' }, title),
+              el('button', {
+                type: 'button',
+                className: 'dui-btn dui-btn--base dui-btn--secondary dui-btn--sm',
+                onClick: () => {
+                  state.copiedId = id;
+                  showToast(`已复制安装命令：dsh-ui add ${id}`);
+                }
+              }, state.copiedId === id ? '已复制命令' : `dsh-ui add ${id}`)
+            ]),
+            el('p', { className: 'dui-card-body' }, desc)
+          ])
+        )));
+
+        main.appendChild(el('div', { className: 'dui-grid-2' }, [
+          el('section', { className: 'dui-card' }, [
+            el('div', { className: 'dui-card-head' }, [
+              el('h3', { className: 'dui-card-title' }, 'StatusIndicator 5 态语义点'),
+              el('span', { className: 'dui-card-meta' }, '仅 running 态呼吸')
+            ]),
+            el('div', { style: 'display:flex;gap:14px;flex-wrap:wrap' }, [
+              ['running', '进行中'], ['wait', '待确认'], ['done', '已完成'], ['error', '需处理'], ['idle', '静息']
+            ].map(([s, l]) => el('span', { className: 'dui-status', 'data-state': s }, [
+              el('span', { className: 'dui-status-dot', 'aria-hidden': 'true' }),
+              el('span', null, l)
+            ])))
+          ]),
+          el('section', { className: 'dui-card' }, [
+            el('div', { className: 'dui-card-head' }, [
+              el('h3', { className: 'dui-card-title' }, 'Input / Kbd / Tooltip / CodeSnippet'),
+              el('span', { className: 'dui-tooltip-wrap' }, [
+                el('kbd', { className: 'dui-kbd' }, '⌘K'),
+                el('span', { className: 'dui-tooltip-bubble', role: 'tooltip' }, '快速搜索命令面板')
+              ])
+            ]),
+            el('input', { className: 'dui-input', type: 'text', placeholder: '支持宿主焦点环与自定义前缀', 'aria-label': '原语输入框示例' }),
+            el('div', { className: 'dui-code-box' }, [
+              el('div', { className: 'dui-code-head' }, [el('span', null, 'Host React'), el('span', { className: 'dui-meta-num' }, '0 extra React bundle')]),
+              el('pre', { className: 'dui-code-pre' }, el('code', null, 'const React = require(\'react\');\nconst { PanelShell, Button } = createDshUiReact(React);'))
+            ])
+          ])
+        ]));
+      }
+
+      if (state.tab === 'compare') {
+        main.appendChild(el('div', { className: 'dui-section-head' }, [
+          el('h2', { className: 'dui-section-title' }, '同一需求对照：裸创造模式 AI 味 vs 接入 dsh-ui'),
+          el('span', { className: 'dui-meta-num' }, '切顶部「深色」按钮即可立刻看出右侧自动适配、左侧破版')
+        ]));
+
+        const left = el('div', { className: 'slop-box' }, [
+          el('span', { className: 'slop-eyebrow' }, 'PLUGIN WORKBENCH • LIVE TELEMETRY'),
+          el('h3', { style: 'margin:0;font-size:17px;color:#0f172a' }, '智能工作台管家'),
+          el('div', { className: 'slop-pill-row' }, [
+            el('span', { className: 'slop-pill' }, 'ZERO-FRICTION'),
+            el('span', { className: 'slop-pill' }, 'AI-NATIVE'),
+            el('span', { className: 'slop-pill' }, 'SEAMLESS')
+          ]),
+          el('div', { className: 'slop-card-nested' }, [
+            el('strong', { style: 'display:block;margin-bottom:6px;color:#0f172a' }, '为什么这个面板容易翻车（dsh-ui check: 9 项问题）：'),
+            el('p', { style: 'margin:0;font-size:13px;color:#334155' }, '硬编码渐变与白底在宿主深色模式下刺眼破版；大写眉标+三联空洞徽标；卡片套卡片；用 4 按钮墙代替分段开关；窗口 @media 在宿主分屏里直接挤成一团。'),
+            el('div', { className: 'slop-btn-wall', style: 'margin-top:10px' }, [
+              el('button', { type: 'button', className: 'slop-btn' }, '全部'),
+              el('button', { type: 'button', className: 'slop-btn' }, '运行'),
+              el('button', { type: 'button', className: 'slop-btn' }, '成功'),
+              el('button', { type: 'button', className: 'slop-btn' }, '异常')
+            ])
+          ])
+        ]);
+
+        const right = el('section', { className: 'dui-card' }, [
+          el('div', { className: 'dui-card-head' }, [
+            el('h3', { className: 'dui-card-title' }, '工作台诊断（接入 dsh-ui 后）'),
+            seg([{ value: 'a', label: '全部' }, { value: 'r', label: '运行' }, { value: 'e', label: '异常' }], 'a', '状态筛选', () => showToast('使用 SegmentedControl 替代按钮墙'))
+          ]),
+          el('p', { className: 'dui-card-body' }, '零渐变、零装饰眉标与空洞标签，通过 --dsw-alias-* 承接宿主深浅双色与字号。'),
+          el('div', { className: 'dui-list' }, [
+            el('div', { className: 'dui-row' }, [
+              el('span', { className: 'dui-status', 'data-state': 'done' }, [
+                el('span', { className: 'dui-status-dot', 'aria-hidden': 'true' }),
+                el('span', null, '已对齐')
+              ]),
+              el('span', { className: 'dui-meta-num' }, 'dsh-ui check: 0 issues')
+            ])
+          ])
+        ]);
+
+        main.appendChild(el('div', { className: 'studio-ba-grid' }, [left, right]));
+      }
+
+      if (state.tab === 'tokens') {
+        main.appendChild(el('div', { className: 'dui-section-head' }, [
+          el('h2', { className: 'dui-section-title' }, '动态 WCAG AA 对比度实测与宿主 0.2.3+ 桥接明细'),
+          el('span', { className: 'dui-meta-num' }, `${state.theme} · ${state.skin} · ${state.fontSize}px`)
+        ]));
+
+        const swatchGrid = el('div', { className: 'studio-swatch-grid' });
+        main.appendChild(swatchGrid);
+
+        const kvCard = el('section', { className: 'dui-card' }, [
+          el('div', { className: 'dui-card-head' }, [
+            el('h3', { className: 'dui-card-title' }, 'DeepSeek Harness 0.2.3-alpha.2 原生契约'),
+            el('span', { className: 'dui-card-meta' }, 'app.asar 实证字段')
+          ]),
+          el('dl', { className: 'dui-kv-list', style: 'margin:0' }, [
+            ['主题深色触发', 'body[data-ds-dark-theme] + --dsw-alias-*'],
+            ['超椭圆圆角陷阱', 'corner-shape: superellipse(1.5) -> 圆形控件必填 corner-shape: round'],
+            ['宿主字号/字体', '--dsh-content-font-size / --dsw-font-family / --ds-font-family-code'],
+            ['窗口 Chrome 避让', '--dsh-frame-leading-clearance / --dsh-frame-top-clearance'],
+            ['物理细线', '--dsh-hairline-width (最小 1 物理像素)'],
+            ['一句话接入地址', 'QUICK-UI.md (仅 8.1 KB，创造模式直接可读)']
+          ].flatMap(([k, v]) => [
+            el('dt', { className: 'dui-kv-key' }, k),
+            el('dd', { className: 'dui-kv-val', style: 'margin:0' }, v)
+          ]))
+        ]);
+        main.appendChild(kvCard);
+
+        // Compute real rendered contrast ratios
+        const pairs = [
+          ['主正文 / 画布', '--dui-ink', '--dui-bg'],
+          ['主正文 / 卡片', '--dui-ink', '--dui-surface'],
+          ['次级文字 / 画布', '--dui-ink-2', '--dui-bg'],
+          ['次级文字 / 卡片', '--dui-ink-2', '--dui-surface'],
+          ['三号元数据 / 卡片', '--dui-ink-3', '--dui-surface'],
+          ['主按钮字 / 主按钮', '--dui-on-primary', '--dui-primary']
+        ];
+        requestAnimationFrame(() => {
+          swatchGrid.innerHTML = '';
+          for (const [label, fg, bg] of pairs) {
+            const probe = el('div', { style: `position:absolute;visibility:hidden;color:var(${fg});background:var(${bg})` }, 'A');
+            root.appendChild(probe);
+            const cs = getComputedStyle(probe);
+            const r = ratio(cs.color, cs.backgroundColor);
+            probe.remove();
+            swatchGrid.appendChild(el('div', {
+              className: 'studio-swatch',
+              style: `color:var(${fg});background:var(${bg})`
+            }, [
+              el('span', null, label),
+              el('span', { className: 'studio-swatch-ratio' }, `${r}:1 (${r >= 4.5 ? 'AA PASS' : 'CHECK'})`)
+            ]));
+          }
+        });
+      }
+
+      main.appendChild(el('footer', { className: 'dui-colophon' }, [
+        el('span', { className: 'dui-meta-num' }, '@oxmumu3/dsh-ui v1.0.0 · MIT'),
+        el('span', null, 'Clean-room host-native plugin design system for DeepSeek Harness')
+      ]));
+
+      root.appendChild(main);
+
+      // Modal dialog
+      const dlg = el('dialog', { className: 'dui-dialog', 'aria-modal': 'true', 'aria-label': '确认导出配置' }, [
+        el('div', { className: 'dui-dialog-head' }, [
+          el('h3', { className: 'dui-dialog-title' }, '确认生成插件骨架'),
+          el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm', onClick: () => { state.dialogOpen = false; render(); } }, '关闭')
+        ]),
+        el('div', { className: 'dui-dialog-body' }, '将拷贝 dsh-tokens.css、dsh-ui.css 与选中的 Host React 原语到 src-ui/，零外部运行期依赖。'),
+        el('div', { className: 'dui-dialog-foot' }, [
+          el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--ghost', onClick: () => { state.dialogOpen = false; render(); } }, '取消'),
+          el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--primary', onClick: () => { state.dialogOpen = false; showToast('已在模拟环境中生成插件配置'); } }, '确认生成')
+        ])
+      ]);
+      dlg.addEventListener('cancel', (e) => { e.preventDefault(); state.dialogOpen = false; render(); });
+      dlg.addEventListener('click', (e) => { if (e.target === dlg) { state.dialogOpen = false; render(); } });
+      root.appendChild(dlg);
+      if (state.dialogOpen && typeof dlg.showModal === 'function') dlg.showModal();
+
+      if (state.toastMsg) {
+        root.appendChild(el('div', { className: 'dui-toast', role: 'status', 'aria-live': 'polite' }, [
+          el('span', null, state.toastMsg),
+          el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--ghost dui-toast-action', onClick: () => { state.actionDecision = null; state.toastMsg = null; render(); } }, '撤回'),
+          el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm', style: 'color:var(--dui-toast-ink)', onClick: () => { state.toastMsg = null; render(); } }, '关闭')
+        ]));
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>

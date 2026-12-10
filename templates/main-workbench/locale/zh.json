@@ -1,0 +1,12 @@
+{
+  "title": "工作台示例",
+  "tabs": {
+    "overview": "概览",
+    "settings": "偏好设置"
+  },
+  "actions": {
+    "createRule": "新建规则",
+    "confirm": "确认",
+    "close": "关闭"
+  }
+}

@@ -1,0 +1,270 @@
+{
+  "name": "@oxmumu3/dsh-ui",
+  "version": "1.0.0",
+  "license": "MIT",
+  "hostContractVersion": "0.2.3-alpha.2",
+  "flavors": [
+    "react",
+    "dom"
+  ],
+  "tokensFile": "tokens/dsh-tokens.css",
+  "stylesFile": "styles/dsh-ui.css",
+  "primitives": [
+    {
+      "id": "panel-shell",
+      "layer": "shell",
+      "title": "PanelShell",
+      "exports": [
+        "PanelShell"
+      ],
+      "role": "Flex root + owned scroll port + @container host",
+      "reactFile": "registry/react/panel-shell.js",
+      "domFile": "registry/dom/panel-shell.js"
+    },
+    {
+      "id": "topbar",
+      "layer": "shell",
+      "title": "Topbar",
+      "exports": [
+        "Topbar"
+      ],
+      "role": "Single-line window-drag chrome + frame clearance",
+      "reactFile": "registry/react/topbar.js",
+      "domFile": "registry/dom/topbar.js"
+    },
+    {
+      "id": "section",
+      "layer": "shell",
+      "title": "Section / Divider",
+      "exports": [
+        "Section",
+        "Divider"
+      ],
+      "role": "Direct semantic H2 heading (zero eyebrows) + hairline divider",
+      "reactFile": "registry/react/section.js",
+      "domFile": "registry/dom/section.js"
+    },
+    {
+      "id": "colophon",
+      "layer": "shell",
+      "title": "Colophon",
+      "exports": [
+        "Colophon"
+      ],
+      "role": "Quiet plugin version and repository footer",
+      "reactFile": "registry/react/colophon.js",
+      "domFile": "registry/dom/colophon.js"
+    },
+    {
+      "id": "button",
+      "layer": "controls",
+      "title": "Button",
+      "exports": [
+        "Button"
+      ],
+      "role": "2-level specificity CTA + circular icon button + passiveState",
+      "reactFile": "registry/react/button.js",
+      "domFile": "registry/dom/button.js"
+    },
+    {
+      "id": "segmented-control",
+      "layer": "controls",
+      "title": "SegmentedControl",
+      "exports": [
+        "SegmentedControl"
+      ],
+      "role": "Single-choice switcher replacing button walls",
+      "reactFile": "registry/react/segmented-control.js",
+      "domFile": "registry/dom/segmented-control.js"
+    },
+    {
+      "id": "tabs",
+      "layer": "controls",
+      "title": "Tabs",
+      "exports": [
+        "Tabs"
+      ],
+      "role": "ARIA tablist with Left/Right/Home/End keyboard navigation",
+      "reactFile": "registry/react/tabs.js",
+      "domFile": "registry/dom/tabs.js"
+    },
+    {
+      "id": "switch",
+      "layer": "controls",
+      "title": "Switch",
+      "exports": [
+        "Switch"
+      ],
+      "role": "role=\"switch\" + aria-checked + round corner-shape guard",
+      "reactFile": "registry/react/switch.js",
+      "domFile": "registry/dom/switch.js"
+    },
+    {
+      "id": "input",
+      "layer": "controls",
+      "title": "Input / Textarea / SearchField",
+      "exports": [
+        "Input",
+        "Textarea",
+        "SearchField"
+      ],
+      "role": "Accessible inputs with clear button and kbd hint",
+      "reactFile": "registry/react/input.js",
+      "domFile": "registry/dom/input.js"
+    },
+    {
+      "id": "settings-row",
+      "layer": "controls",
+      "title": "SettingsRow",
+      "exports": [
+        "SettingsRow"
+      ],
+      "role": "Horizontal setting row stacking cleanly under 420px",
+      "reactFile": "registry/react/settings-row.js",
+      "domFile": "registry/dom/settings-row.js"
+    },
+    {
+      "id": "card",
+      "layer": "surfaces",
+      "title": "Card",
+      "exports": [
+        "Card"
+      ],
+      "role": "Flat single-surface card (no nested card-in-card cages)",
+      "reactFile": "registry/react/card.js",
+      "domFile": "registry/dom/card.js"
+    },
+    {
+      "id": "list-row",
+      "layer": "surfaces",
+      "title": "List / ListRow",
+      "exports": [
+        "List",
+        "ListRow"
+      ],
+      "role": "Uniform scannable row with tabular-nums meta",
+      "reactFile": "registry/react/list-row.js",
+      "domFile": "registry/dom/list-row.js"
+    },
+    {
+      "id": "status-indicator",
+      "layer": "surfaces",
+      "title": "StatusIndicator",
+      "exports": [
+        "StatusIndicator"
+      ],
+      "role": "5-state dot + mandatory text label + pulse only on running",
+      "reactFile": "registry/react/status-indicator.js",
+      "domFile": "registry/dom/status-indicator.js"
+    },
+    {
+      "id": "dialog",
+      "layer": "surfaces",
+      "title": "Dialog",
+      "exports": [
+        "Dialog"
+      ],
+      "role": "Native top-layer <dialog> with Esc & backdrop dismiss",
+      "reactFile": "registry/react/dialog.js",
+      "domFile": "registry/dom/dialog.js"
+    },
+    {
+      "id": "feedback",
+      "layer": "surfaces",
+      "title": "Toast / EmptyState / Skeleton",
+      "exports": [
+        "Toast",
+        "EmptyState",
+        "Skeleton"
+      ],
+      "role": "Single undo-capable feedback layer",
+      "reactFile": "registry/react/feedback.js",
+      "domFile": "registry/dom/feedback.js"
+    },
+    {
+      "id": "action-card",
+      "layer": "ai-workbench",
+      "title": "ActionCard",
+      "exports": [
+        "ActionCard",
+        "countGraphemeUnits"
+      ],
+      "role": "Conversation turn-tail decision card with CJK folding",
+      "reactFile": "registry/react/action-card.js",
+      "domFile": "registry/dom/action-card.js"
+    },
+    {
+      "id": "execution-trace",
+      "layer": "ai-workbench",
+      "title": "ExecutionTrace",
+      "exports": [
+        "ExecutionTrace"
+      ],
+      "role": "Collapsible agent/tool execution chain",
+      "reactFile": "registry/react/execution-trace.js",
+      "domFile": "registry/dom/execution-trace.js"
+    },
+    {
+      "id": "approval-banner",
+      "layer": "ai-workbench",
+      "title": "ApprovalBanner",
+      "exports": [
+        "ApprovalBanner"
+      ],
+      "role": "Explicit reversibility & scope confirmation banner",
+      "reactFile": "registry/react/approval-banner.js",
+      "domFile": "registry/dom/approval-banner.js"
+    },
+    {
+      "id": "code-snippet",
+      "layer": "ai-workbench",
+      "title": "CodeSnippet / KeyValueList",
+      "exports": [
+        "CodeSnippet",
+        "KeyValueList",
+        "maskSecret"
+      ],
+      "role": "Host code font block, one-click copy, secret masking",
+      "reactFile": "registry/react/code-snippet.js",
+      "domFile": "registry/dom/code-snippet.js"
+    },
+    {
+      "id": "tooltip",
+      "layer": "ai-workbench",
+      "title": "Tooltip / Kbd",
+      "exports": [
+        "Tooltip",
+        "Kbd"
+      ],
+      "role": "Token-mapped tooltip and shortcut keycaps",
+      "reactFile": "registry/react/tooltip.js",
+      "domFile": "registry/dom/tooltip.js"
+    }
+  ],
+  "templates": [
+    {
+      "id": "main-workbench",
+      "slot": "main",
+      "summary": "Full main-content plugin panel with Topbar, Tabs, List, Settings & Dialog",
+      "dir": "templates/main-workbench"
+    },
+    {
+      "id": "rightbar-inspector",
+      "slot": "sidebar.right.pane.tab",
+      "summary": "Narrow 300-480px split-pane inspector with SegmentedControl & ExecutionTrace",
+      "dir": "templates/rightbar-inspector"
+    },
+    {
+      "id": "action-card",
+      "slot": "actionCards",
+      "summary": "Conversation turn-tail card registered via ctx.actionCards.register",
+      "dir": "templates/action-card"
+    },
+    {
+      "id": "settings-section",
+      "slot": "settings.section",
+      "summary": "Host Settings section with Switch, SegmentedControl & masked secret",
+      "dir": "templates/settings-section"
+    }
+  ]
+}

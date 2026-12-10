@@ -1,0 +1,52 @@
+{
+  "name": "@oxmumu3/dsh-ui",
+  "version": "1.0.0",
+  "description": "Host-native, zero-dependency, source-copy plugin design system and component kit for DeepSeek Harness (DSH).",
+  "type": "module",
+  "license": "MIT",
+  "main": "./registry/react/index.js",
+  "exports": {
+    ".": "./registry/react/index.js",
+    "./react": "./registry/react/index.js",
+    "./dom": "./registry/dom/index.js",
+    "./tokens.css": "./tokens/dsh-tokens.css",
+    "./tokens.json": "./tokens/tokens.json",
+    "./styles.css": "./styles/dsh-ui.css",
+    "./registry.json": "./registry.json"
+  },
+  "bin": {
+    "dsh-ui": "./bin/dsh-ui.mjs"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "DESIGN.md",
+    "QUICK-UI.md",
+    "registry.json",
+    "bin/",
+    "tokens/",
+    "styles/",
+    "registry/",
+    "templates/",
+    "skills/"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build-docs": "node ./scripts/build-docs.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check:self": "node ./bin/dsh-ui.mjs check .",
+    "verify:playground": "node ./scripts/verify-playground.mjs"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "design-system",
+    "ui-kit",
+    "shadcn-style",
+    "ai-workbench",
+    "react",
+    "zero-dependency"
+  ]
+}
