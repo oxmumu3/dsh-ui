@@ -127,7 +127,7 @@ export function cmdTemplate(name, outDirRaw, flags) {
   return { ok: true, template: name, prefix, outDir };
 }
 
-const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'coverage', 'output', 'baselines', 'test', 'tests']);
+const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'coverage', 'output', 'baselines', 'test', 'tests', 'before-raw']);
 const SCAN_EXTS = new Set(['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.css']);
 
 function walkFiles(targetPath) {
@@ -159,7 +159,7 @@ export function runCheck(targetPathRaw = '.') {
     const rel = path.relative(absTarget, file) || path.basename(file);
     const normRel = rel.replaceAll('\\', '/');
     const isTokenFile = /tokens\.css$|dsh-tokens\.css$|v8-tokens\.js$|ThemeTokens\.swift$|Palette\.kt$/i.test(normRel);
-    const isLinterSelf = /bin\/dsh-ui\.mjs$|scripts\/verify-playground\.mjs$|build-docs\.mjs$/.test(normRel);
+    const isLinterSelf = /bin\/dsh-ui\.mjs$|scripts\/(?:verify-playground|render-ab-proof)\.mjs$|build-docs\.mjs$/.test(normRel);
     if (isLinterSelf) continue;
 
     const text = fs.readFileSync(file, 'utf8');
@@ -183,12 +183,13 @@ export function runCheck(targetPathRaw = '.') {
         });
       }
 
-      // 2. Raw hex outside token files (ignore valid CSS var(--token, #hex) fallback values)
+      // 2. Raw hex outside token files (ignore CSS var(--token, #hex) fallbacks and CSS custom property declarations)
       if (!isTokenFile && !normRel.startsWith('registry/') && /\.(css|js|jsx|ts|tsx)$/.test(normRel)) {
+        const isTokenDecl = /^\s*['"`]?\s*--[a-zA-Z0-9_-]+\s*:/.test(rawLine);
         const cleaned = rawLine
           .replace(/var\(\s*--[a-zA-Z0-9_-]+\s*,\s*#[0-9a-fA-F]{3,8}\s*\)/g, '')
           .replace(/https?:\/\/[^\s'"]+/g, '');
-        if (!/fill\s*[:=]\s*['"]#(?:111827|ffffff|000000)['"]/i.test(cleaned)) {
+        if (!isTokenDecl && !/fill\s*[:=]\s*['"]#(?:111827|ffffff|000000)['"]/i.test(cleaned)) {
           const m = cleaned.match(RAW_HEX_RE);
           if (m && (/\b(color|background|border|fill|stroke)\b/i.test(cleaned) || normRel.endsWith('.css'))) {
             findings.push({

@@ -1,0 +1,67 @@
+/* Typical bare AI-generated CSS (breaks in DSH dark mode, 0.2.3+ superellipse squircle & split panes) */
+.raw-root {
+  background: linear-gradient(135deg, #f3e8ff 0%, #e0f2fe 100%);
+  color: #1e293b;
+  padding: 20px;
+  font-family: system-ui, sans-serif;
+}
+
+.raw-eyebrow {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: #7c3aed;
+  font-weight: 700;
+}
+
+.raw-badge-row {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+
+.raw-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ede9fe;
+  color: #5b21b6;
+  border: 1px solid #c4b5fd;
+  font-size: 11px;
+}
+
+.raw-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.raw-btn-wall {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.raw-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #94a3b8;
+  background: #f8fafc;
+  color: #0f172a;
+  transition: all 0.2s ease;
+}
+
+.raw-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #22c55e;
+  display: inline-block;
+}
+
+@media (max-width: 480px) {
+  .raw-btn-wall {
+    grid-template-columns: 1fr;
+  }
+}

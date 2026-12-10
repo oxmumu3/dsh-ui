@@ -18,9 +18,11 @@ Generic React libraries (`antd`, Tailwind builds, standard shadcn npm setups) br
 | :---: | :---: |
 | ![dsh-ui Light Studio](docs/screenshots/01-studio-light.png) | ![dsh-ui Dark Studio](docs/screenshots/02-studio-dark.png) |
 
-| Creator Mode: Raw AI Slop vs `dsh-ui` | Responsive Split-Pane & Narrow Drawer (`760px`) |
+| Creator Mode: Raw AI Slop (`17` hits) vs `dsh-ui` (`0` hits) | Responsive Split-Pane & Narrow Drawer (`760px`) |
 | :---: | :---: |
-| ![Before vs After Comparison](docs/screenshots/03-before-after.png) | ![Responsive 760px View](docs/screenshots/05-narrow-760.png) |
+| ![Creator Mode A/B Proof](docs/screenshots/06-creator-mode-ab-proof.png) | ![Responsive 760px View](docs/screenshots/05-narrow-760.png) |
+
+**Live Dogfood Proof**: `@oxmumu3/dsh-incidental-learn@0.2.5` (`10 -> 0` hits) and `@oxmumu3/dsh-agent-twin@0.6.7` (`30 -> 0` hits) already adopted `dsh-ui` checks in production (full metrics in [`research/DOGFOOD-BENCHMARK.md`](research/DOGFOOD-BENCHMARK.md)).
 
 Open [`docs/playground.html`](docs/playground.html) directly in any browser to test all **20 primitives**, live `@container` split-pane widths (`320px / 560px / 1080px`), Light/Dark/Paper skins, Dialogs, Toast Undo, and live WCAG AA contrast ratios.
 
@@ -44,18 +46,20 @@ npx skills add oxmumu3/dsh-ui --skill dsh-ui
 
 ## 2. CLI Source-Copy Quickstart (`shadcn`-style, Zero Lock-In)
 
+Run directly from GitHub on Day 1 (works with zero npm setup):
+
 ```bash
 # 1. Initialize tokens & component stylesheet with your plugin prefix (isolates CSS cleanly)
-npx @oxmumu3/dsh-ui init --prefix myp --flavor react
+npx github:oxmumu3/dsh-ui init --prefix myp --flavor react
 
 # 2. Copy only the primitives you need (auto-rewrites .dui-* -> .myp-*)
-npx @oxmumu3/dsh-ui add panel-shell topbar button card list-row dialog --prefix myp
+npx github:oxmumu3/dsh-ui add panel-shell topbar button card list-row dialog --prefix myp
 
 # 3. Or scaffold a full drop-in DSH plugin bundle template
-npx @oxmumu3/dsh-ui template main-workbench ./my-dsh-plugin --prefix myp
+npx github:oxmumu3/dsh-ui template main-workbench ./my-dsh-plugin --prefix myp
 
 # 4. Run static DSH UI anti-slop & compatibility linter before building
-npx @oxmumu3/dsh-ui check ./my-dsh-plugin
+npx github:oxmumu3/dsh-ui check ./my-dsh-plugin
 ```
 
 Available templates in [`templates/`](templates/):
