@@ -171,16 +171,22 @@ export function runCheck(targetPathRaw = '.') {
       const trimmed = rawLine.trim();
       if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) return;
 
-      // 1. Forbidden private host UI imports
+      // 1. Forbidden private host UI imports (allow explicit SettingsForm host vault opt-in only, never Modal)
       if (/require\(['"]@deepseek-ai\/dsh-client-ui-(?:primitives|layout|action-cards|sidebar|chat)/i.test(rawLine) ||
           /from\s+['"]@deepseek-ai\/dsh-client-ui-(?:primitives|layout|action-cards|sidebar|chat)/i.test(rawLine)) {
-        findings.push({
-          ruleId: 'DSH-FORBIDDEN-HOST-UI',
-          severity: 'high',
-          file: normRel,
-          line: lineNo,
-          message: 'Direct import of private @deepseek-ai/dsh-client-ui-* package can crash slots on host upgrades.',
-        });
+        const allowHostVault =
+          /\/\*\s*dsh-ui-allow:\s*host-settings-vault\s*\*\//.test(rawLine) &&
+          /\bSettingsForm\b/.test(rawLine) &&
+          !/\bModal\b/.test(rawLine);
+        if (!allowHostVault) {
+          findings.push({
+            ruleId: 'DSH-FORBIDDEN-HOST-UI',
+            severity: 'high',
+            file: normRel,
+            line: lineNo,
+            message: 'Direct import of private @deepseek-ai/dsh-client-ui-* package can crash slots on host upgrades.',
+          });
+        }
       }
 
       // 2. Raw hex outside token files (ignore CSS var(--token, #hex) fallbacks and CSS custom property declarations)
@@ -251,7 +257,9 @@ export function runCheck(targetPathRaw = '.') {
       }
 
       // 7. Decorative slop markers
-      if (/\.(eyebrow|kicker)\b|text-transform\s*:\s*uppercase.*letter-spacing|>\s*LIVE\s*</i.test(rawLine)) {
+      const isCssEyebrowSelector = normRel.endsWith('.css') && /(?:^|[\s,{>+~])\.(eyebrow|kicker)\b/.test(rawLine);
+      const isClassEyebrowAttr = /\bclass(?:Name)?\s*[:=]\s*['"`](?:[^'"`]*\s)?(eyebrow|kicker)(?=\s|['"`])/.test(rawLine);
+      if (isCssEyebrowSelector || isClassEyebrowAttr || /text-transform\s*:\s*uppercase.*letter-spacing|>\s*LIVE\s*</i.test(rawLine)) {
         findings.push({
           ruleId: 'DSH-DECORATIVE-SLOP',
           severity: 'low',

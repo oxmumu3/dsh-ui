@@ -60,3 +60,34 @@ test('dsh-ui check catches all 7 forbidden DSH plugin UI anti-patterns', () => {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('dsh-ui check avoids JS property false positives and honors SettingsForm vault opt-in while blocking Modal', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-ui-precision-'));
+  try {
+    fs.writeFileSync(
+      path.join(tmp, 'clean.jsx'),
+      [
+        "const { SettingsForm } = require('@deepseek-ai/dsh-client-ui-primitives'); /* dsh-ui-allow: host-settings-vault */",
+        'const label = item.kicker || liveInsight.eyebrow;',
+        'const cls = <span className="muse-pair-eyebrow">{label}</span>;',
+      ].join('\n')
+    );
+    fs.writeFileSync(
+      path.join(tmp, 'modal-sneak.jsx'),
+      [
+        "const { Modal, SettingsForm } = require('@deepseek-ai/dsh-client-ui-primitives'); /* dsh-ui-allow: host-settings-vault */",
+        'const badClass = <span className="eyebrow">INTRODUCING</span>;',
+      ].join('\n')
+    );
+
+    const res = runCheck(tmp);
+    const cleanHits = res.findings.filter((f) => f.file === 'clean.jsx');
+    assert.equal(cleanHits.length, 0, `Expected 0 hits on clean.jsx, got: ${JSON.stringify(cleanHits)}`);
+
+    const sneakRules = new Set(res.findings.filter((f) => f.file === 'modal-sneak.jsx').map((f) => f.ruleId));
+    assert.ok(sneakRules.has('DSH-FORBIDDEN-HOST-UI'), 'Modal must stay blocked even with vault opt-in comment');
+    assert.ok(sneakRules.has('DSH-DECORATIVE-SLOP'), 'JSX className="eyebrow" must still trigger DSH-DECORATIVE-SLOP');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
