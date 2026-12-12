@@ -10,6 +10,10 @@
 
 dsh-ui 是牛村木木山维护的社区项目，采用 MIT 许可，与 DeepSeek 官方没有隶属关系。提供 20 组 Host React 和 DOM 原语、27 个语义令牌、四个槽位模板和独立的界面检查工具。原语和基础 CLI 运行期零第三方依赖。浏览器验证使用开发依赖 Playwright，行动卡的 Host 端使用 Zod 验证数据。
 
+## 在创造模式里写界面
+
+[发现好插件 0.17.0](https://github.com/oxmumu3/dsh-plugin-finder/releases/tag/v0.17.0) 已内置这套组件和静态检查。开启「创造模式经验」，直接描述你想做的界面。支持按会话提供工具时，Agent 可以按槽位取用源码，绑定目录后每次记录搭架子、加功能或验证进度都会复查。看 [阅读清单示例和检查边界](docs/ECOSYSTEM-INTEGRATION.md) 或 [插件经验速查](https://github.com/oxmumu3/dsh-plugin-lessons/blob/main/QUICK.md)。
+
 ## 从一个已有插件开始
 
 在插件项目安装本仓库打出的归档，或直接在 dsh-ui 源码根目录运行 `node bin/dsh-ui.mjs`。以下示例使用本地安装的 CLI。
