@@ -20,13 +20,8 @@ Use this skill whenever building, redesigning, or auditing a plugin interface fo
 
 ## Fast Workflow
 
-1. Read `QUICK-UI.md` for token mappings and the 20 available React + Vanilla DOM primitives (`registry/react/`, `registry/dom/`).
-2. Scaffold or add only what the plugin needs:
-   ```bash
-   npx @oxmumu3/dsh-ui init --prefix <prefix> --flavor react
-   npx @oxmumu3/dsh-ui add panel-shell topbar button card list-row dialog --prefix <prefix>
-   ```
-3. Before packaging or shipping, run static verification:
-   ```bash
-   npx @oxmumu3/dsh-ui check .
-   ```
+1. Run the local CLI from the repo with `node bin/dsh-ui.mjs` or use the locally installed `dsh-ui` bin. Read QUICK-UI.md and run `dsh-ui context inspector --slot main` for task constraints and actual exports. Substitute the desired slot.
+2. In an existing project use `dsh-ui init --prefix demo --flavor dom` then `dsh-ui add execution-trace`. For a fresh plugin preview `dsh-ui template main-workbench ./sample --dry-run` first. Preserve edits and inspect `dsh-ui update` before applying.
+3. Validate the action, target, consequence, pending and unconfirmed states. Re-read the operation ID and target value before reporting success. Never retry an uncertain write or invent undo.
+4. Run `dsh-ui check ./sample`. For a reviewed and trusted local fixture run `dsh-ui audit case.json --trust` from a project with Playwright installed. Never execute unknown code. Preserve the case hash and reproduce the failed step before and after a minimal fix.
+5. Report static, browser and exact desktop results separately. Do not count missing checks as passes. Example storage is scoped to a demo, not an authorization mechanism.

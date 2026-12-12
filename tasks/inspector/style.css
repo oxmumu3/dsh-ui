@@ -1,0 +1,45 @@
+.dui-inspector { container: inspector / inline-size; overflow-wrap:anywhere; text-align:start; }
+.dui-inspect-body { padding: clamp(14px, 4cqi, 36px); max-width:1100px; margin:auto; display:grid; gap:18px; }
+.dui-inspect-body > *, .dui-inspect-grid > *, .dui-inspect-detail > * {min-width:0}
+.dui-inspect-body .dui-btn {justify-self:start; max-width:100%; white-space:normal; min-height:34px; height:auto; }
+.dui-inspect-header, .dui-inspect-state {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px}
+.dui-inspect-header .dui-btn {color:var(--dui-ink-2); font-size: .94em;}
+.dui-inspect-heading {font-size:1.35em; font-weight:650;letter-spacing:-.025em}
+.dui-inspect-state {padding-bottom:18px; border-bottom:1px solid var(--dui-border)}
+.dui-inspect-state .dui-status {font-size:1em; color:var(--dui-ink);white-space:normal}
+.dui-inspect-note {color:var(--dui-ink-2); font-size:.94em;line-height:1.65}
+.dui-inspect-grid {display:grid; gap:22px; grid-template-columns:minmax(0,1fr)}
+.dui-inspect-list {display:flex; flex-direction:column;gap:4px}
+.dui-inspect-list .dui-seg {align-self:start;margin-bottom:8px}
+.dui-inspect-item {background:none; border:1px solid transparent; border-radius:9px; padding:11px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; align-items:center; color:inherit; font:inherit; cursor:pointer; text-align:start}
+.dui-inspect-item:hover {background:var(--dui-surface-hover)}
+.dui-inspect-item[aria-pressed=true] {background:var(--dui-surface-subtle);border-color:var(--dui-border);font-weight:550}
+.dui-inspect-detail {display:grid;align-content:start;gap:12px}
+.dui-inspect-title {font-size:1.17em;line-height:1.45;font-weight:620}
+.dui-inspect-file {font: .93em var(--dui-font-code);margin-top:8px;}
+.dui-compare {border:1px solid var(--dui-border);border-radius:10px;overflow:hidden; margin-bottom:8px}
+.dui-compare-line {padding:12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;font-size:.92em;align-items:baseline}
+.dui-compare-line code {font-family:var(--dui-font-code);overflow-wrap:anywhere;white-space:pre-wrap}
+.dui-compare-line span {font-weight:550}
+.dui-compare .dui-compare-line:first-child {background:color-mix(in srgb,var(--dui-danger) 6%,var(--dui-bg))}
+.dui-compare .dui-compare-line:last-child {background:color-mix(in srgb,var(--dui-success) 8%,var(--dui-bg))}
+.dui-compare .dui-compare-line:first-child code {text-decoration:line-through;text-decoration-color:var(--dui-danger)}
+.dui-inspect-detail details {margin-top:8px;border-top:1px solid var(--dui-border);padding-top:12px}
+.dui-inspect-detail summary {font-size:.93em; color:var(--dui-ink-2);cursor:pointer}
+.dui-inspect-detail .dui-trace-trigger,.dui-inspect-detail .dui-trace-left {flex-wrap:wrap;white-space:normal}
+.dui-inspector[data-slot="actionCards"] .dui-inspect-body {padding:14px}
+.dui-inspector :focus-visible {outline:2px solid var(--dui-focus-ring);outline-offset:2px}
+@container inspector (min-width: 720px) {
+ .dui-inspect-grid:has(.dui-inspect-list) {grid-template-columns:minmax(210px,32%) minmax(0,1fr);gap:32px}
+ .dui-inspect-list {border-right:1px solid var(--dui-border);padding-right:22px}
+}
+@container inspector (max-width: 399px) {
+ .dui-inspect-body {gap:12px}
+ .dui-inspect-item {padding:7px}
+ .dui-inspect-detail {gap:9px}
+ .dui-inspect-detail .dui-btn {width:100%}
+ .dui-compare-line {padding:10px;gap:8px}
+ .dui-inspect-state {padding-bottom:12px}
+}
+.dui-host-panel {height:100%;overflow:auto;min-height:0}
+.dui-host-panel > small {display:block;padding:14px 16px 0;color:var(--dui-ink-2)}

@@ -1,133 +1,79 @@
 # dsh-ui
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
-[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-16a34a?style=flat-square)](package.json)
-[![DSH Host Contract](https://img.shields.io/badge/DeepSeek_Harness-0.2.3+-2d60d1?style=flat-square)](tokens/tokens.json)
+让 DeepSeek Harness 插件经得起第一次点击。
 
-**Host-native, zero-dependency, source-copy UI design system & component kit built specifically for DeepSeek Harness (DSH) plugins.**
+**[打开演示源码](docs/playground.html) · [创造模式速读](QUICK-UI.md) · [验证记录](docs/VERIFICATION.md) · [改动与迁移](CHANGELOG.md)**
 
-Generic React libraries (`antd`, Tailwind builds, standard shadcn npm setups) break inside DeepSeek Harness Electron slots: they bundle duplicate React runtimes, break Light/Dark host switching, squash under split-pane drawers (`@media` vs `@container`), or warp into octagons under DSH's global `corner-shape: superellipse(1.5)` stylesheet. Meanwhile, importing private host UI packages like `@deepseek-ai/dsh-client-ui-primitives` risks crashing plugin slots on host updates.
+![规则检查器的工作区、冲突和变更差异](docs/screenshots/01-studio-light.png)
 
-**`dsh-ui` fixes all of this at the root** with copy-paste source primitives (both **Host React `require('react')`** and **Zero-Dep Vanilla DOM**), 3-tier `--dsw-alias-*` host token bridging, 4 drop-in plugin slot templates, an interactive Playground, an `8.1 KB` Creator Mode quick-spec (`QUICK-UI.md`), and a static `dsh-ui check` anti-slop gate.
+下载仓库后双击 `docs/playground.html` 即可离线操作。选「异常」，把模拟情况改成「写入后丢失回执」，点击「应用 1 项变更」。切到 320px 右侧栏，选择「核对结果」。这次操作只改变示例数据，不会动工作区文件。
 
----
+dsh-ui 是牛村木木山维护的社区项目，采用 MIT 许可，与 DeepSeek 官方没有隶属关系。提供 20 组 Host React 和 DOM 原语、27 个语义令牌、四个槽位模板和独立的界面检查工具。原语和基础 CLI 运行期零第三方依赖。浏览器验证使用开发依赖 Playwright，行动卡的 Host 端使用 Zod 验证数据。
 
-## Visual Preview
+## 从一个已有插件开始
 
-| Studio Workbench (`Light`, `1080px` Main Slot) | Automatic Host Dark Mode (`Dark` parity) |
-| :---: | :---: |
-| ![dsh-ui Light Studio](docs/screenshots/01-studio-light.png) | ![dsh-ui Dark Studio](docs/screenshots/02-studio-dark.png) |
+在插件项目安装本仓库打出的归档，或直接在 dsh-ui 源码根目录运行 `node bin/dsh-ui.mjs`。以下示例使用本地安装的 CLI。
 
-| Creator Mode: Raw AI Slop (`17` hits) vs `dsh-ui` (`0` hits) | Responsive Split-Pane & Narrow Drawer (`760px`) |
-| :---: | :---: |
-| ![Creator Mode A/B Proof](docs/screenshots/06-creator-mode-ab-proof.png) | ![Responsive 760px View](docs/screenshots/05-narrow-760.png) |
-
-**Live Dogfood Proof**: `@oxmumu3/dsh-incidental-learn@0.2.5` (`10 -> 0` hits) and `@oxmumu3/dsh-agent-twin@0.6.7` (`30 -> 0` hits) already adopted `dsh-ui` checks in production (full metrics in [`research/DOGFOOD-BENCHMARK.md`](research/DOGFOOD-BENCHMARK.md)).
-
-Open [`docs/playground.html`](docs/playground.html) directly in any browser to test all **20 primitives**, live `@container` split-pane widths (`320px / 560px / 1080px`), Light/Dark/Paper skins, Dialogs, Toast Undo, and live WCAG AA contrast ratios.
-
----
-
-## 1. Use Immediately in DSH Creator Mode (Zero CLI Setup)
-
-Before asking DeepSeek Harness Creator Mode to build a plugin UI, paste this sentence:
-
-> 做界面之前先读一下 `https://raw.githubusercontent.com/oxmumu3/dsh-ui/main/QUICK-UI.md`，只用它映射好的 `--dsw-alias-*` 令牌和宿主共享 React，拷贝所需原语源码并加插件自己的类名前缀，最后按里面的 `dsh-ui check` 规则自检一遍。
-
-[`QUICK-UI.md`](QUICK-UI.md) is **8.1 KB** — engineered to fit cleanly in a single model pass while enforcing DSH's 7 non-negotiable UI rules.
-
-Or install `dsh-ui` directly as an Agent Skill (works across Claude Code, Codex, Antigravity, and compatible harnesses):
-
-```bash
-npx skills add oxmumu3/dsh-ui --skill dsh-ui
+```sh
+npm install -D ./oxmumu3-dsh-ui-2.5.0.tgz
+npx --no-install dsh-ui init --prefix myp --flavor dom
+npx --no-install dsh-ui add execution-trace button
+npx --no-install dsh-ui check ./src-ui
 ```
 
----
-
-## 2. CLI Source-Copy Quickstart (`shadcn`-style, Zero Lock-In)
-
-Run directly from GitHub on Day 1 (works with zero npm setup):
-
-```bash
-# 1. Initialize tokens & component stylesheet with your plugin prefix (isolates CSS cleanly)
-npx github:oxmumu3/dsh-ui init --prefix myp --flavor react
-
-# 2. Copy only the primitives you need (auto-rewrites .dui-* -> .myp-*)
-npx github:oxmumu3/dsh-ui add panel-shell topbar button card list-row dialog --prefix myp
-
-# 3. Or scaffold a full drop-in DSH plugin bundle template
-npx github:oxmumu3/dsh-ui template main-workbench ./my-dsh-plugin --prefix myp
-
-# 4. Run static DSH UI anti-slop & compatibility linter before building
-npx github:oxmumu3/dsh-ui check ./my-dsh-plugin
-```
-
-Available templates in [`templates/`](templates/):
-- `main-workbench` — Full `main` slot panel with Topbar, Tabs, List, Settings & `<dialog>`
-- `rightbar-inspector` — Narrow `300–480px` `sidebar.right.pane.tab` inspector
-- `action-card` — Conversation turn-tail card via `ctx.actionCards.register`
-- `settings-section` — `settings.section` rows with Switch, SegmentedControl & `maskSecret`
-
----
-
-## 3. Why Purpose-Built for DeepSeek Harness (`0.2.3+`)?
-
-| DSH Host Physical Reality | How Generic Kits Break | How `dsh-ui` Solves It |
-| :--- | :--- | :--- |
-| **Private `@deepseek-ai/dsh-client-ui-primitives` is off-limits** | Direct imports crash slots (`slot entry crashed`) on host updates | **20 clean-room copyable primitives** with isolated `--prefix` rewriting |
-| **Must share Host React (`require('react')`)** | Bundling npm React crashes or bloats plugins | **`React.createElement` factories** work zero-build inside `window.__ModuleLoader__.load` + Vanilla DOM twin |
-| **Host `body[data-ds-dark-theme]` & `--dsw-alias-*`** | Hardcoded `#fff`/`#000` turns blinding or unreadable in Dark Mode | **27 mapped `--dsw-alias-*` bridges** + verified WCAG AA fallbacks (all pairs `>= 5.4:1`) |
-| **Split panes (`rightbar.session` 300px+)** | Window `@media` queries crush layouts when right sidebar opens | **`@container dui-panel`** responds to actual slot inline width (`320 / 560 / 1080px`) |
-| **Global `corner-shape: superellipse(1.5)`** | Circular status dots & pill switches warp into octagons | **Explicit `corner-shape: round`** on every circular/pill control + static `dsh-ui check` guard |
-| **Host font & chrome clearances** | Fixed `14px` ignores user zoom; headers collide with macOS traffic lights | Bridges `--dsh-content-font-size`, `--dsh-hairline-width`, and `--dsh-frame-*-clearance` |
-| **Button CSS resets (`button { padding: 0 }`)** | Single-class `.btn` padding gets stripped by sibling/global resets | **2-level specificity** (`.dui-btn.dui-btn--base`) preserves button geometry |
-
----
-
-## 4. Dual-Flavor Example (Zero Extra React Bundle)
+在已有构建入口引入 `src-ui/myp-tokens.css` 和 `src-ui/myp-ui.css`，最外层元素加 `myp-root`。导入路径按你的入口调整。
 
 ```js
-// client.js inside window.__ModuleLoader__.load(...)
-const React = require('react');
-const { createPanelShell, createButton, createStatusIndicator } = require('./src-ui');
+import { createExecutionTrace } from './src-ui/index.js'
 
-const PanelShell = createPanelShell(React);
-const Button = createButton(React);
-const StatusIndicator = createStatusIndicator(React);
-
-function MyPluginView() {
-  return React.createElement(
-    PanelShell,
-    { hostClearance: true },
-    React.createElement(StatusIndicator, { state: 'running', label: '同步中' }),
-    React.createElement(Button, { label: '确认操作', variant: 'primary' })
-  );
-}
+const trace = createExecutionTrace({
+  steps: [{ state: 'done', stateLabel: '已读取', title: '工作区规则', detail: 'workspace.rules.json' }]
+})
+document.querySelector('.myp-root').append(trace)
 ```
 
-Prefer plain DOM without React? Pick `--flavor dom` and import from `registry/dom/` with identical class names, keyboard navigation, and ARIA attributes.
+使用 React 时在空目录执行 `init --flavor react` 和 `add button`，从本地 index.js 导入 `createButton`，再在 ModuleLoader 工厂中调用 `createButton(require('react'))`。使用 `add all` 还可导入 `createDshUiReact`。不要打包另一份 React。
 
----
+配置和来源摘要保存在 `dsh-ui.config.json`。先用 `update` 查看变化，再用 `update --apply` 应用。存在手改时先在空目录重新生成并合并，工具会保留本地文件。部署时将 MIT 许可与复制的源码一同保留。
 
-## 5. DeepSeek Harness Creator Mode Trinity
+## 新建插件
 
-`dsh-ui` works best alongside two companion open-source repositories:
-- **Before coding** — **发现好插件 (`dsh-plugin-finder`)**: Search 11,900+ community & official DSH plugins before reinventing the wheel.
-- **Host & runtime pitfalls** — [**`oxmumu3/dsh-plugin-lessons`**](https://github.com/oxmumu3/dsh-plugin-lessons): Quick pitfall & Host API lookup (`QUICK.md`).
-- **Visual craft & static guard** — **`oxmumu3/dsh-ui`** (this repo) + **`ui-deslop`**: Host-native primitives, `DESIGN.md` token contracts, and pre-release anti-slop checks.
-
----
-
-## 6. Verification
-
-```bash
-npm test                     # 9/9 unit & integration suites (WCAG AA contrast, CLI prefix isolation, 4 templates, 7 check rules, Host-React SSR)
-node bin/dsh-ui.mjs check .  # Self-check across all source & templates: 0 findings
-npm run verify:playground    # Headless Chrome about:blank E2E across 1440/760/390px + interactive controls + WCAG AA
+```sh
+node bin/dsh-ui.mjs context inspector --slot main
+node bin/dsh-ui.mjs template main-workbench ./example --dry-run
+node bin/dsh-ui.mjs template main-workbench ./example
 ```
 
----
+| 模板 | 入口 | 示例行为 |
+| --- | --- | --- |
+| main-workbench | 左侧「规则检查示例」 | 检查规则、筛选、查看差异、应用示例变更 |
+| rightbar-inspector | 右侧栏新标签引导 | 在窄栏内完成相同操作 |
+| action-card | 会话中的 review-workspace-example Skill | 宿主记录用户确认，失效时关闭操作 |
+| settings-section | 设置分区 | 切换并保存只看异常的偏好 |
 
+模板以 SDK `0.2.2-rc.5` 为目标。用 CLI 生成后再打包，原始模板目录依赖构建和复制步骤。各模板可独立使用。它们的示例存储互相隔离。Playground 通过同一状态对象演示多槽联动，接入生产时请替换 [示例适配器](tasks/inspector/model.js)，实现按工作区和会话隔离的持久化、写入授权、幂等和结果查询。
+
+## 不换组件库也能验收
+
+```sh
+npm install -D playwright@1.66.0
+npx playwright install chromium --only-shell
+node bin/dsh-ui.mjs audit docs/inspector.case.json --trust
+```
+
+`check` 只检查静态规则。`audit` 会执行本地 HTML 样例，请先审阅代码。失败报告给出步骤、实际值、宽度、文件摘要和复跑命令。可直接把结果交给创造模式修复。详见 [自定义用例与 JSON 接口](docs/ECOSYSTEM-INTEGRATION.md)。
+
+| 旧版选中异常 | 新版筛选后的实际结果 |
+| --- | --- |
+| ![旧版保留无关行](docs/screenshots/before.png) | ![新版仅保留冲突](docs/screenshots/after.png) |
+
+这是两个已知样本的浏览器回归。模型对照实验另见 [实验协议与评分器](bench/README.md)，没有公布模型胜率。
+
+## 开发与贡献
+
+使用 Node 24 或更新版本开发。运行 `npm ci --ignore-scripts`、`npx playwright install chromium --only-shell`、`npm run verify`。编辑 `tasks/inspector/`、`registry/` 和 `studio/` 后重新执行 `npm run build`。请勿单独修改生成的 client.js 和 playground.html。
+
+欢迎提交脱敏的最小失败样例、版本、触发路径和正确结果。优先把真实失败转为可复跑用例。
 ## Acknowledgments & Design Inspiration
 
 `dsh-ui` was built independently from scratch (**zero upstream source code copied**) as a clean-room implementation inspired by the architectural discipline of:
@@ -136,3 +82,5 @@ npm run verify:playground    # Headless Chrome about:blank E2E across 1440/760/3
 - [`mui/base-ui`](https://github.com/mui/base-ui) (MIT) & [`openai/apps-sdk-ui`](https://github.com/openai/apps-sdk-ui) (MIT) — rigorous `aria-checked`/`tablist`/native `<dialog>` keyboard & focus mechanics and compact AI card ergonomics
 - [`microsoft/vscode-webview-ui-toolkit`](https://github.com/microsoft/vscode-webview-ui-toolkit) (MIT) — host CSS variable token bridging with standalone Light/Dark fallbacks
 - [`google-gemini/demolab` (`gemini-frontend-design`)](https://github.com/google-gemini/demolab) (Apache-2.0) & [`google-labs-code/design.md`](https://github.com/google-labs-code/design.md) (Apache-2.0) — anti-AI-slop discipline (zero eyebrows/decorative pills, `SegmentedControl` over button walls, single-file `DESIGN.md` contracts)
+
+DSH ecosystem references include [dsh-components](https://github.com/hairyf/dsh-components), [dsh-plugin-ui-components](https://github.com/seed-forge/dsh-plugin-ui-components), [dsh-settings-ui](https://github.com/KaramachiA217/dsh-settings-ui) and [dsh-ui-components](https://github.com/dsh-plugins/dsh-ui-components). Their approaches to component discovery, package verification, shared settings and host styling informed the review. The implementation here is independent. No source from these projects is bundled.

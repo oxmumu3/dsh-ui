@@ -1,1340 +1,3339 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>dsh-ui v1.0 Studio — DeepSeek Harness Plugin Design System</title>
-  <style>
-    :root {
-      color-scheme: light dark;
-    }
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dsh-ui · 插件设计实验室</title>
+<style>/**
+ * dsh-ui tokens (v2.5.0)
+ * Tier 1: Host bridge (--dsw-alias-*, --dsh-content-font-size, --dsh-hairline-width, --dsh-frame-*)
+ * Tier 2: Semantic plugin surface tokens (--dui-*) with standalone Light & Dark WCAG AA fallbacks
+ * Tier 3: Optional skin ([data-dui-skin="paper"]) and density ([data-dui-density="compact"])
+ */
 
-    /* Core dsh-ui tokens (mirrored from tokens/dsh-tokens.css) */
-    .dui-root {
-      --dui-font-sans: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif);
-      --dui-font-code: var(--ds-font-family-code, "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", Menlo, Courier, "PingFang SC", "Microsoft YaHei");
-      --dui-text-body: var(--dsh-content-font-size, 14px);
-      --dui-text-title: calc(var(--dui-text-body) + 4px);
-      --dui-text-sm: clamp(12px, calc(var(--dui-text-body) - 1.5px), 13.5px);
-      --dui-text-code: var(--dsh-code-font-size, 12px);
-      --dui-leading-body: 1.58;
-      --dui-leading-tight: 1.3;
+.dui-root {
+  color-scheme: light;
+  /* Typography & rhythm (follows DSH host user preferences) */
+  --dui-font-sans: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif);
+  --dui-font-code: var(--ds-font-family-code, "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", Menlo, Courier, "PingFang SC", "Microsoft YaHei");
+  --dui-text-body: var(--dsh-content-font-size, 14px);
+  --dui-text-title: calc(var(--dui-text-body) + 4px);
+  --dui-text-sm: clamp(12px, calc(var(--dui-text-body) - 1.5px), 13.5px);
+  --dui-text-code: var(--dsh-code-font-size, 12px);
+  --dui-leading-body: 1.58;
+  --dui-leading-tight: 1.3;
 
-      --dui-hairline: var(--dsh-hairline-width, 1px);
-      --dui-radius-xs: var(--dsw-radius-xs, 4px);
-      --dui-radius-sm: var(--dsw-radius-sm, 8px);
-      --dui-radius-md: var(--dsw-radius-md, 12px);
-      --dui-radius-lg: var(--dsw-radius-lg, 16px);
-      --dui-frame-leading: var(--dsh-frame-leading-clearance, 0px);
-      --dui-frame-top: var(--dsh-frame-top-clearance, 0px);
+  /* Geometry, hairline & host window clearances */
+  --dui-hairline: var(--dsh-hairline-width, 1px);
+  --dui-radius-xs: var(--dsw-radius-xs, 4px);
+  --dui-radius-sm: var(--dsw-radius-sm, 8px);
+  --dui-radius-md: var(--dsw-radius-md, 12px);
+  --dui-radius-lg: var(--dsw-radius-lg, 16px);
+  --dui-frame-leading: var(--dsh-frame-leading-clearance, 0px);
+  --dui-frame-top: var(--dsh-frame-top-clearance, 0px);
+  --dui-frame-overlay-top: var(--dsh-frame-overlay-top, 20px);
 
-      --dui-space-1: 4px;
-      --dui-space-2: 8px;
-      --dui-space-3: 12px;
-      --dui-space-4: 16px;
-      --dui-space-5: 20px;
-      --dui-pad-card: 16px;
-      --dui-pad-row-y: 11px;
-      --dui-pad-row-x: 14px;
-      --dui-ctrl-h: 34px;
-      --dui-ctrl-h-sm: 28px;
-      --dui-gap-grid: 14px;
+  /* Spacing density (comfortable by default) */
+  --dui-space-1: 4px;
+  --dui-space-2: 8px;
+  --dui-space-3: 12px;
+  --dui-space-4: 16px;
+  --dui-space-5: 20px;
+  --dui-space-6: 24px;
+  --dui-pad-card: 16px;
+  --dui-pad-row-y: 11px;
+  --dui-pad-row-x: 14px;
+  --dui-ctrl-h: 34px;
+  --dui-ctrl-h-sm: 28px;
+  --dui-gap-grid: 14px;
 
-      --dui-ease: cubic-bezier(0.22, 1, 0.36, 1);
-      --dui-dur-fast: 120ms;
+  /* Motion (explicit property transitions only) */
+  --dui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dui-dur-fast: 120ms;
+  --dui-dur-base: 180ms;
 
-      --dui-bg: var(--dsw-alias-bg-base, #ffffff);
-      --dui-surface: var(--dsw-alias-card-fill, #fafafa);
-      --dui-surface-hover: var(--dsw-alias-card-fill-hover, #f5f5f5);
-      --dui-surface-subtle: var(--dsw-alias-bg-module-platform, #f5f6f7);
-      --dui-overlay: var(--dsw-alias-button-elevated-fill, #ffffff);
-      --dui-mask: var(--dsw-alias-bg-mask-1, rgba(15, 17, 21, 0.24));
-      --dui-skeleton: var(--dsw-alias-bg-skeleton, rgba(15, 17, 21, 0.06));
+  /* Light mode bridge to real DSH --dsw-alias-* with verified AA fallbacks */
+  --dui-bg: var(--dsw-alias-bg-base, #ffffff);
+  --dui-surface: var(--dsw-alias-card-fill, #fafafa);
+  --dui-surface-hover: var(--dsw-alias-card-fill-hover, #f5f5f5);
+  --dui-surface-subtle: var(--dsw-alias-bg-module-platform, #f5f6f7);
+  --dui-overlay: var(--dsw-alias-button-elevated-fill, #ffffff);
+  --dui-mask: var(--dsw-alias-bg-mask-1, rgba(15, 17, 21, 0.24));
+  --dui-skeleton: var(--dsw-alias-bg-skeleton, rgba(15, 17, 21, 0.05));
 
-      --dui-ink: var(--dsw-alias-label-primary, #0f1115);
-      --dui-ink-2: var(--dsw-alias-label-secondary, #525860);
-      --dui-ink-3: var(--dsw-alias-label-tertiary, #61666b);
-      --dui-border: var(--dsw-alias-border-l2, rgba(15, 17, 21, 0.10));
-      --dui-border-subtle: var(--dsw-alias-border-l1, rgba(15, 17, 21, 0.06));
-      --dui-border-strong: var(--dsw-alias-border-l3, rgba(15, 17, 21, 0.16));
+  --dui-ink: var(--dsw-alias-label-primary, #0f1115);
+  --dui-ink-2: var(--dsw-alias-label-secondary, #525860);
+  --dui-ink-3: var(--dsw-alias-label-secondary, #61666b);
+  --dui-border: var(--dsw-alias-border-l2, rgba(15, 17, 21, 0.10));
+  --dui-border-subtle: var(--dsw-alias-border-l1, rgba(15, 17, 21, 0.06));
+  --dui-border-strong: var(--dsw-alias-border-l3, rgba(15, 17, 21, 0.16));
+  --dui-border-selected: var(--dsw-alias-border-selected, #adb2b8);
 
-      --dui-primary: var(--dsw-alias-button-primary-fill, #0f1115);
-      --dui-primary-hover: var(--dsw-alias-button-primary-hover, #2d3138);
-      --dui-on-primary: var(--dsw-alias-label-primary-inverted, #ffffff);
-      --dui-on-color: var(--dsw-alias-label-on-color, #ffffff);
-      --dui-interactive-hover: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, 0.06));
+  --dui-primary: var(--dsw-alias-button-primary-fill, #0f1115);
+  --dui-primary-hover: var(--dsw-alias-button-primary-hover, #2d3138);
+  --dui-primary-dimmed: var(--dsw-alias-button-primary-dimmed, #ebedf2);
+  --dui-on-primary: var(--dsw-alias-label-primary-inverted, #ffffff);
+  --dui-on-color: var(--dsw-alias-label-on-color, #ffffff);
 
-      --dui-accent: var(--dsw-alias-state-business-primary, #2d60d1);
-      --dui-accent-soft: var(--dsw-alias-state-business-tertiary, #eaf1fe);
-      --dui-success: var(--dsw-alias-state-success-primary, #167a3e);
-      --dui-warn: var(--dsw-alias-state-warn-label, #9c5608);
-      --dui-warn-soft: var(--dsw-alias-state-warn-tertiary, #fef5e7);
-      --dui-danger: var(--dsw-alias-state-error-primary, #c81e1e);
-      --dui-danger-soft: rgba(200, 30, 30, 0.08);
-      --dui-done: var(--dsw-alias-state-done-primary, #6d28d9);
-      --dui-idle: var(--dsw-alias-state-idle-primary, #6b7280);
-      --dui-switch-thumb: var(--dsw-alias-switch-thumb, #ffffff);
+  --dui-interactive-hover: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, 0.06));
+  --dui-interactive-active: var(--dsw-alias-interactive-bg-active, rgba(38, 49, 72, 0.10));
 
-      --dui-toast-bg: var(--dsw-alias-toast-bg, #24272d);
-      --dui-toast-ink: var(--dsw-alias-toast-label, #ffffff);
-      --dui-toast-action: var(--dsw-alias-toast-action, #7aaaff);
-      --dui-tooltip-bg: var(--dsw-alias-tooltip-bg, #2c2c2e);
-      --dui-tooltip-ink: var(--dsw-alias-tooltip-label, #ffffff);
-      --dui-code-bg: var(--dsw-alias-markdown-code-block, #f4f6f9);
+  --dui-accent: var(--dsw-alias-state-business-primary, #2d60d1);
+  --dui-accent-soft: var(--dsw-alias-state-business-tertiary, #eaf1fe);
+  --dui-success: var(--dsw-alias-state-success-primary, #167a3e);
+  --dui-success-soft: var(--dsw-alias-state-success-tertiary, #e6faed);
+  --dui-warn: var(--dsw-alias-state-warn-label, #9c5608);
+  --dui-warn-soft: var(--dsw-alias-state-warn-tertiary, #fef5e7);
+  --dui-danger: var(--dsw-alias-state-error-primary, #c81e1e);
+  --dui-danger-soft: rgba(200, 30, 30, 0.08);
+  --dui-done: var(--dsw-alias-state-done-primary, #6d28d9);
+  --dui-idle: var(--dsw-alias-state-idle-primary, #6b7280);
+  --dui-switch-thumb: var(--dsw-alias-switch-thumb, #ffffff);
 
-      font-family: var(--dui-font-sans);
-      font-size: var(--dui-text-body);
-      line-height: var(--dui-leading-body);
-      color: var(--dui-ink);
-      background: var(--dui-bg);
-      -webkit-font-smoothing: antialiased;
-    }
+  --dui-toast-bg: var(--dsw-alias-toast-bg, #24272d);
+  --dui-toast-ink: var(--dsw-alias-toast-label, #ffffff);
+  --dui-toast-action: var(--dui-toast-ink);
+  --dui-tooltip-bg: var(--dsw-alias-tooltip-bg, #2c2c2e);
+  --dui-tooltip-ink: var(--dsw-alias-tooltip-label, #ffffff);
+  --dui-code-bg: var(--dsw-alias-markdown-code-block, #f4f6f9);
+  --dui-code-inline-bg: var(--dsw-alias-markdown-inline-code, #f5f5f5);
+  --dui-link: var(--dui-ink);
+  --dui-focus-ring: var(--dsw-focus-ring-color, var(--dui-accent));
+  --dui-focus-width: var(--dsw-focus-ring-width, 2px);
 
-    .dui-root[data-theme="dark"] {
-      --dui-bg: #151517;
-      --dui-surface: #212123;
-      --dui-surface-hover: #292929;
-      --dui-surface-subtle: #2c2c2e;
-      --dui-overlay: #232324;
-      --dui-mask: rgba(0, 0, 0, 0.56);
-      --dui-skeleton: rgba(255, 255, 255, 0.08);
-      --dui-ink: #f9fafb;
-      --dui-ink-2: #b8bfc9;
-      --dui-ink-3: #9ca3af;
-      --dui-border: rgba(255, 255, 255, 0.12);
-      --dui-border-subtle: rgba(255, 255, 255, 0.07);
-      --dui-border-strong: rgba(255, 255, 255, 0.20);
-      --dui-primary: #f9fafb;
-      --dui-primary-hover: #ebedf2;
-      --dui-on-primary: #0f1115;
-      --dui-interactive-hover: rgba(255, 255, 255, 0.08);
-      --dui-accent: #7aaaff;
-      --dui-accent-soft: #25334f;
-      --dui-success: #4ed17e;
-      --dui-warn: #f7ad31;
-      --dui-warn-soft: #27241f;
-      --dui-danger: #f25a5a;
-      --dui-danger-soft: rgba(242, 90, 90, 0.14);
-      --dui-done: #a78bfa;
-      --dui-switch-thumb: #adb2b8;
-      --dui-toast-bg: #2e3138;
-      --dui-toast-action: #8cb6ff;
-      --dui-tooltip-bg: #2e3138;
-      --dui-code-bg: #1b1c1f;
-    }
+  font-family: var(--dui-font-sans);
+  font-size: var(--dui-text-body);
+  line-height: var(--dui-leading-body);
+  color: var(--dui-ink);
+  background: var(--dui-bg);
+  -webkit-font-smoothing: antialiased;
+}
 
-    .dui-root[data-dui-skin="paper"] {
-      --dui-bg: #f7f5f0;
-      --dui-surface: #fcfbf8;
-      --dui-surface-hover: #f2efe8;
-      --dui-surface-subtle: #efece4;
-      --dui-overlay: #fcfbf8;
-      --dui-ink: #141820;
-      --dui-ink-2: #525864;
-      --dui-ink-3: #636873;
-      --dui-primary: #2558c4;
-      --dui-primary-hover: #1d49a8;
-      --dui-on-primary: #ffffff;
-      --dui-accent: #2558c4;
-      --dui-accent-soft: #e6eefc;
-      --dui-code-bg: #efece4;
-    }
+/* Dark theme fallbacks aligned with DSH body[data-ds-dark-theme] */
+body[data-ds-dark-theme] .dui-root,
+:root[data-theme="dark"] .dui-root,
+.dark .dui-root,
+.dui-root[data-theme="dark"] {
+  color-scheme: dark;
+  --dui-bg: var(--dsw-alias-bg-base, #151517);
+  --dui-surface: var(--dsw-alias-card-fill, #212123);
+  --dui-surface-hover: var(--dsw-alias-card-fill-hover, #292929);
+  --dui-surface-subtle: var(--dsw-alias-bg-module-platform, #2c2c2e);
+  --dui-overlay: var(--dsw-alias-button-elevated-fill, #232324);
+  --dui-mask: var(--dsw-alias-bg-mask-1, rgba(0, 0, 0, 0.56));
+  --dui-skeleton: var(--dsw-alias-bg-skeleton, rgba(255, 255, 255, 0.08));
 
-    .dui-root[data-theme="dark"][data-dui-skin="paper"] {
-      --dui-bg: #14161a;
-      --dui-surface: #1b1e24;
-      --dui-surface-hover: #22262e;
-      --dui-surface-subtle: #242831;
-      --dui-overlay: #1e222a;
-      --dui-ink: #eef1f6;
-      --dui-ink-2: #aeb6c4;
-      --dui-ink-3: #969fae;
-      --dui-primary: #7aaaff;
-      --dui-primary-hover: #95bcff;
-      --dui-on-primary: #0f1115;
-      --dui-accent: #7aaaff;
-      --dui-accent-soft: rgba(122, 170, 255, 0.16);
-      --dui-code-bg: #181b21;
-    }
+  --dui-ink: var(--dsw-alias-label-primary, #f9fafb);
+  --dui-ink-2: var(--dsw-alias-label-secondary, #b8bfc9);
+  --dui-ink-3: var(--dsw-alias-label-secondary, #9ca3af);
+  --dui-border: var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.12));
+  --dui-border-subtle: var(--dsw-alias-border-l1, rgba(255, 255, 255, 0.07));
+  --dui-border-strong: var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.20));
 
-    .dui-root[data-dui-density="compact"] {
-      --dui-pad-card: 12px;
-      --dui-pad-row-y: 8px;
-      --dui-pad-row-x: 12px;
-      --dui-ctrl-h: 30px;
-      --dui-ctrl-h-sm: 24px;
-      --dui-gap-grid: 10px;
-    }
+  --dui-primary: var(--dsw-alias-button-primary-fill, #f9fafb);
+  --dui-primary-hover: var(--dsw-alias-button-primary-hover, #ebedf2);
+  --dui-primary-dimmed: var(--dsw-alias-button-primary-dimmed, #353638);
+  --dui-on-primary: var(--dsw-alias-label-primary-inverted, #0f1115);
 
-    html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
-    }
+  --dui-interactive-hover: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.08));
+  --dui-interactive-active: var(--dsw-alias-interactive-bg-active, rgba(255, 255, 255, 0.14));
 
-    :where(.dui-root), :where(.dui-root) *, :where(.dui-root) *::before, :where(.dui-root) *::after {
-      box-sizing: border-box;
-    }
-    :where(.dui-root) h1, :where(.dui-root) h2, :where(.dui-root) h3, :where(.dui-root) p {
-      margin: 0;
-    }
+  --dui-accent: var(--dsw-alias-state-business-primary, #7aaaff);
+  --dui-accent-soft: var(--dsw-alias-state-business-tertiary, #25334f);
+  --dui-success: var(--dsw-alias-state-success-primary, #4ed17e);
+  --dui-success-soft: var(--dsw-alias-state-success-tertiary, #233c2c);
+  --dui-warn: var(--dsw-alias-state-warn-secondary, #f7ad31);
+  --dui-warn-soft: var(--dsw-alias-state-warn-tertiary, #27241f);
+  --dui-danger: var(--dsw-alias-state-error-primary, #f25a5a);
+  --dui-danger-soft: rgba(242, 90, 90, 0.14);
+  --dui-done: var(--dsw-alias-state-done-primary, #a78bfa);
+  --dui-switch-thumb: var(--dsw-alias-switch-thumb, #adb2b8);
 
-    /* Studio layout chrome */
-    .studio-shell {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      background: var(--dui-bg);
-      color: var(--dui-ink);
-    }
+  --dui-toast-bg: var(--dsw-alias-toast-bg, #2e3138);
+  --dui-toast-ink: var(--dsw-alias-toast-label, #ffffff);
+  --dui-toast-action: var(--dui-toast-ink);
+  --dui-tooltip-bg: var(--dsw-alias-tooltip-bg, #2e3138);
+  --dui-code-bg: var(--dsw-alias-markdown-code-block, #1b1c1f);
+  --dui-code-inline-bg: var(--dsw-alias-markdown-inline-code, #292929);
+}
 
-    .studio-header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      border-bottom: var(--dui-hairline) solid var(--dui-border-subtle);
-      background: var(--dui-bg);
-    }
+/* Optional Skin: Editorial Xuan-Paper Workbench */
+.dui-root[data-dui-skin="paper"] {
+  --dui-bg: #f7f5f0;
+  --dui-surface: #fcfbf8;
+  --dui-surface-hover: #f2efe8;
+  --dui-surface-subtle: #efece4;
+  --dui-overlay: #fcfbf8;
+  --dui-ink: #141820;
+  --dui-ink-2: #525864;
+  --dui-ink-3: #636873;
+  --dui-primary: #2558c4;
+  --dui-primary-hover: #1d49a8;
+  --dui-on-primary: #ffffff;
+  --dui-accent: #2558c4;
+  --dui-accent-soft: #e6eefc;
+  --dui-code-bg: #efece4;
+  --dui-code-inline-bg: #efece4;
+}
 
-    .studio-header-top {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 12px 20px 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
+body[data-ds-dark-theme] .dui-root[data-dui-skin="paper"],
+:root[data-theme="dark"] .dui-root[data-dui-skin="paper"],
+.dark .dui-root[data-dui-skin="paper"],
+.dui-root[data-theme="dark"][data-dui-skin="paper"] {
+  --dui-bg: #14161a;
+  --dui-surface: #1b1e24;
+  --dui-surface-hover: #22262e;
+  --dui-surface-subtle: #242831;
+  --dui-overlay: #1e222a;
+  --dui-ink: #eef1f6;
+  --dui-ink-2: #aeb6c4;
+  --dui-ink-3: #969fae;
+  --dui-primary: #7aaaff;
+  --dui-primary-hover: #95bcff;
+  --dui-on-primary: #0f1115;
+  --dui-accent: #7aaaff;
+  --dui-accent-soft: rgba(122, 170, 255, 0.16);
+  --dui-code-bg: #181b21;
+  --dui-code-inline-bg: #232730;
+}
 
-    .studio-brand {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+/* Density Variant: Compact (for dense sidebars & toolbars) */
+.dui-root[data-dui-density="compact"] {
+  --dui-pad-card: 12px;
+  --dui-pad-row-y: 8px;
+  --dui-pad-row-x: 12px;
+  --dui-ctrl-h: 30px;
+  --dui-ctrl-h-sm: 24px;
+  --dui-gap-grid: 10px;
+}
 
-    .studio-brand h1 {
-      font-size: 16px;
-      font-weight: 650;
-      letter-spacing: -0.02em;
-      color: var(--dui-ink);
-    }
+/**
+ * dsh-ui component styles (v2.5.0)
+ * - Zero-specificity reset inside :where(.dui-root)
+ * - Container queries (@container) for DSH split-pane responsiveness
+ * - Two-level button specificity to survive global button{padding:0} resets
+ * - Explicit corner-shape: round on all circular/pill controls (DSH 0.2.3+ squircle rule)
+ * - Explicit CSS transition properties only; respects prefers-reduced-motion
+ */
 
-    .studio-brand span {
-      font-size: var(--dui-text-sm);
-      color: var(--dui-ink-2);
-    }
+:where(.dui-root),
+:where(.dui-root) *,
+:where(.dui-root) *::before,
+:where(.dui-root) *::after {
+  box-sizing: border-box;
+}
 
-    .studio-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+:where(.dui-root) h1,
+:where(.dui-root) h2,
+:where(.dui-root) h3,
+:where(.dui-root) p {
+  margin: 0;
+}
 
-    .studio-nav {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 0 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
+.dui-root {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  color: var(--dui-ink);
+  background: var(--dui-bg);
+}
 
-    .studio-main {
-      flex: 1 1 auto;
-      width: 100%;
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      min-width: 0;
-    }
+/* 1. PanelShell: owned scroll port inside DSH main slot + @container host */
+.dui-panel {
+  container-type: inline-size;
+  container-name: dui-panel;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--dui-bg);
+}
 
-    .studio-sim-stage {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      align-items: center;
-      padding: 16px;
-      border-radius: var(--dui-radius-lg);
-      border: var(--dui-hairline) solid var(--dui-border);
-      background: var(--dui-surface-subtle);
-    }
+.dui-panel--host-clearance {
+  padding-top: var(--dui-frame-top);
+}
 
-    .studio-sim-bar {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+.dui-panel-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--dui-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--dui-space-5);
+}
 
-    .studio-sim-frame {
-      width: min(var(--sim-w, 1080px), 100%);
-      height: 600px;
-      border-radius: var(--dui-radius-md);
-      border: var(--dui-hairline) solid var(--dui-border-strong);
-      background: var(--dui-bg);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
-      overflow: hidden;
-      transition: width 200ms var(--dui-ease);
-    }
+.dui-panel-inner {
+  width: 100%;
+  max-width: 980px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dui-space-5);
+}
 
-    .studio-ba-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-      align-items: start;
-    }
+/* 2. Topbar: single-line chrome-aware header */
+.dui-topbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-3);
+  min-height: 48px;
+  padding: 8px var(--dui-space-5);
+  padding-inline-start: calc(var(--dui-space-5) + var(--dui-frame-leading));
+  border-bottom: var(--dui-hairline) solid var(--dui-border-subtle);
+  background: var(--dui-bg);
+}
 
-    .studio-gallery-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-    }
+.dui-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--dui-space-4);
+  min-width: 0;
+  flex: 1 1 auto;
+}
 
-    .studio-swatch-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
-    }
+.dui-topbar-brand {
+  font-size: var(--dui-text-body);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--dui-ink);
+  white-space: nowrap;
+}
 
-    .studio-swatch {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 12px 14px;
-      border-radius: var(--dui-radius-sm);
-      border: var(--dui-hairline) solid var(--dui-border);
-      font-size: var(--dui-text-sm);
-    }
+.dui-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--dui-space-2);
+  flex-shrink: 0;
+}
 
-    .studio-swatch-ratio {
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
+/* 3. Section & Divider: direct semantic heading, zero decorative eyebrows */
+.dui-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dui-space-3);
+  min-width: 0;
+}
 
-    /* Intentional "Raw AI Slop" before specimen (isolated inside .slop-box only) */
-    .slop-box {
-      background: linear-gradient(135deg, #f3e8ff 0%, #e0f2fe 100%);
-      border: 1px solid #d8b4fe;
-      border-radius: 16px;
-      padding: 16px;
-      color: #1e293b;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .slop-eyebrow {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.16em;
-      color: #7c3aed;
-      font-weight: 700;
-    }
-    .slop-pill-row {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .slop-pill {
-      font-size: 11px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: #ede9fe;
-      color: #6d28d9;
-      border: 1px solid #c4b5fd;
-    }
-    .slop-card-nested {
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      padding: 12px;
-    }
-    .slop-btn-wall {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-    }
-    .slop-btn {
-      padding: 6px 8px;
-      border-radius: 8px;
-      border: 1px solid #94a3b8;
-      background: #f8fafc;
-      color: #0f172a;
-      font-size: 12px;
-      cursor: pointer;
-    }
+.dui-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--dui-space-3);
+  flex-wrap: wrap;
+}
 
-    /* DSH UI primitive styles */
-    .dui-panel {
-      container-type: inline-size;
-      container-name: dui-panel;
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      height: 100%;
-      min-height: 0;
-      overflow: hidden;
-      background: var(--dui-bg);
-    }
-    .dui-panel-scroll {
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding: var(--dui-space-5);
-      display: flex;
-      flex-direction: column;
-      gap: var(--dui-space-4);
-    }
-    .dui-panel-inner {
-      width: 100%;
-      max-width: 960px;
-      margin-inline: auto;
-      display: flex;
-      flex-direction: column;
-      gap: var(--dui-space-4);
-    }
-    .dui-topbar {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--dui-space-3);
-      min-height: 46px;
-      padding: 8px var(--dui-space-4);
-      border-bottom: var(--dui-hairline) solid var(--dui-border-subtle);
-      background: var(--dui-bg);
-    }
-    .dui-topbar-left {
-      display: flex;
-      align-items: center;
-      gap: var(--dui-space-3);
-      min-width: 0;
-      flex: 1 1 auto;
-      flex-wrap: wrap;
-    }
-    .dui-topbar-brand {
-      font-weight: 600;
-      color: var(--dui-ink);
-      white-space: nowrap;
-    }
-    .dui-topbar-right {
-      display: flex;
-      align-items: center;
-      gap: var(--dui-space-2);
-      flex-shrink: 0;
-    }
-    .dui-section {
-      display: flex;
-      flex-direction: column;
-      gap: var(--dui-space-3);
-      min-width: 0;
-    }
-    .dui-section-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: var(--dui-space-3);
-      flex-wrap: wrap;
-    }
-    .dui-section-title {
-      font-size: var(--dui-text-title);
-      font-weight: 600;
-      line-height: var(--dui-leading-tight);
-      letter-spacing: -0.015em;
-      color: var(--dui-ink);
-    }
-    .dui-section-desc {
-      font-size: var(--dui-text-sm);
-      color: var(--dui-ink-2);
-      max-width: 65ch;
-    }
-    .dui-divider {
-      width: 100%;
-      height: var(--dui-hairline);
-      border: 0;
-      margin: 0;
-      background: var(--dui-border-subtle);
-    }
-    .dui-colophon {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--dui-space-3);
-      flex-wrap: wrap;
-      padding-top: var(--dui-space-4);
-      border-top: var(--dui-hairline) solid var(--dui-border-subtle);
-      font-size: var(--dui-text-sm);
-      color: var(--dui-ink-3);
-    }
-    .dui-btn.dui-btn--base {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      height: var(--dui-ctrl-h);
-      padding: 0 13px;
-      border-radius: var(--dui-radius-sm);
-      border: var(--dui-hairline) solid transparent;
-      font-family: inherit;
-      font-size: var(--dui-text-sm);
-      font-weight: 500;
-      line-height: 1;
-      white-space: nowrap;
-      cursor: pointer;
-      background: transparent;
-      color: var(--dui-ink);
-      transition: background-color var(--dui-dur-fast) var(--dui-ease), border-color var(--dui-dur-fast) var(--dui-ease), color var(--dui-dur-fast) var(--dui-ease);
-    }
-    .dui-btn.dui-btn--sm {
-      height: var(--dui-ctrl-h-sm);
-      padding: 0 10px;
-    }
-    .dui-btn.dui-btn--icon {
-      width: var(--dui-ctrl-h-sm);
-      padding: 0;
-      border-radius: 999px;
-      corner-shape: round;
-    }
-    .dui-btn.dui-btn--primary {
-      background: var(--dui-primary);
-      color: var(--dui-on-primary);
-      border-color: var(--dui-primary);
-    }
-    .dui-btn.dui-btn--primary:hover:not(:disabled) {
-      background: var(--dui-primary-hover);
-      border-color: var(--dui-primary-hover);
-    }
-    .dui-btn.dui-btn--secondary {
-      background: var(--dui-surface);
-      color: var(--dui-ink);
-      border-color: var(--dui-border);
-    }
-    .dui-btn.dui-btn--secondary:hover:not(:disabled) {
-      background: var(--dui-surface-hover);
-      border-color: var(--dui-border-strong);
-    }
-    .dui-btn.dui-btn--ghost {
-      color: var(--dui-ink-2);
-    }
-    .dui-btn.dui-btn--ghost:hover:not(:disabled) {
-      background: var(--dui-interactive-hover);
-      color: var(--dui-ink);
-    }
-    .dui-btn.dui-btn--danger {
-      background: var(--dui-danger-soft);
-      color: var(--dui-danger);
-      border-color: rgba(200, 30, 30, 0.24);
-    }
-    .dui-btn.dui-btn--danger:hover:not(:disabled) {
-      background: var(--dui-danger);
-      color: var(--dui-on-color);
-    }
-    .dui-btn.dui-btn--base:disabled {
-      opacity: 0.56;
-      cursor: not-allowed;
-    }
-    .dui-btn.dui-btn--base:focus-visible,
-    .dui-seg-item:focus-visible,
-    .dui-tab:focus-visible,
-    .dui-switch:focus-visible,
-    .dui-input:focus-visible {
-      outline: 2px solid var(--dui-accent);
-      outline-offset: 2px;
-    }
-    .dui-seg {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      padding: 2px;
-      border-radius: var(--dui-radius-sm);
-      background: var(--dui-surface-subtle);
-      border: var(--dui-hairline) solid var(--dui-border-subtle);
-      max-width: 100%;
-      overflow-x: auto;
-    }
-    .dui-seg-item {
-      height: calc(var(--dui-ctrl-h-sm) - 2px);
-      padding: 0 10px;
-      border: 0;
-      border-radius: calc(var(--dui-radius-sm) - 2px);
-      background: transparent;
-      color: var(--dui-ink-2);
-      font-family: inherit;
-      font-size: var(--dui-text-sm);
-      font-weight: 500;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    .dui-seg-item[aria-checked="true"] {
-      background: var(--dui-overlay);
-      color: var(--dui-ink);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-    }
-    .dui-tabs {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      max-width: 100%;
-      overflow-x: auto;
-    }
-    .dui-tab {
-      position: relative;
-      height: 36px;
-      padding: 0 10px;
-      border: 0;
-      background: transparent;
-      color: var(--dui-ink-2);
-      font-family: inherit;
-      font-size: var(--dui-text-sm);
-      font-weight: 500;
-      white-space: nowrap;
-      cursor: pointer;
-      border-radius: var(--dui-radius-xs);
-    }
-    .dui-tab[aria-selected="true"] {
-      color: var(--dui-ink);
-      font-weight: 600;
-    }
-    .dui-tab[aria-selected="true"]::after {
-      content: "";
-      position: absolute;
-      left: 8px;
-      right: 8px;
-      bottom: 0;
-      height: 2px;
-      background: var(--dui-ink);
-      border-radius: 999px;
-      corner-shape: round;
-    }
-    .dui-switch {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      flex-shrink: 0;
-      width: 38px;
-      height: 22px;
-      padding: 2px;
-      border: var(--dui-hairline) solid var(--dui-border);
-      border-radius: 999px;
-      corner-shape: round;
-      background: var(--dui-surface-subtle);
-      cursor: pointer;
-      transition: background-color var(--dui-dur-fast) var(--dui-ease);
-    }
-    .dui-switch[aria-checked="true"] {
-      background: var(--dui-accent);
-      border-color: var(--dui-accent);
-    }
-    .dui-switch-thumb {
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      corner-shape: round;
-      background: var(--dui-switch-thumb);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
-      transition: transform var(--dui-dur-fast) var(--dui-ease);
-    }
-    .dui-switch[aria-checked="true"] .dui-switch-thumb {
-      transform: translateX(16px);
-      background: var(--dui-on-color);
-    }
-    .dui-input, .dui-textarea {
-      width: 100%;
-      min-width: 0;
-      padding: 7px 11px;
-      border-radius: var(--dui-radius-sm);
-      border: var(--dui-hairline) solid var(--dui-border);
-      background: var(--dui-bg);
-      color: var(--dui-ink);
-      font-family: inherit;
-      font-size: var(--dui-text-body);
-    }
-    .dui-input { height: var(--dui-ctrl-h); }
-    .dui-textarea { min-height: 70px; resize: vertical; }
-    .dui-settings-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding: var(--dui-pad-row-y) var(--dui-pad-row-x);
-      min-width: 0;
-    }
-    .dui-settings-row + .dui-settings-row {
-      border-top: var(--dui-hairline) solid var(--dui-border-subtle);
-    }
-    .dui-settings-copy {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-      flex: 1 1 auto;
-    }
-    .dui-settings-title { font-weight: 500; color: var(--dui-ink); }
-    .dui-settings-desc { font-size: var(--dui-text-sm); color: var(--dui-ink-2); }
-    .dui-card {
-      display: flex;
-      flex-direction: column;
-      gap: var(--dui-space-3);
-      padding: var(--dui-pad-card);
-      border-radius: var(--dui-radius-md);
-      border: var(--dui-hairline) solid var(--dui-border);
-      background: var(--dui-surface);
-      min-width: 0;
-    }
-    .dui-card--flush { padding: 0; gap: 0; }
-    .dui-card-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .dui-card-title { font-size: var(--dui-text-body); font-weight: 600; color: var(--dui-ink); }
-    .dui-card-meta { font-size: var(--dui-text-sm); font-variant-numeric: tabular-nums; color: var(--dui-ink-3); }
-    .dui-card-body { font-size: var(--dui-text-body); color: var(--dui-ink-2); min-width: 0; }
-    .dui-list {
-      display: flex;
-      flex-direction: column;
-      border-radius: var(--dui-radius-md);
-      border: var(--dui-hairline) solid var(--dui-border);
-      background: var(--dui-surface);
-      overflow: hidden;
-    }
-    .dui-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: var(--dui-pad-row-y) var(--dui-pad-row-x);
-      min-width: 0;
-    }
-    .dui-row + .dui-row { border-top: var(--dui-hairline) solid var(--dui-border-subtle); }
-    .dui-row-main { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
-    .dui-row-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
-    .dui-row-title { font-weight: 500; color: var(--dui-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .dui-row-sub { font-size: var(--dui-text-sm); color: var(--dui-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .dui-row-aside { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .dui-meta-num { font-size: var(--dui-text-sm); font-variant-numeric: tabular-nums; color: var(--dui-ink-3); white-space: nowrap; }
-    .dui-status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--dui-text-sm); font-weight: 500; color: var(--dui-ink-2); white-space: nowrap; }
-    .dui-status-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; corner-shape: round; flex-shrink: 0; background: var(--dui-idle); }
-    .dui-status[data-state="running"] .dui-status-dot { background: var(--dui-accent); }
-    .dui-status[data-state="running"] .dui-status-dot::after {
-      content: "";
-      position: absolute;
-      inset: -3px;
-      border-radius: 50%;
-      corner-shape: round;
-      border: 1.5px solid var(--dui-accent);
-      opacity: 0.45;
-      animation: dui-pulse 1.8s var(--dui-ease) infinite;
-    }
-    .dui-status[data-state="wait"] .dui-status-dot { background: var(--dui-warn); box-shadow: 0 0 0 3px var(--dui-warn-soft); }
-    .dui-status[data-state="done"] .dui-status-dot { background: var(--dui-success); }
-    .dui-status[data-state="error"] .dui-status-dot { background: var(--dui-danger); }
-    @keyframes dui-pulse { 0%, 100% { transform: scale(0.95); opacity: 0.55; } 50% { transform: scale(1.25); opacity: 0.15; } }
+.dui-section-title {
+  font-size: var(--dui-text-title);
+  font-weight: 600;
+  line-height: var(--dui-leading-tight);
+  letter-spacing: -0.015em;
+  color: var(--dui-ink);
+  overflow-wrap: anywhere;
+}
 
-    .dui-dialog {
-      width: min(440px, calc(100vw - 32px));
-      margin: auto;
-      padding: 0;
-      border: var(--dui-hairline) solid var(--dui-border-strong);
-      border-radius: var(--dui-radius-lg);
-      background: var(--dui-overlay);
-      color: var(--dui-ink);
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.24);
-    }
-    .dui-dialog::backdrop { background: var(--dui-mask); }
-    .dui-dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: var(--dui-hairline) solid var(--dui-border-subtle); }
-    .dui-dialog-title { font-size: var(--dui-text-body); font-weight: 600; color: var(--dui-ink); }
-    .dui-dialog-body { padding: 16px 18px; color: var(--dui-ink-2); }
-    .dui-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: var(--dui-hairline) solid var(--dui-border-subtle); background: var(--dui-surface); }
+.dui-section-desc {
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-2);
+  max-width: 65ch;
+  line-break: strict;
+  overflow-wrap: anywhere;
+}
 
-    .dui-toast {
-      position: fixed;
-      right: 20px;
-      bottom: 20px;
-      z-index: 40;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 14px;
-      border-radius: var(--dui-radius-md);
-      background: var(--dui-toast-bg);
-      color: var(--dui-toast-ink);
-      font-size: var(--dui-text-sm);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
-    }
-    .dui-toast-action.dui-btn--base { color: var(--dui-toast-action); font-weight: 600; height: 26px; padding: 0 8px; }
-    .dui-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px; border-radius: var(--dui-radius-md); border: var(--dui-hairline) dashed var(--dui-border); background: var(--dui-bg); }
-    .dui-empty-title { font-weight: 600; color: var(--dui-ink); }
-    .dui-empty-desc { font-size: var(--dui-text-sm); color: var(--dui-ink-2); }
-    .dui-skeleton { display: block; width: 100%; height: 14px; border-radius: 4px; background: var(--dui-skeleton); }
+.dui-divider {
+  width: 100%;
+  height: var(--dui-hairline);
+  border: 0;
+  margin: 0;
+  background: var(--dui-border-subtle);
+}
 
-    .dui-action-card { display: flex; flex-direction: column; gap: 10px; padding: var(--dui-pad-card); border-radius: var(--dui-radius-md); border: var(--dui-hairline) solid var(--dui-border); background: var(--dui-surface); }
-    .dui-action-card-head, .dui-action-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .dui-action-card-title { font-weight: 600; color: var(--dui-ink); }
-    .dui-action-card-btns { display: inline-flex; gap: 8px; }
+/* 4. Colophon */
+.dui-colophon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-3);
+  flex-wrap: wrap;
+  padding-top: var(--dui-space-4);
+  border-top: var(--dui-hairline) solid var(--dui-border-subtle);
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-3);
+}
 
-    .dui-trace { display: flex; flex-direction: column; border-radius: var(--dui-radius-md); border: var(--dui-hairline) solid var(--dui-border); background: var(--dui-surface); overflow: hidden; }
-    .dui-trace-step + .dui-trace-step { border-top: var(--dui-hairline) solid var(--dui-border-subtle); }
-    .dui-trace-trigger { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 0; background: transparent; color: var(--dui-ink); font-family: inherit; font-size: var(--dui-text-sm); cursor: pointer; text-align: left; }
-    .dui-trace-trigger:hover { background: var(--dui-surface-hover); }
-    .dui-trace-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
-    .dui-trace-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .dui-trace-detail { padding: 0 14px 12px 30px; font-size: var(--dui-text-sm); color: var(--dui-ink-2); }
+.dui-colophon-links {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dui-space-3);
+}
 
-    .dui-approval { display: flex; flex-direction: column; gap: 10px; padding: var(--dui-pad-card); border-radius: var(--dui-radius-md); border: var(--dui-hairline) solid var(--dui-border-strong); border-inline-start: 3px solid var(--dui-warn); background: var(--dui-surface); }
-    .dui-approval-head, .dui-approval-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .dui-approval-title { font-weight: 600; color: var(--dui-ink); }
-    .dui-approval-scope { font-family: var(--dui-font-code); font-size: var(--dui-text-sm); color: var(--dui-ink-2); word-break: break-all; }
+.dui-link {
+  color: var(--dui-ink-2);
+  text-decoration: none;
+  transition: color var(--dui-dur-fast) var(--dui-ease);
+}
 
-    .dui-code-box { display: flex; flex-direction: column; border-radius: var(--dui-radius-sm); border: var(--dui-hairline) solid var(--dui-border); background: var(--dui-code-bg); overflow: hidden; }
-    .dui-code-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: var(--dui-hairline) solid var(--dui-border-subtle); font-size: var(--dui-text-sm); color: var(--dui-ink-2); }
-    .dui-code-pre { margin: 0; padding: 10px 12px; overflow-x: auto; font-family: var(--dui-font-code); font-size: var(--dui-text-code); color: var(--dui-ink); }
-    .dui-kv-list { display: grid; grid-template-columns: minmax(90px, max-content) minmax(0, 1fr); gap: 6px 14px; font-size: var(--dui-text-sm); }
-    .dui-kv-key { color: var(--dui-ink-2); font-weight: 500; }
-    .dui-kv-val { color: var(--dui-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-    .dui-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; border: var(--dui-hairline) solid var(--dui-border); background: var(--dui-surface-subtle); color: var(--dui-ink-2); font-family: var(--dui-font-code); font-size: 11px; }
-    .dui-tooltip-wrap { position: relative; display: inline-flex; align-items: center; }
-    .dui-tooltip-bubble { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 4px 8px; border-radius: 4px; background: var(--dui-tooltip-bg); color: var(--dui-tooltip-ink); font-size: 12px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--dui-dur-fast) var(--dui-ease); }
-    .dui-tooltip-wrap:hover .dui-tooltip-bubble, .dui-tooltip-wrap:focus-within .dui-tooltip-bubble { opacity: 1; }
+.dui-link:hover {
+  color: var(--dui-link);
+  text-decoration: underline;
+  text-decoration: underline;
+}
 
-    .dui-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--dui-gap-grid); }
+/* 5. Button: two-level class specificity survives global button resets */
+.dui-btn.dui-btn--base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--dui-ctrl-h);
+  padding: 0 13px;
+  border-radius: var(--dui-radius-sm);
+  border: var(--dui-hairline) solid transparent;
+  font-family: inherit;
+  font-size: var(--dui-text-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  background: transparent;
+  color: var(--dui-ink);
+  transition:
+    background-color var(--dui-dur-fast) var(--dui-ease),
+    border-color var(--dui-dur-fast) var(--dui-ease),
+    color var(--dui-dur-fast) var(--dui-ease),
+    opacity var(--dui-dur-fast) var(--dui-ease);
+}
 
-    @container dui-panel (max-width: 640px) {
-      .dui-panel-scroll { padding: var(--dui-space-4); }
-      .dui-grid-2 { grid-template-columns: minmax(0, 1fr); }
-    }
-    @container dui-panel (max-width: 420px) {
-      .dui-settings-row { flex-direction: column; align-items: stretch; gap: 8px; }
-      .dui-row { flex-wrap: wrap; }
-      .dui-kv-list { grid-template-columns: minmax(0, 1fr); }
-    }
+.dui-btn.dui-btn--sm {
+  height: var(--dui-ctrl-h-sm);
+  padding: 0 10px;
+}
 
-    @media (max-width: 900px) {
-      .studio-ba-grid, .studio-gallery-grid { grid-template-columns: minmax(0, 1fr); }
-      .studio-swatch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (max-width: 560px) {
-      .studio-swatch-grid, .slop-btn-wall { grid-template-columns: minmax(0, 1fr); }
-      .studio-header-top, .studio-nav, .studio-main { padding-inline: 14px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .dui-status[data-state="running"] .dui-status-dot::after { animation: none; }
-      .studio-sim-frame { transition: none; }
-    }
-  </style>
-</head>
-<body>
-  <div id="studio" class="dui-root studio-shell"></div>
+.dui-btn.dui-btn--icon {
+  width: var(--dui-ctrl-h);
+  padding: 0;
+  border-radius: 999px;
+  corner-shape: round;
+}
 
-  <script>
-    function el(tag, attrs, children) {
-      const node = document.createElement(tag);
-      if (attrs) {
-        for (const [k, v] of Object.entries(attrs)) {
-          if (v === undefined || v === null || v === false) continue;
-          if (k === 'className') node.className = String(v);
-          else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2).toLowerCase(), v);
-          else if (k === 'disabled' || k === 'open') { if (v) node.setAttribute(k, ''); }
-          else node.setAttribute(k, String(v));
+.dui-btn.dui-btn--icon.dui-btn--sm {
+  width: var(--dui-ctrl-h-sm);
+}
+
+.dui-btn.dui-btn--primary {
+  background: var(--dui-primary);
+  color: var(--dui-on-primary);
+  border-color: var(--dui-primary);
+}
+
+.dui-btn.dui-btn--primary:hover:not(:disabled) {
+  background: var(--dui-primary-hover);
+  border-color: var(--dui-primary-hover);
+}
+
+.dui-btn.dui-btn--secondary {
+  background: var(--dui-surface);
+  color: var(--dui-ink);
+  border-color: var(--dui-border);
+}
+
+.dui-btn.dui-btn--secondary:hover:not(:disabled) {
+  background: var(--dui-surface-hover);
+  border-color: var(--dui-border-strong);
+}
+
+.dui-btn.dui-btn--ghost {
+  background: transparent;
+  color: var(--dui-ink-2);
+  border-color: transparent;
+}
+
+.dui-btn.dui-btn--ghost:hover:not(:disabled) {
+  background: var(--dui-interactive-hover);
+  color: var(--dui-ink);
+}
+
+.dui-btn.dui-btn--danger {
+  background: var(--dui-danger-soft);
+  color: var(--dui-danger);
+  border-color: rgba(200, 30, 30, 0.24);
+}
+
+.dui-btn.dui-btn--danger:hover:not(:disabled) {
+  background: var(--dui-danger);
+  color: var(--dui-on-color);
+  border-color: var(--dui-danger);
+}
+
+.dui-btn.dui-btn--base:disabled,
+.dui-btn.dui-btn--base[aria-disabled="true"] {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
+.dui-btn.dui-btn--base:focus-visible,
+.dui-seg-item:focus-visible,
+.dui-tab:focus-visible,
+.dui-switch:focus-visible,
+.dui-input:focus-visible,
+.dui-textarea:focus-visible {
+  outline: var(--dui-focus-width) solid var(--dui-focus-ring);
+  outline-offset: 2px;
+}
+
+html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
+  outline-color: transparent;
+}
+
+/* 6. SegmentedControl: single-choice selector rail (replaces button walls) */
+.dui-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--dui-radius-sm);
+  background: var(--dui-surface-subtle);
+  border: var(--dui-hairline) solid var(--dui-border-subtle);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.dui-seg-item {
+  height: calc(var(--dui-ctrl-h-sm) - 2px);
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(var(--dui-radius-sm) - 2px);
+  background: transparent;
+  color: var(--dui-ink-2);
+  font-family: inherit;
+  font-size: var(--dui-text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dui-dur-fast) var(--dui-ease),
+    color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-seg-item:hover {
+  color: var(--dui-ink);
+}
+
+.dui-seg-item[aria-checked="true"],
+.dui-seg-item[aria-selected="true"] {
+  background: var(--dui-overlay);
+  color: var(--dui-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* 7. Tabs */
+.dui-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dui-space-1);
+  border-bottom: var(--dui-hairline) solid var(--dui-border-subtle);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.dui-tab {
+  position: relative;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--dui-ink-2);
+  font-family: inherit;
+  font-size: var(--dui-text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: var(--dui-radius-xs);
+  transition: color var(--dui-dur-fast) var(--dui-ease), background-color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-tab:hover {
+  color: var(--dui-ink);
+  background: var(--dui-interactive-hover);
+}
+
+.dui-tab[aria-selected="true"] {
+  color: var(--dui-ink);
+  font-weight: 600;
+}
+
+.dui-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 2px;
+  background: var(--dui-ink);
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+/* 8. Switch (pill track + circular thumb, both explicit corner-shape: round) */
+.dui-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 22px;
+  padding: 2px;
+  border: var(--dui-hairline) solid var(--dui-border);
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--dui-surface-subtle);
+  cursor: pointer;
+  transition:
+    background-color var(--dui-dur-fast) var(--dui-ease),
+    border-color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-switch[aria-checked="true"] {
+  background: var(--dui-accent);
+  border-color: var(--dui-accent);
+}
+
+.dui-switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dui-switch-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--dui-switch-thumb);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+  transform: translateX(0);
+  transition: transform var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-switch[aria-checked="true"] .dui-switch-thumb {
+  transform: translateX(16px);
+  background: var(--dui-on-color);
+}
+
+/* 9. Input, Textarea & SearchField */
+.dui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dui-field-label {
+  font-size: var(--dui-text-sm);
+  font-weight: 500;
+  color: var(--dui-ink);
+}
+
+.dui-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.dui-input,
+.dui-textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 11px;
+  border-radius: var(--dui-radius-sm);
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-bg);
+  color: var(--dui-ink);
+  font-family: inherit;
+  font-size: var(--dui-text-body);
+  line-height: 1.45;
+  transition: border-color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-input {
+  height: var(--dui-ctrl-h);
+}
+
+.dui-input-wrap--has-suffix .dui-input {
+  padding-inline-end: 56px;
+}
+
+.dui-textarea {
+  min-height: 78px;
+  resize: vertical;
+}
+
+.dui-input:hover,
+.dui-textarea:hover {
+  border-color: var(--dui-border-strong);
+}
+
+.dui-input::placeholder,
+.dui-textarea::placeholder {
+  color: var(--dui-ink-3);
+}
+
+.dui-input-suffix {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dui-field-hint {
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-3);
+}
+
+/* 10. SettingsRow (responsive horizontal -> stacked in narrow split panes) */
+.dui-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-4);
+  padding: var(--dui-pad-row-y) var(--dui-pad-row-x);
+  min-width: 0;
+}
+
+.dui-settings-row + .dui-settings-row {
+  border-top: var(--dui-hairline) solid var(--dui-border-subtle);
+}
+
+.dui-settings-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dui-settings-title {
+  font-size: var(--dui-text-body);
+  font-weight: 500;
+  color: var(--dui-ink);
+}
+
+.dui-settings-desc {
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-2);
+  overflow-wrap: anywhere;
+}
+
+.dui-settings-ctrl {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dui-space-2);
+}
+
+/* 11. Card (single flat surface, zero nested card-in-card cages) */
+.dui-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dui-space-3);
+  padding: var(--dui-pad-card);
+  border-radius: var(--dui-radius-md);
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-surface);
+  min-width: 0;
+}
+
+.dui-card--flush {
+  padding: 0;
+  gap: 0;
+}
+
+.dui-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--dui-space-3);
+  min-width: 0;
+}
+
+.dui-card-title {
+  font-size: var(--dui-text-body);
+  font-weight: 600;
+  color: var(--dui-ink);
+  overflow-wrap: anywhere;
+}
+
+.dui-card-meta {
+  font-size: var(--dui-text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--dui-ink-3);
+  white-space: nowrap;
+}
+
+.dui-card-body {
+  min-width: 0;
+  font-size: var(--dui-text-body);
+  color: var(--dui-ink-2);
+}
+
+.dui-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--dui-space-2);
+  padding-top: var(--dui-space-2);
+  border-top: var(--dui-hairline) solid var(--dui-border-subtle);
+}
+
+/* 12. List & ListRow (uniform scannable cadence) */
+.dui-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--dui-radius-md);
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-surface);
+  overflow: hidden;
+}
+
+.dui-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-3);
+  padding: var(--dui-pad-row-y) var(--dui-pad-row-x);
+  min-width: 0;
+  transition: background-color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-row + .dui-row {
+  border-top: var(--dui-hairline) solid var(--dui-border-subtle);
+}
+
+.dui-row--interactive:hover {
+  background: var(--dui-surface-hover);
+}
+
+.dui-row-main {
+  display: flex;
+  align-items: center;
+  gap: var(--dui-space-3);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dui-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dui-row-title {
+  font-size: var(--dui-text-body);
+  font-weight: 500;
+  color: var(--dui-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dui-row-sub {
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dui-row-aside {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dui-space-2);
+  flex-shrink: 0;
+}
+
+.dui-meta-num {
+  font-size: var(--dui-text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--dui-ink-3);
+  white-space: nowrap;
+}
+
+/* 13. StatusIndicator: mandatory text label, circular dot + corner-shape: round, pulse ONLY on running */
+.dui-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--dui-text-sm);
+  font-weight: 500;
+  color: var(--dui-ink-2);
+  white-space: nowrap;
+}
+
+.dui-status-dot {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  corner-shape: round;
+  flex-shrink: 0;
+  background: var(--dui-idle);
+}
+
+.dui-status[data-state="running"] .dui-status-dot {
+  background: var(--dui-accent);
+}
+
+.dui-status[data-state="running"] .dui-status-dot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  corner-shape: round;
+  border: 1.5px solid var(--dui-accent);
+  opacity: 0.45;
+  animation: dui-pulse 1.8s var(--dui-ease) infinite;
+}
+
+.dui-status[data-state="wait"] .dui-status-dot {
+  background: var(--dui-warn);
+  box-shadow: 0 0 0 3px var(--dui-warn-soft);
+}
+
+.dui-status[data-state="done"] .dui-status-dot {
+  background: var(--dui-success);
+}
+
+.dui-status[data-state="error"] .dui-status-dot {
+  background: var(--dui-danger);
+}
+
+.dui-status[data-state="idle"] .dui-status-dot {
+  background: var(--dui-idle);
+}
+
+@keyframes dui-pulse {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.15;
+  }
+}
+
+/* 14. Dialog: native top-layer <dialog> */
+.dui-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  margin: auto;
+  padding: 0;
+  border: var(--dui-hairline) solid var(--dui-border-strong);
+  border-radius: var(--dui-radius-lg);
+  background: var(--dui-overlay);
+  color: var(--dui-ink);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+
+.dui-dialog::backdrop {
+  background: var(--dui-mask);
+}
+
+.dui-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-3);
+  padding: 14px 18px;
+  border-bottom: var(--dui-hairline) solid var(--dui-border-subtle);
+}
+
+.dui-dialog-title {
+  font-size: var(--dui-text-body);
+  font-weight: 600;
+  color: var(--dui-ink);
+}
+
+.dui-dialog-body {
+  padding: 16px 18px;
+  font-size: var(--dui-text-body);
+  color: var(--dui-ink-2);
+  overflow-y: auto;
+  max-height: 60vh;
+}
+
+.dui-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--dui-space-2);
+  padding: 12px 18px;
+  border-top: var(--dui-hairline) solid var(--dui-border-subtle);
+  background: var(--dui-surface);
+}
+
+/* 15. Feedback: Toast (Undo), EmptyState (zero hype), Skeleton */
+.dui-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--dui-space-3);
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 10px 14px;
+  border-radius: var(--dui-radius-md);
+  background: var(--dui-toast-bg);
+  color: var(--dui-toast-ink);
+  font-size: var(--dui-text-sm);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+}
+
+.dui-toast-msg {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dui-toast-action.dui-btn--base {
+  color: var(--dui-toast-action);
+  text-decoration: underline;
+  font-weight: 600;
+  padding: 0 8px;
+  height: 26px;
+}
+
+.dui-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--dui-space-2);
+  padding: var(--dui-space-5);
+  border-radius: var(--dui-radius-md);
+  border: var(--dui-hairline) dashed var(--dui-border);
+  background: var(--dui-bg);
+}
+
+.dui-empty-title {
+  font-size: var(--dui-text-body);
+  font-weight: 600;
+  color: var(--dui-ink);
+}
+
+.dui-empty-desc {
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-2);
+  max-width: 56ch;
+}
+
+.dui-skeleton {
+  display: block;
+  width: 100%;
+  height: 14px;
+  border-radius: var(--dui-radius-xs);
+  background: var(--dui-skeleton);
+}
+
+/* 16. ActionCard: DSH ctx.actionCards conversation turn-tail contract */
+.dui-action-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dui-space-3);
+  padding: var(--dui-pad-card);
+  border-radius: var(--dui-radius-md);
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-surface);
+}
+
+.dui-action-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-2);
+}
+
+.dui-action-card-title {
+  font-size: var(--dui-text-body);
+  font-weight: 600;
+  color: var(--dui-ink);
+}
+
+.dui-action-card-summary {
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-2);
+  line-height: var(--dui-leading-body);
+  overflow-wrap: anywhere;
+}
+
+.dui-action-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-2);
+  flex-wrap: wrap;
+}
+
+.dui-action-card-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dui-space-2);
+}
+
+.dui-action-card-decision {
+  font-size: var(--dui-text-sm);
+  font-weight: 500;
+  color: var(--dui-ink-2);
+}
+
+/* 17. ExecutionTrace: collapsible agent/tool trajectory timeline */
+.dui-trace {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--dui-radius-md);
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-surface);
+  overflow: hidden;
+}
+
+.dui-trace-step {
+  display: flex;
+  flex-direction: column;
+}
+
+.dui-trace-step + .dui-trace-step {
+  border-top: var(--dui-hairline) solid var(--dui-border-subtle);
+}
+
+.dui-trace-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-3);
+  padding: 10px var(--dui-pad-row-x);
+  border: 0;
+  background: transparent;
+  color: var(--dui-ink);
+  font-family: inherit;
+  font-size: var(--dui-text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-trace-trigger:hover {
+  background: var(--dui-surface-hover);
+}
+
+.dui-trace-left {
+  display: flex;
+  align-items: center;
+  gap: var(--dui-space-2);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dui-trace-title {
+  font-weight: 500;
+  color: var(--dui-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dui-trace-detail {
+  padding: 0 var(--dui-pad-row-x) 12px 30px;
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-2);
+}
+
+/* 18. ApprovalBanner: clear reversibility & target scope */
+.dui-approval {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dui-space-3);
+  padding: var(--dui-pad-card);
+  border-radius: var(--dui-radius-md);
+  border: var(--dui-hairline) solid var(--dui-border-strong);
+  border-inline-start: 3px solid var(--dui-warn);
+  background: var(--dui-surface);
+}
+
+.dui-approval[data-risk="irreversible"] {
+  border-inline-start-color: var(--dui-danger);
+}
+
+.dui-approval-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--dui-space-2);
+  flex-wrap: wrap;
+}
+
+.dui-approval-title {
+  font-size: var(--dui-text-body);
+  font-weight: 600;
+  color: var(--dui-ink);
+}
+
+.dui-approval-scope {
+  font-size: var(--dui-text-sm);
+  font-family: var(--dui-font-code);
+  color: var(--dui-ink-2);
+  word-break: break-all;
+}
+
+.dui-approval-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-2);
+  flex-wrap: wrap;
+}
+
+/* 19. CodeSnippet & KeyValueList */
+.dui-code-box {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--dui-radius-sm);
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-code-bg);
+  overflow: hidden;
+}
+
+.dui-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dui-space-2);
+  padding: 6px 10px;
+  border-bottom: var(--dui-hairline) solid var(--dui-border-subtle);
+  font-size: var(--dui-text-sm);
+  color: var(--dui-ink-2);
+}
+
+.dui-code-pre {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  font-family: var(--dui-font-code);
+  font-size: var(--dui-text-code);
+  line-height: 1.55;
+  color: var(--dui-ink);
+}
+
+.dui-kv-list {
+  display: grid;
+  grid-template-columns: minmax(110px, max-content) minmax(0, 1fr);
+  gap: 8px 16px;
+  font-size: var(--dui-text-sm);
+}
+
+.dui-kv-key {
+  color: var(--dui-ink-2);
+  font-weight: 500;
+}
+
+.dui-kv-val {
+  color: var(--dui-ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* 20. Tooltip & Kbd */
+.dui-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--dui-radius-xs);
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-surface-subtle);
+  color: var(--dui-ink-2);
+  font-family: var(--dui-font-code);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.dui-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.dui-tooltip-bubble {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 5px 8px;
+  border-radius: var(--dui-radius-xs);
+  background: var(--dui-tooltip-bg);
+  color: var(--dui-tooltip-ink);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dui-dur-fast) var(--dui-ease);
+}
+
+.dui-tooltip-wrap:hover .dui-tooltip-bubble,
+.dui-tooltip-wrap:focus-within .dui-tooltip-bubble {
+  opacity: 1;
+}
+
+/* Grid helpers */
+.dui-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dui-gap-grid);
+}
+
+/* Container queries for real DSH Electron split-pane / rightbar responsiveness */
+@container dui-panel (max-width: 640px) {
+  .dui-panel-scroll {
+    padding: var(--dui-space-4);
+    gap: var(--dui-space-4);
+  }
+  .dui-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dui-topbar {
+    flex-wrap: wrap;
+    padding-inline: var(--dui-space-4);
+  }
+}
+
+@container dui-panel (max-width: 420px) {
+  .dui-settings-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--dui-space-2);
+  }
+  .dui-settings-ctrl {
+    justify-content: flex-start;
+  }
+  .dui-row {
+    flex-wrap: wrap;
+  }
+  .dui-kv-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+
+/* Reduced motion & Forced colors */
+@media (prefers-reduced-motion: reduce) {
+  .dui-status[data-state="running"] .dui-status-dot::after {
+    animation: none;
+  }
+  .dui-btn.dui-btn--base,
+  .dui-seg-item,
+  .dui-tab,
+  .dui-switch,
+  .dui-switch-thumb,
+  .dui-input,
+  .dui-textarea,
+  .dui-row,
+  .dui-trace-trigger,
+  .dui-tooltip-bubble,
+  .dui-link {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .dui-card,
+  .dui-list,
+  .dui-dialog,
+  .dui-btn.dui-btn--base,
+  .dui-switch {
+    border: 1px solid ButtonText;
+  }
+}
+
+.dui-inspector { container: inspector / inline-size; overflow-wrap:anywhere; text-align:start; }
+.dui-inspect-body { padding: clamp(14px, 4cqi, 36px); max-width:1100px; margin:auto; display:grid; gap:18px; }
+.dui-inspect-body > *, .dui-inspect-grid > *, .dui-inspect-detail > * {min-width:0}
+.dui-inspect-body .dui-btn {justify-self:start; max-width:100%; white-space:normal; min-height:34px; height:auto; }
+.dui-inspect-header, .dui-inspect-state {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px}
+.dui-inspect-header .dui-btn {color:var(--dui-ink-2); font-size: .94em;}
+.dui-inspect-heading {font-size:1.35em; font-weight:650;letter-spacing:-.025em}
+.dui-inspect-state {padding-bottom:18px; border-bottom:1px solid var(--dui-border)}
+.dui-inspect-state .dui-status {font-size:1em; color:var(--dui-ink);white-space:normal}
+.dui-inspect-note {color:var(--dui-ink-2); font-size:.94em;line-height:1.65}
+.dui-inspect-grid {display:grid; gap:22px; grid-template-columns:minmax(0,1fr)}
+.dui-inspect-list {display:flex; flex-direction:column;gap:4px}
+.dui-inspect-list .dui-seg {align-self:start;margin-bottom:8px}
+.dui-inspect-item {background:none; border:1px solid transparent; border-radius:9px; padding:11px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; align-items:center; color:inherit; font:inherit; cursor:pointer; text-align:start}
+.dui-inspect-item:hover {background:var(--dui-surface-hover)}
+.dui-inspect-item[aria-pressed=true] {background:var(--dui-surface-subtle);border-color:var(--dui-border);font-weight:550}
+.dui-inspect-detail {display:grid;align-content:start;gap:12px}
+.dui-inspect-title {font-size:1.17em;line-height:1.45;font-weight:620}
+.dui-inspect-file {font: .93em var(--dui-font-code);margin-top:8px;}
+.dui-compare {border:1px solid var(--dui-border);border-radius:10px;overflow:hidden; margin-bottom:8px}
+.dui-compare-line {padding:12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;font-size:.92em;align-items:baseline}
+.dui-compare-line code {font-family:var(--dui-font-code);overflow-wrap:anywhere;white-space:pre-wrap}
+.dui-compare-line span {font-weight:550}
+.dui-compare .dui-compare-line:first-child {background:color-mix(in srgb,var(--dui-danger) 6%,var(--dui-bg))}
+.dui-compare .dui-compare-line:last-child {background:color-mix(in srgb,var(--dui-success) 8%,var(--dui-bg))}
+.dui-compare .dui-compare-line:first-child code {text-decoration:line-through;text-decoration-color:var(--dui-danger)}
+.dui-inspect-detail details {margin-top:8px;border-top:1px solid var(--dui-border);padding-top:12px}
+.dui-inspect-detail summary {font-size:.93em; color:var(--dui-ink-2);cursor:pointer}
+.dui-inspect-detail .dui-trace-trigger,.dui-inspect-detail .dui-trace-left {flex-wrap:wrap;white-space:normal}
+.dui-inspector[data-slot="actionCards"] .dui-inspect-body {padding:14px}
+.dui-inspector :focus-visible {outline:2px solid var(--dui-focus-ring);outline-offset:2px}
+@container inspector (min-width: 720px) {
+ .dui-inspect-grid:has(.dui-inspect-list) {grid-template-columns:minmax(210px,32%) minmax(0,1fr);gap:32px}
+ .dui-inspect-list {border-right:1px solid var(--dui-border);padding-right:22px}
+}
+@container inspector (max-width: 399px) {
+ .dui-inspect-body {gap:12px}
+ .dui-inspect-item {padding:7px}
+ .dui-inspect-detail {gap:9px}
+ .dui-inspect-detail .dui-btn {width:100%}
+ .dui-compare-line {padding:10px;gap:8px}
+ .dui-inspect-state {padding-bottom:12px}
+}
+.dui-host-panel {height:100%;overflow:auto;min-height:0}
+.dui-host-panel > small {display:block;padding:14px 16px 0;color:var(--dui-ink-2)}
+body.dui-root {margin:0;min-height:100vh;--studio-brand:var(--dui-accent);--stage:var(--dui-surface-subtle);background:var(--dui-bg)}
+.mast, .intro, .tools, .foot, .brand, .controls, .mast nav {display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+.mast, .intro, .tools {justify-content:space-between}
+.mast {padding:16px max(4vw,16px);border-bottom:1px solid var(--dui-border)}
+.brand {gap:10px;font-size:21px;letter-spacing:-.7px}
+.brand svg {color:var(--studio-brand)}
+.brand small,#width {color:var(--dui-ink-2);letter-spacing:0;font:12px var(--dui-font-code)}
+.mast label,main label {display:inline-flex;align-items:center;gap:8px;color:var(--dui-ink-2);font-size:13px;flex-wrap:wrap}
+.mast select, main select {max-width:100%;background:var(--dui-bg);font:inherit;color:var(--dui-ink);border:1px solid var(--dui-border);border-radius:7px;padding:6px 8px;cursor:pointer}
+.mast button,.foot button {border:none;background:none;font:inherit;font-weight:500;color:var(--dui-ink-2);padding:7px 12px;border-radius:8px;cursor:pointer}
+.mast nav {gap:3px}
+.mast button[aria-pressed=true],.mast button:hover,.foot button:hover {color:var(--dui-ink);background:var(--dui-surface-subtle)}
+main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
+.intro {margin-bottom:26px}
+.intro h1 {font-weight:640;letter-spacing:-.04em;font-size:clamp(24px,3vw,32px)}
+.intro p,#hint {color:var(--dui-ink-2);margin-top:7px;line-height:1.7}
+#hint {font-size:13px;margin-top:15px}
+.workbench,.gallery-body {border:1px solid var(--dui-border-strong);border-radius:16px;overflow:hidden}
+.tools,.foot {padding:14px 19px;gap:12px}
+#slots .dui-seg {flex-wrap:wrap}
+.controls {gap:12px}
+.canvas {padding:clamp(8px,3vw,36px);background:radial-gradient(var(--dui-border) .7px,transparent .8px) 0 0/14px 14px,var(--stage);border-block:1px solid var(--dui-border);overflow:auto}
+.window {max-width:100%;width:1080px;margin:auto;min-height:230px;background:var(--dui-bg);border-radius:12px;box-shadow:0 0 0 1px var(--dui-border),0 4px 12px -5px var(--dui-border-strong);overflow:hidden;}
+#sample {min-height:inherit}
+#width {margin-inline-start:auto}
+.foot{font-size:13px}
+.gallery-body {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,410px),1fr))}
+#live,#api {min-width:0;padding:clamp(12px,4vw,36px);overflow-wrap:anywhere}
+#live {container-type:inline-size;display:grid;align-content:center;min-height:260px}
+#live > * {min-width:0}
+#live .dui-toast {position:relative;inset:auto;transform:none}
+#api {background:var(--stage)}
+#api h2, #handoff h2 {font-size:17px}
+#api p,#handoff p {color:var(--dui-ink-2);margin:12px 0}
+#handoff {max-width:860px}
+#handoff .dui-code-box {margin-bottom:24px}
+#handoff pre,#api pre {white-space:pre-wrap;overflow-wrap:anywhere}
+@media (width < 690px) {
+ .mast nav {width:100%;order:3}
+ .mast {gap:10px}
+ .intro {margin-bottom:18px}
+ main {width:calc(100% - 24px)}
+ .canvas {padding:0}
+ .window {border-radius:0;box-shadow:none}
+ .tools,.foot {padding:10px}
+ #slots .dui-seg-item {padding-inline:6px;font-size:12px}
+ .theme span {display:none}
+}
+
+.fixture main,.fixture .window {width:100%;max-width:none}
+.fixture .canvas {padding:0}
+.fixture .workbench {border:0}
+.fixture .mast,.fixture .intro,.fixture .tools {display:none}
+.fixture .window {box-shadow:none}
+</style>
+<body class="dui-root">
+<header class="mast">
+  <div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <rect width="32" height="32" rx="9" fill="currentColor"/><path d="M7 9H25M7 14H14V23H7ZM19 14H25M19 19H25" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <strong>dsh-ui</strong><small id="version"></small></div>
+  <nav aria-label="展示内容"><button aria-pressed="true" data-panel="lab">任务演示</button><button data-panel="gallery">组件库</button><button data-panel="guide">接入指南</button></nav>
+  <label class="theme"><span>外观</span><select aria-label="外观" id="theme"><option value="light">浅色</option><option value="dark">深色</option><option value="paper">纸张</option><option value="paperDark">深色纸张</option></select></label>
+</header>
+<main>
+<section id="lab">
+  <div class="intro"><div><h1>规则与快照检查器</h1><p>切换槽位，跟踪同一次变更。所有操作仅使用本地示例数据。</p></div>
+    <button id="take" class="dui-btn dui-btn--base dui-btn--primary">带走示例 <span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="workbench">
+    <div class="tools"><div id="slots"></div>
+    <div class="controls">
+      <label>宽度<select id="size" aria-label="预览宽度"><option value="0">自适应</option></select></label>
+      <label>字号<select id="font" aria-label="字号"><option>14</option><option>16</option><option>18</option><option>20</option></select></label>
+    </div></div>
+    <div class="canvas"><div class="window">
+      <div id="sample"></div>
+    </div></div>
+    <div class="foot"><label>模拟情况<select id="fault"><option value="none">正常回执</option><option value="lost">写入后丢失回执</option><option value="offline">读取或保存失败</option><option value="conflict">提交时来源变化</option></select></label>
+      <button id="reset">重置示例</button><output id="width"></output></div>
+  </div>
+  <p id="hint"></p>
+</section>
+<section id="gallery" hidden><div class="intro"><div><h1>组件库</h1><p>直接操作源码中的 DOM 组件。每组都提供 Host React 工厂。</p></div><label>选择组件 <select id="primitive"></select></label></div>
+  <div class="gallery-body"><div id="live" class="dui-root"></div><div id="api"></div></div></section>
+<section id="guide" hidden><div class="intro"><div><h1>带走示例</h1><p>在 dsh-ui 源码根目录运行。生成前先预览写入清单。</p></div></div>
+  <div id="handoff"></div>
+</section>
+</main>
+<script>(() => {
+  var __defProp = Object.defineProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+
+  // registry/dom/index.js
+  var dom_exports = {};
+  __export(dom_exports, {
+    attachLightDismiss: () => attachLightDismiss,
+    countGraphemeUnits: () => countGraphemeUnits,
+    createActionCard: () => createActionCard,
+    createApprovalBanner: () => createApprovalBanner,
+    createButton: () => createButton,
+    createCard: () => createCard,
+    createCodeSnippet: () => createCodeSnippet,
+    createColophon: () => createColophon,
+    createDialog: () => createDialog,
+    createDivider: () => createDivider,
+    createEmptyState: () => createEmptyState,
+    createExecutionTrace: () => createExecutionTrace,
+    createInput: () => createInput,
+    createKbd: () => createKbd,
+    createKeyValueList: () => createKeyValueList,
+    createList: () => createList,
+    createListRow: () => createListRow,
+    createPanelShell: () => createPanelShell,
+    createSearchField: () => createSearchField,
+    createSection: () => createSection,
+    createSegmentedControl: () => createSegmentedControl,
+    createSettingsRow: () => createSettingsRow,
+    createSkeleton: () => createSkeleton,
+    createStatusIndicator: () => createStatusIndicator,
+    createSwitch: () => createSwitch,
+    createTabs: () => createTabs,
+    createTextarea: () => createTextarea,
+    createToast: () => createToast,
+    createTooltip: () => createTooltip,
+    createTopbar: () => createTopbar,
+    el: () => el,
+    maskSecret: () => maskSecret
+  });
+
+  // registry/dom/_dom.js
+  function el(tag, attrs = null, children = null) {
+    const node2 = document.createElement(tag);
+    if (attrs) {
+      for (const [key, val] of Object.entries(attrs)) {
+        if (val === void 0 || val === null || val === false) continue;
+        if (key === "className") node2.className = String(val);
+        else if (key === "dataset" && typeof val === "object") {
+          for (const [dk, dv] of Object.entries(val)) {
+            if (dv !== void 0 && dv !== null) node2.dataset[dk] = String(dv);
+          }
+        } else if (key.startsWith("on") && typeof val === "function") {
+          node2.addEventListener(key.slice(2).toLowerCase(), val);
+        } else if (key === "disabled" || key === "open") {
+          if (val) node2.setAttribute(key, "");
+        } else {
+          node2.setAttribute(key, String(val));
         }
       }
-      const add = (c) => {
-        if (c === undefined || c === null || c === false) return;
-        if (Array.isArray(c)) c.forEach(add);
-        else if (c instanceof Node) node.appendChild(c);
-        else node.appendChild(document.createTextNode(String(c)));
-      };
-      add(children);
-      return node;
     }
-
-    function seg(options, value, ariaLabel, onChange) {
-      return el('div', { className: 'dui-seg', role: 'radiogroup', 'aria-label': ariaLabel },
-        options.map((o) => el('button', {
-          type: 'button',
-          role: 'radio',
-          className: 'dui-seg-item',
-          'aria-checked': o.value === value ? 'true' : 'false',
-          onClick: () => onChange(o.value)
-        }, o.label))
-      );
-    }
-
-    function parseRgb(str) {
-      const m = String(str).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-      return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
-    }
-    function lum([r, g, b]) {
-      const f = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
-      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-    }
-    function ratio(fg, bg) {
-      const l1 = lum(parseRgb(fg)), l2 = lum(parseRgb(bg));
-      const hi = Math.max(l1, l2), lo = Math.min(l1, l2);
-      return Number(((hi + 0.05) / (lo + 0.05)).toFixed(2));
-    }
-
-    const PRIMITIVE_CARDS = [
-      ['panel-shell', 'PanelShell', '自有滚动口 + @container 分屏上下文'],
-      ['topbar', 'Topbar', '单行顶栏 + window-drag 留白'],
-      ['section', 'Section / Divider', '直接 H2 标题（零眉标）+ 细线'],
-      ['colophon', 'Colophon', '克制插件版本与仓库尾注'],
-      ['button', 'Button', '2 级权重抗 reset + 圆标 corner-shape'],
-      ['segmented-control', 'SegmentedControl', '替代横排按钮墙的单选控制器'],
-      ['tabs', 'Tabs', '键盘左右导航的视图页签'],
-      ['switch', 'Switch', 'role=switch + 药丸与圆钮独立 round 保护'],
-      ['input', 'Input / Textarea / SearchField', '清晰焦点环、清空按钮与快捷键标'],
-      ['settings-row', 'SettingsRow', '窄于 420px 自动纵向堆叠'],
-      ['card', 'Card', '单层平面容器（禁卡片套卡片）'],
-      ['list-row', 'List / ListRow', '等距列表行 + 等宽数字右对齐'],
-      ['status-indicator', 'StatusIndicator', '5 态含必填文字；仅 running 态呼吸'],
-      ['dialog', 'Dialog', '原生顶层 dialog + Esc + 点击遮罩关闭'],
-      ['feedback', 'Toast / EmptyState / Skeleton', '支持撤回的单一轻提示与行动空态'],
-      ['action-card', 'ActionCard', '对齐 ctx.actionCards 的对话决策卡'],
-      ['execution-trace', 'ExecutionTrace', '可展开的 Agent/工具执行轨迹链'],
-      ['approval-banner', 'ApprovalBanner', '明确可逆性与作用域的用户授权条'],
-      ['code-snippet', 'CodeSnippet / KeyValueList', '宿主等宽代码框、复制与密钥脱敏'],
-      ['tooltip', 'Tooltip / Kbd', '映射宿主 tooltip 变量的悬浮提示与键帽']
-    ];
-
-    const state = {
-      tab: 'workbench',
-      theme: 'light',
-      skin: 'native',
-      density: 'comfortable',
-      fontSize: 14,
-      simWidth: 1080,
-      simTab: 'tasks',
-      emptyDemo: false,
-      autoCheck: true,
-      actionDecision: null,
-      approvalState: null,
-      traceOpen: { t1: true, t2: false, t3: false },
-      toastMsg: null,
-      dialogOpen: false,
-      copiedId: null
+    const append = (item) => {
+      if (item === void 0 || item === null || item === false) return;
+      if (Array.isArray(item)) item.forEach(append);
+      else if (item instanceof Node) node2.appendChild(item);
+      else node2.appendChild(document.createTextNode(String(item)));
     };
+    append(children);
+    return node2;
+  }
 
-    const root = document.getElementById('studio');
+  // registry/dom/panel-shell.js
+  function createPanelShell({
+    skin = "native",
+    density = "comfortable",
+    dark = false,
+    hostClearance = false,
+    className = "",
+    topbar = null,
+    footer = null,
+    children = []
+  } = {}) {
+    const inner = el("div", { className: "dui-panel-inner" }, children);
+    const scroll = el("div", { className: "dui-panel-scroll" }, inner);
+    const root = el("div", {
+      className: `dui-root dui-panel${hostClearance ? " dui-panel--host-clearance" : ""}${className ? ` ${className}` : ""}`
+    }, [topbar, scroll, footer]);
+    if (skin === "paper") root.setAttribute("data-dui-skin", "paper");
+    if (density === "compact") root.setAttribute("data-dui-density", "compact");
+    if (dark) root.dataset.theme = "dark";
+    root.scrollPort = scroll;
+    root.innerSlot = inner;
+    return root;
+  }
 
-    function showToast(msg) {
-      state.toastMsg = msg;
-      render();
+  // registry/dom/topbar.js
+  function createTopbar({ brand = "Plugin", tabs = null, right = null, draggable = true } = {}) {
+    return el("header", {
+      className: "dui-topbar",
+      "data-window-drag": draggable ? "true" : void 0
+    }, [
+      el("div", { className: "dui-topbar-left" }, [
+        el("span", { className: "dui-topbar-brand" }, brand),
+        tabs
+      ]),
+      right ? el("div", { className: "dui-topbar-right" }, right) : null
+    ]);
+  }
+
+  // registry/dom/section.js
+  function createDivider({ className = "" } = {}) {
+    return el("hr", { className: `dui-divider${className ? ` ${className}` : ""}` });
+  }
+  function createSection({ title = "", description = "", action = null, divider = false, children = [] } = {}) {
+    return el("section", { className: "dui-section" }, [
+      divider ? createDivider() : null,
+      title || action ? el("div", { className: "dui-section-head" }, [
+        title ? el("h2", { className: "dui-section-title" }, title) : el("span"),
+        action
+      ]) : null,
+      description ? el("p", { className: "dui-section-desc" }, description) : null,
+      children
+    ]);
+  }
+
+  // registry/dom/colophon.js
+  function createColophon({ name = "Plugin", version = "1.0.0", links = [] } = {}) {
+    return el("footer", { className: "dui-colophon" }, [
+      el("span", { className: "dui-meta-num" }, `${name} v${version}`),
+      links.length ? el(
+        "nav",
+        { className: "dui-colophon-links", "aria-label": name },
+        links.map(
+          (item) => el("a", { className: "dui-link", href: item.href, target: "_blank", rel: "noreferrer" }, item.label)
+        )
+      ) : null
+    ]);
+  }
+
+  // registry/dom/button.js
+  function createButton({
+    label = "Button",
+    variant = "secondary",
+    size = "md",
+    iconOnly = false,
+    disabled = false,
+    loading = false,
+    passiveState = null,
+    ariaLabel,
+    onClick
+  } = {}) {
+    const isDisabled = Boolean(disabled || loading || passiveState);
+    const cls = [
+      "dui-btn",
+      "dui-btn--base",
+      `dui-btn--${variant}`,
+      size === "sm" ? "dui-btn--sm" : "",
+      iconOnly ? "dui-btn--icon" : ""
+    ].filter(Boolean).join(" ");
+    const text = passiveState || (loading ? "处理中…" : label);
+    return el(
+      "button",
+      {
+        type: "button",
+        className: cls,
+        disabled: isDisabled,
+        "aria-disabled": isDisabled ? "true" : void 0,
+        "aria-busy": loading ? "true" : void 0,
+        "aria-label": ariaLabel || (iconOnly && typeof label === "string" ? label : void 0),
+        onClick: isDisabled ? void 0 : onClick
+      },
+      text
+    );
+  }
+
+  // registry/dom/segmented-control.js
+  function createSegmentedControl({ options = [], value, ariaLabel = "选项切换", onChange } = {}) {
+    const buttons = [];
+    const root = el(
+      "div",
+      { className: "dui-seg", role: "radiogroup", "aria-label": ariaLabel },
+      options.map((opt, idx) => {
+        const active = opt.value === value;
+        const btn = el(
+          "button",
+          {
+            type: "button",
+            role: "radio",
+            className: "dui-seg-item",
+            "aria-checked": active ? "true" : "false",
+            tabindex: active ? "0" : "-1",
+            onClick: () => {
+              buttons.forEach((b, i) => {
+                const sel = i === idx;
+                b.setAttribute("aria-checked", sel ? "true" : "false");
+                b.tabIndex = sel ? 0 : -1;
+              });
+              if (typeof onChange === "function") onChange(opt.value);
+            },
+            onKeydown: (e) => {
+              let next = idx;
+              if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (idx + 1) % options.length;
+              else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (idx - 1 + options.length) % options.length;
+              else if (e.key === "Home") next = 0;
+              else if (e.key === "End") next = options.length - 1;
+              else return;
+              e.preventDefault();
+              buttons[next]?.click();
+              buttons[next]?.focus();
+            }
+          },
+          opt.label
+        );
+        buttons.push(btn);
+        return btn;
+      })
+    );
+    return root;
+  }
+
+  // registry/dom/tabs.js
+  function createTabs({ items = [], activeId, ariaLabel = "视图切换", onChange } = {}) {
+    const buttons = [];
+    return el(
+      "div",
+      { className: "dui-tabs", role: "tablist", "aria-label": ariaLabel },
+      items.map((item, idx) => {
+        const selected = item.id === activeId;
+        const btn = el(
+          "button",
+          {
+            type: "button",
+            role: "tab",
+            className: "dui-tab",
+            "aria-selected": selected ? "true" : "false",
+            tabindex: selected ? "0" : "-1",
+            onClick: () => {
+              buttons.forEach((b, i) => {
+                const sel = i === idx;
+                b.setAttribute("aria-selected", sel ? "true" : "false");
+                b.tabIndex = sel ? 0 : -1;
+              });
+              if (typeof onChange === "function") onChange(item.id);
+            },
+            onKeydown: (e) => {
+              let next = idx;
+              if (e.key === "ArrowRight") next = (idx + 1) % items.length;
+              else if (e.key === "ArrowLeft") next = (idx - 1 + items.length) % items.length;
+              else if (e.key === "Home") next = 0;
+              else if (e.key === "End") next = items.length - 1;
+              else return;
+              e.preventDefault();
+              buttons[next]?.click();
+              buttons[next]?.focus();
+            }
+          },
+          item.label
+        );
+        buttons.push(btn);
+        return btn;
+      })
+    );
+  }
+
+  // registry/dom/switch.js
+  function createSwitch({ checked = false, disabled = false, ariaLabel, id, onChange } = {}) {
+    let state = Boolean(checked);
+    const btn = el(
+      "button",
+      {
+        id,
+        type: "button",
+        role: "switch",
+        className: "dui-switch",
+        disabled,
+        "aria-checked": state ? "true" : "false",
+        "aria-label": ariaLabel,
+        onClick: () => {
+          if (disabled) return;
+          state = !state;
+          btn.setAttribute("aria-checked", state ? "true" : "false");
+          if (typeof onChange === "function") onChange(state);
+        }
+      },
+      el("span", { className: "dui-switch-thumb", "aria-hidden": "true" })
+    );
+    return btn;
+  }
+
+  // registry/dom/input.js
+  function createInput({ label, hint: hint2, id, value = "", placeholder = "", disabled = false, type = "text", onChange } = {}) {
+    const input = el("input", {
+      id,
+      type,
+      className: "dui-input",
+      value,
+      placeholder,
+      disabled,
+      onInput: (e) => typeof onChange === "function" && onChange(e.target.value, e)
+    });
+    return el("div", { className: "dui-field" }, [
+      label ? el("label", { className: "dui-field-label", for: id }, label) : null,
+      input,
+      hint2 ? el("span", { className: "dui-field-hint" }, hint2) : null
+    ]);
+  }
+  function createTextarea({ label, hint: hint2, id, value = "", placeholder = "", disabled = false, rows = 3, onChange } = {}) {
+    const ta = el("textarea", {
+      id,
+      rows,
+      className: "dui-textarea",
+      placeholder,
+      disabled,
+      onInput: (e) => typeof onChange === "function" && onChange(e.target.value, e)
+    });
+    ta.value = value;
+    return el("div", { className: "dui-field" }, [
+      label ? el("label", { className: "dui-field-label", for: id }, label) : null,
+      ta,
+      hint2 ? el("span", { className: "dui-field-hint" }, hint2) : null
+    ]);
+  }
+  function createSearchField({ label, id, value = "", placeholder = "搜索…", shortcut = "⌘K", onChange, onClear } = {}) {
+    const input = el("input", {
+      id,
+      type: "search",
+      className: "dui-input",
+      value,
+      placeholder,
+      onInput: (e) => {
+        syncSuffix();
+        if (typeof onChange === "function") onChange(e.target.value, e);
+      }
+    });
+    const suffix = el("div", { className: "dui-input-suffix" });
+    function syncSuffix() {
+      suffix.innerHTML = "";
+      if (input.value) {
+        suffix.appendChild(
+          el(
+            "button",
+            {
+              type: "button",
+              className: "dui-btn dui-btn--base dui-btn--ghost dui-btn--sm",
+              "aria-label": "清空搜索",
+              onClick: () => {
+                input.value = "";
+                syncSuffix();
+                if (onClear) onClear();
+                else if (onChange) onChange("");
+              }
+            },
+            "清空"
+          )
+        );
+      } else if (shortcut) {
+        suffix.appendChild(el("kbd", { className: "dui-kbd" }, shortcut));
+      }
     }
+    syncSuffix();
+    return el("div", { className: "dui-field" }, [
+      label ? el("label", { className: "dui-field-label", for: id }, label) : null,
+      el("div", { className: "dui-input-wrap dui-input-wrap--has-suffix" }, [input, suffix])
+    ]);
+  }
 
-    function render() {
-      root.dataset.theme = state.theme;
-      if (state.skin === 'paper') root.dataset.duiSkin = 'paper'; else delete root.dataset.duiSkin;
-      if (state.density === 'compact') root.dataset.duiDensity = 'compact'; else delete root.dataset.duiDensity;
-      root.style.setProperty('--dsh-content-font-size', `${state.fontSize}px`);
-      root.innerHTML = '';
+  // registry/dom/settings-row.js
+  function createSettingsRow({ title, description = "", control = null, htmlFor } = {}) {
+    return el("div", { className: "dui-settings-row" }, [
+      el("div", { className: "dui-settings-copy" }, [
+        htmlFor ? el("label", { className: "dui-settings-title", for: htmlFor }, title) : el("span", { className: "dui-settings-title" }, title),
+        description ? el("span", { className: "dui-settings-desc" }, description) : null
+      ]),
+      control ? el("div", { className: "dui-settings-ctrl" }, control) : null
+    ]);
+  }
 
-      // Header
-      const header = el('header', { className: 'studio-header' }, [
-        el('div', { className: 'studio-header-top' }, [
-          el('div', { className: 'studio-brand' }, [
-            el('h1', null, 'dsh-ui v1.0 Studio'),
-            el('span', null, 'DeepSeek Harness 宿主原生 · 源码拷贝级组件工程体系')
-          ]),
-          el('div', { className: 'studio-controls' }, [
-            seg([{ value: 'light', label: '浅色' }, { value: 'dark', label: '深色' }], state.theme, '主题模式', (v) => { state.theme = v; render(); }),
-            seg([{ value: 'native', label: 'DeepSeek 原生' }, { value: 'paper', label: '宣纸皮肤' }], state.skin, '表面皮肤', (v) => { state.skin = v; render(); }),
-            seg([{ value: 'comfortable', label: '舒适' }, { value: 'compact', label: '紧凑' }], state.density, '信息密度', (v) => { state.density = v; render(); }),
-            seg([12, 14, 16, 18].map((n) => ({ value: n, label: `${n}px` })), state.fontSize, '宿主字号', (v) => { state.fontSize = v; render(); })
-          ])
-        ]),
-        el('nav', { className: 'studio-nav' }, [
-          el('div', { className: 'dui-tabs', role: 'tablist', 'aria-label': '工作台主视图' }, [
-            { id: 'workbench', label: '真机分屏工作台' },
-            { id: 'gallery', label: '20 原语交互画廊' },
-            { id: 'compare', label: '创造模式 Before vs After' },
-            { id: 'tokens', label: '令牌与 WCAG 实测' }
-          ].map((t) => el('button', {
-            type: 'button',
-            role: 'tab',
-            className: 'dui-tab',
-            'aria-selected': state.tab === t.id ? 'true' : 'false',
-            onClick: () => { state.tab = t.id; render(); }
-          }, t.label))),
-          el('span', { className: 'dui-meta-num' }, '0 运行时依赖 · 20 双端原语 · 4 套槽位模板')
-        ])
-      ]);
-      root.appendChild(header);
+  // registry/dom/card.js
+  function createCard({ title = "", meta = "", flush = false, body = null, footer = null, className = "" } = {}) {
+    return el("section", { className: `dui-card${flush ? " dui-card--flush" : ""}${className ? ` ${className}` : ""}` }, [
+      title || meta ? el("div", { className: "dui-card-head" }, [
+        title ? el("h3", { className: "dui-card-title" }, title) : el("span"),
+        meta ? el("span", { className: "dui-card-meta" }, meta) : null
+      ]) : null,
+      body ? el("div", { className: "dui-card-body" }, body) : null,
+      footer ? el("div", { className: "dui-card-foot" }, footer) : null
+    ]);
+  }
 
-      const main = el('main', { className: 'studio-main' });
-
-      if (state.tab === 'workbench') {
-        const simBar = el('div', { className: 'studio-sim-bar' }, [
-          el('span', { className: 'dui-section-desc' }, '切换下方展位宽度，实时触发 @container（而非窗口 @media）分屏响应式布局：'),
-          seg([
-            { value: 320, label: '320px 右侧栏' },
-            { value: 560, label: '560px 半屏分屏' },
-            { value: 1080, label: '1080px 主面板' }
-          ], state.simWidth, '宿主展位宽度', (v) => { state.simWidth = v; render(); })
-        ]);
-
-        const simPanel = el('div', { className: 'dui-panel' }, [
-          el('header', { className: 'dui-topbar' }, [
-            el('div', { className: 'dui-topbar-left' }, [
-              el('span', { className: 'dui-topbar-brand' }, '扩展检查台'),
-              el('div', { className: 'dui-tabs', role: 'tablist', 'aria-label': '模拟器内页签' }, [
-                { id: 'tasks', label: '任务与轨迹' },
-                { id: 'settings', label: '宿主偏好' }
-              ].map((t) => el('button', {
-                type: 'button',
-                role: 'tab',
-                className: 'dui-tab',
-                'aria-selected': state.simTab === t.id ? 'true' : 'false',
-                onClick: () => { state.simTab = t.id; render(); }
-              }, t.label)))
-            ]),
-            el('div', { className: 'dui-topbar-right' }, [
-              el('button', {
-                type: 'button',
-                className: 'dui-btn dui-btn--base dui-btn--primary dui-btn--sm',
-                onClick: () => { state.dialogOpen = true; render(); }
-              }, '确认弹窗')
-            ])
-          ]),
-          el('div', { className: 'dui-panel-scroll' }, [
-            el('div', { className: 'dui-panel-inner' }, state.simTab === 'tasks' ? [
-              el('div', { className: 'dui-section-head' }, [
-                el('h2', { className: 'dui-section-title' }, '运行队列与授权'),
-                el('button', {
-                  type: 'button',
-                  className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm',
-                  onClick: () => { state.emptyDemo = !state.emptyDemo; render(); }
-                }, state.emptyDemo ? '切回列表' : '预览空状态')
-              ]),
-              state.emptyDemo
-                ? el('div', { className: 'dui-empty' }, [
-                    el('div', { className: 'dui-empty-title' }, '当前暂无待检查任务'),
-                    el('p', { className: 'dui-empty-desc' }, '没有多余插画和营销口号，点击下方按钮可立即恢复示例列表。'),
-                    el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--secondary', onClick: () => { state.emptyDemo = false; render(); } }, '恢复示例任务')
-                  ])
-                : el('div', { className: 'dui-list' }, [
-                    el('div', { className: 'dui-row' }, [
-                      el('div', { className: 'dui-row-main' }, [
-                        el('span', { className: 'dui-status', 'data-state': 'running' }, [
-                          el('span', { className: 'dui-status-dot', 'aria-hidden': 'true' }),
-                          el('span', null, '同步中')
-                        ]),
-                        el('div', { className: 'dui-row-copy' }, [
-                          el('div', { className: 'dui-row-title' }, '校验 --dsw-alias-* 深浅双色映射'),
-                          el('div', { className: 'dui-row-sub' }, '继承宿主 ThemeSnapshot，禁止私自硬编码颜色')
-                        ])
-                      ]),
-                      el('div', { className: 'dui-row-aside' }, [
-                        el('span', { className: 'dui-meta-num' }, '42 ms'),
-                        el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--secondary dui-btn--sm', onClick: () => showToast('已记录本轮校验结果') }, '完成')
-                      ])
-                    ]),
-                    el('div', { className: 'dui-row' }, [
-                      el('div', { className: 'dui-row-main' }, [
-                        el('span', { className: 'dui-status', 'data-state': 'wait' }, [
-                          el('span', { className: 'dui-status-dot', 'aria-hidden': 'true' }),
-                          el('span', null, '待确认')
-                        ]),
-                        el('div', { className: 'dui-row-copy' }, [
-                          el('div', { className: 'dui-row-title' }, '确认是否迁出 2 处旧样式文件'),
-                          el('div', { className: 'dui-row-sub' }, '仅作用于当前插件目录，不改宿主全局样式')
-                        ])
-                      ]),
-                      el('span', { className: 'dui-meta-num' }, '待拍板')
-                    ])
-                  ]),
-              el('div', { className: 'dui-grid-2' }, [
-                el('section', { className: 'dui-action-card' }, [
-                  el('div', { className: 'dui-action-card-head' }, [
-                    el('h3', { className: 'dui-action-card-title' }, 'ActionCard（对话轮次决策）'),
-                    state.actionDecision ? el('span', { className: 'dui-meta-num' }, state.actionDecision) : null
-                  ]),
-                  el('div', { className: 'dui-card-body' }, '检测到未加 corner-shape: round 的圆形徽标，是否自动补全圆角保护？'),
-                  !state.actionDecision ? el('div', { className: 'dui-action-card-actions' }, [
-                    el('span', { className: 'dui-meta-num' }, '仅改本插件'),
-                    el('div', { className: 'dui-action-card-btns' }, [
-                      el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm', onClick: () => { state.actionDecision = '暂不需要'; render(); } }, '暂不需要'),
-                      el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--primary dui-btn--sm', onClick: () => { state.actionDecision = '已执行'; showToast('已补全圆角保护'); } }, '执行建议')
-                    ])
-                  ]) : null
-                ]),
-                el('div', { className: 'dui-trace' }, [
-                  [
-                    { id: 't1', s: 'done', l: '完成', t: '读取 DESIGN.md 令牌锁', d: '140 ms', b: '已锚定 tokens/dsh-tokens.css（无裸 hex）' },
-                    { id: 't2', s: 'running', l: '执行', t: '扫描 @container 分屏断点', d: '68 ms', b: '320px / 560px / 1080px 均无横向溢出' }
-                  ].map((step) => el('div', { className: 'dui-trace-step' }, [
-                    el('button', {
-                      type: 'button',
-                      className: 'dui-trace-trigger',
-                      'aria-expanded': state.traceOpen[step.id] ? 'true' : 'false',
-                      onClick: () => { state.traceOpen[step.id] = !state.traceOpen[step.id]; render(); }
-                    }, [
-                      el('span', { className: 'dui-trace-left' }, [
-                        el('span', { className: 'dui-status', 'data-state': step.s }, [
-                          el('span', { className: 'dui-status-dot', 'aria-hidden': 'true' }),
-                          el('span', null, step.l)
-                        ]),
-                        el('span', { className: 'dui-trace-title' }, step.t)
-                      ]),
-                      el('span', { className: 'dui-meta-num' }, step.d)
-                    ]),
-                    state.traceOpen[step.id] ? el('div', { className: 'dui-trace-detail' }, step.b) : null
-                  ]))
-                ])
-              ]),
-              el('section', { className: 'dui-approval' }, [
-                el('div', { className: 'dui-approval-head' }, [
-                  el('span', { className: 'dui-approval-title' }, 'ApprovalBanner · 写入插件配置授权'),
-                  el('span', { className: 'dui-meta-num' }, state.approvalState || '可撤回修改')
-                ]),
-                el('div', { className: 'dui-approval-scope' }, 'scope: ./dsh-ui.config.json (only adds prefix mapping)'),
-                el('div', { className: 'dui-approval-foot' }, [
-                  el('span', { className: 'dui-meta-num' }, '仅本轮操作生效'),
-                  el('div', { className: 'dui-action-card-btns' }, [
-                    el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm', onClick: () => { state.approvalState = '已拒绝'; render(); } }, '拒绝'),
-                    el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--primary dui-btn--sm', onClick: () => { state.approvalState = '已允许'; showToast('已允许写入 dsh-ui.config.json'); } }, '允许此次操作')
-                  ])
-                ])
-              ])
-            ] : [
-              el('h2', { className: 'dui-section-title' }, '宿主偏好与安全字段'),
-              el('section', { className: 'dui-card dui-card--flush' }, [
-                el('div', { className: 'dui-settings-row' }, [
-                  el('div', { className: 'dui-settings-copy' }, [
-                    el('span', { className: 'dui-settings-title' }, '自动执行去 AI 味静态体检'),
-                    el('span', { className: 'dui-settings-desc' }, '开启后在打包前自动拦截裸色、@media 断点和装饰废话')
-                  ]),
-                  el('button', {
-                    type: 'button',
-                    role: 'switch',
-                    className: 'dui-switch',
-                    'aria-checked': state.autoCheck ? 'true' : 'false',
-                    'aria-label': '自动执行去 AI 味静态体检',
-                    onClick: () => { state.autoCheck = !state.autoCheck; render(); }
-                  }, el('span', { className: 'dui-switch-thumb', 'aria-hidden': 'true' }))
-                ]),
-                el('div', { className: 'dui-settings-row' }, [
-                  el('div', { className: 'dui-settings-copy' }, [
-                    el('span', { className: 'dui-settings-title' }, 'API 密钥摘要（仅前端脱敏展示）'),
-                    el('span', { className: 'dui-settings-desc' }, '明文只留在后台进程，界面永远只显示最后 4 位')
-                  ]),
-                  el('span', { className: 'dui-meta-num' }, '已配置 (••••8f3a)')
-                ])
-              ])
-            ])
-          ])
-        ]);
-
-        const frame = el('div', {
-          className: 'studio-sim-frame',
-          style: `--sim-w: ${state.simWidth}px;`
-        }, simPanel);
-
-        main.appendChild(el('section', { className: 'studio-sim-stage' }, [simBar, frame]));
-      }
-
-      if (state.tab === 'gallery') {
-        main.appendChild(el('div', { className: 'dui-section-head' }, [
-          el('h2', { className: 'dui-section-title' }, '全部 20 个双端原语清单（Host React + Vanilla DOM）'),
-          el('span', { className: 'dui-meta-num' }, '全部支持 npx @oxmumu3/dsh-ui add <id> 按需拷贝')
-        ]));
-        main.appendChild(el('div', { className: 'studio-gallery-grid' }, PRIMITIVE_CARDS.map(([id, title, desc]) =>
-          el('section', { className: 'dui-card' }, [
-            el('div', { className: 'dui-card-head' }, [
-              el('h3', { className: 'dui-card-title' }, title),
-              el('button', {
-                type: 'button',
-                className: 'dui-btn dui-btn--base dui-btn--secondary dui-btn--sm',
-                onClick: () => {
-                  state.copiedId = id;
-                  showToast(`已复制安装命令：dsh-ui add ${id}`);
-                }
-              }, state.copiedId === id ? '已复制命令' : `dsh-ui add ${id}`)
-            ]),
-            el('p', { className: 'dui-card-body' }, desc)
-          ])
-        )));
-
-        main.appendChild(el('div', { className: 'dui-grid-2' }, [
-          el('section', { className: 'dui-card' }, [
-            el('div', { className: 'dui-card-head' }, [
-              el('h3', { className: 'dui-card-title' }, 'StatusIndicator 5 态语义点'),
-              el('span', { className: 'dui-card-meta' }, '仅 running 态呼吸')
-            ]),
-            el('div', { style: 'display:flex;gap:14px;flex-wrap:wrap' }, [
-              ['running', '进行中'], ['wait', '待确认'], ['done', '已完成'], ['error', '需处理'], ['idle', '静息']
-            ].map(([s, l]) => el('span', { className: 'dui-status', 'data-state': s }, [
-              el('span', { className: 'dui-status-dot', 'aria-hidden': 'true' }),
-              el('span', null, l)
-            ])))
-          ]),
-          el('section', { className: 'dui-card' }, [
-            el('div', { className: 'dui-card-head' }, [
-              el('h3', { className: 'dui-card-title' }, 'Input / Kbd / Tooltip / CodeSnippet'),
-              el('span', { className: 'dui-tooltip-wrap' }, [
-                el('kbd', { className: 'dui-kbd' }, '⌘K'),
-                el('span', { className: 'dui-tooltip-bubble', role: 'tooltip' }, '快速搜索命令面板')
-              ])
-            ]),
-            el('input', { className: 'dui-input', type: 'text', placeholder: '支持宿主焦点环与自定义前缀', 'aria-label': '原语输入框示例' }),
-            el('div', { className: 'dui-code-box' }, [
-              el('div', { className: 'dui-code-head' }, [el('span', null, 'Host React'), el('span', { className: 'dui-meta-num' }, '0 extra React bundle')]),
-              el('pre', { className: 'dui-code-pre' }, el('code', null, 'const React = require(\'react\');\nconst { PanelShell, Button } = createDshUiReact(React);'))
-            ])
-          ])
-        ]));
-      }
-
-      if (state.tab === 'compare') {
-        main.appendChild(el('div', { className: 'dui-section-head' }, [
-          el('h2', { className: 'dui-section-title' }, '同一需求对照：裸创造模式 AI 味 vs 接入 dsh-ui'),
-          el('span', { className: 'dui-meta-num' }, '切顶部「深色」按钮即可立刻看出右侧自动适配、左侧破版')
-        ]));
-
-        const left = el('div', { className: 'slop-box' }, [
-          el('span', { className: 'slop-eyebrow' }, 'PLUGIN WORKBENCH • LIVE TELEMETRY'),
-          el('h3', { style: 'margin:0;font-size:17px;color:#0f172a' }, '智能工作台管家'),
-          el('div', { className: 'slop-pill-row' }, [
-            el('span', { className: 'slop-pill' }, 'ZERO-FRICTION'),
-            el('span', { className: 'slop-pill' }, 'AI-NATIVE'),
-            el('span', { className: 'slop-pill' }, 'SEAMLESS')
-          ]),
-          el('div', { className: 'slop-card-nested' }, [
-            el('strong', { style: 'display:block;margin-bottom:6px;color:#0f172a' }, '为什么这个面板容易翻车（dsh-ui check: 9 项问题）：'),
-            el('p', { style: 'margin:0;font-size:13px;color:#334155' }, '硬编码渐变与白底在宿主深色模式下刺眼破版；大写眉标+三联空洞徽标；卡片套卡片；用 4 按钮墙代替分段开关；窗口 @media 在宿主分屏里直接挤成一团。'),
-            el('div', { className: 'slop-btn-wall', style: 'margin-top:10px' }, [
-              el('button', { type: 'button', className: 'slop-btn' }, '全部'),
-              el('button', { type: 'button', className: 'slop-btn' }, '运行'),
-              el('button', { type: 'button', className: 'slop-btn' }, '成功'),
-              el('button', { type: 'button', className: 'slop-btn' }, '异常')
-            ])
-          ])
-        ]);
-
-        const right = el('section', { className: 'dui-card' }, [
-          el('div', { className: 'dui-card-head' }, [
-            el('h3', { className: 'dui-card-title' }, '工作台诊断（接入 dsh-ui 后）'),
-            seg([{ value: 'a', label: '全部' }, { value: 'r', label: '运行' }, { value: 'e', label: '异常' }], 'a', '状态筛选', () => showToast('使用 SegmentedControl 替代按钮墙'))
-          ]),
-          el('p', { className: 'dui-card-body' }, '零渐变、零装饰眉标与空洞标签，通过 --dsw-alias-* 承接宿主深浅双色与字号。'),
-          el('div', { className: 'dui-list' }, [
-            el('div', { className: 'dui-row' }, [
-              el('span', { className: 'dui-status', 'data-state': 'done' }, [
-                el('span', { className: 'dui-status-dot', 'aria-hidden': 'true' }),
-                el('span', null, '已对齐')
-              ]),
-              el('span', { className: 'dui-meta-num' }, 'dsh-ui check: 0 issues')
-            ])
-          ])
-        ]);
-
-        main.appendChild(el('div', { className: 'studio-ba-grid' }, [left, right]));
-      }
-
-      if (state.tab === 'tokens') {
-        main.appendChild(el('div', { className: 'dui-section-head' }, [
-          el('h2', { className: 'dui-section-title' }, '动态 WCAG AA 对比度实测与宿主 0.2.3+ 桥接明细'),
-          el('span', { className: 'dui-meta-num' }, `${state.theme} · ${state.skin} · ${state.fontSize}px`)
-        ]));
-
-        const swatchGrid = el('div', { className: 'studio-swatch-grid' });
-        main.appendChild(swatchGrid);
-
-        const kvCard = el('section', { className: 'dui-card' }, [
-          el('div', { className: 'dui-card-head' }, [
-            el('h3', { className: 'dui-card-title' }, 'DeepSeek Harness 0.2.3-alpha.2 原生契约'),
-            el('span', { className: 'dui-card-meta' }, 'app.asar 实证字段')
-          ]),
-          el('dl', { className: 'dui-kv-list', style: 'margin:0' }, [
-            ['主题深色触发', 'body[data-ds-dark-theme] + --dsw-alias-*'],
-            ['超椭圆圆角陷阱', 'corner-shape: superellipse(1.5) -> 圆形控件必填 corner-shape: round'],
-            ['宿主字号/字体', '--dsh-content-font-size / --dsw-font-family / --ds-font-family-code'],
-            ['窗口 Chrome 避让', '--dsh-frame-leading-clearance / --dsh-frame-top-clearance'],
-            ['物理细线', '--dsh-hairline-width (最小 1 物理像素)'],
-            ['一句话接入地址', 'QUICK-UI.md (仅 8.1 KB，创造模式直接可读)']
-          ].flatMap(([k, v]) => [
-            el('dt', { className: 'dui-kv-key' }, k),
-            el('dd', { className: 'dui-kv-val', style: 'margin:0' }, v)
-          ]))
-        ]);
-        main.appendChild(kvCard);
-
-        // Compute real rendered contrast ratios
-        const pairs = [
-          ['主正文 / 画布', '--dui-ink', '--dui-bg'],
-          ['主正文 / 卡片', '--dui-ink', '--dui-surface'],
-          ['次级文字 / 画布', '--dui-ink-2', '--dui-bg'],
-          ['次级文字 / 卡片', '--dui-ink-2', '--dui-surface'],
-          ['三号元数据 / 卡片', '--dui-ink-3', '--dui-surface'],
-          ['主按钮字 / 主按钮', '--dui-on-primary', '--dui-primary']
-        ];
-        requestAnimationFrame(() => {
-          swatchGrid.innerHTML = '';
-          for (const [label, fg, bg] of pairs) {
-            const probe = el('div', { style: `position:absolute;visibility:hidden;color:var(${fg});background:var(${bg})` }, 'A');
-            root.appendChild(probe);
-            const cs = getComputedStyle(probe);
-            const r = ratio(cs.color, cs.backgroundColor);
-            probe.remove();
-            swatchGrid.appendChild(el('div', {
-              className: 'studio-swatch',
-              style: `color:var(${fg});background:var(${bg})`
-            }, [
-              el('span', null, label),
-              el('span', { className: 'studio-swatch-ratio' }, `${r}:1 (${r >= 4.5 ? 'AA PASS' : 'CHECK'})`)
-            ]));
+  // registry/dom/list-row.js
+  function createList({ children = [], className = "" } = {}) {
+    return el("div", { className: `dui-list${className ? ` ${className}` : ""}` }, children);
+  }
+  function createListRow({ leading = null, title = "", subtitle = "", meta = "", action = null, onClick } = {}) {
+    return el(
+      "div",
+      {
+        className: `dui-row${onClick ? " dui-row--interactive" : ""}`,
+        role: onClick ? "button" : void 0,
+        tabindex: onClick ? "0" : void 0,
+        onClick,
+        onKeydown: onClick ? (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onClick(e);
           }
-        });
-      }
-
-      main.appendChild(el('footer', { className: 'dui-colophon' }, [
-        el('span', { className: 'dui-meta-num' }, '@oxmumu3/dsh-ui v1.0.0 · MIT'),
-        el('span', null, 'Clean-room host-native plugin design system for DeepSeek Harness')
-      ]));
-
-      root.appendChild(main);
-
-      // Modal dialog
-      const dlg = el('dialog', { className: 'dui-dialog', 'aria-modal': 'true', 'aria-label': '确认导出配置' }, [
-        el('div', { className: 'dui-dialog-head' }, [
-          el('h3', { className: 'dui-dialog-title' }, '确认生成插件骨架'),
-          el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm', onClick: () => { state.dialogOpen = false; render(); } }, '关闭')
+        } : void 0
+      },
+      [
+        el("div", { className: "dui-row-main" }, [
+          leading,
+          el("div", { className: "dui-row-copy" }, [
+            el("div", { className: "dui-row-title" }, title),
+            subtitle ? el("div", { className: "dui-row-sub" }, subtitle) : null
+          ])
         ]),
-        el('div', { className: 'dui-dialog-body' }, '将拷贝 dsh-tokens.css、dsh-ui.css 与选中的 Host React 原语到 src-ui/，零外部运行期依赖。'),
-        el('div', { className: 'dui-dialog-foot' }, [
-          el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--ghost', onClick: () => { state.dialogOpen = false; render(); } }, '取消'),
-          el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--primary', onClick: () => { state.dialogOpen = false; showToast('已在模拟环境中生成插件配置'); } }, '确认生成')
-        ])
-      ]);
-      dlg.addEventListener('cancel', (e) => { e.preventDefault(); state.dialogOpen = false; render(); });
-      dlg.addEventListener('click', (e) => { if (e.target === dlg) { state.dialogOpen = false; render(); } });
-      root.appendChild(dlg);
-      if (state.dialogOpen && typeof dlg.showModal === 'function') dlg.showModal();
+        meta || action ? el("div", { className: "dui-row-aside" }, [
+          meta ? el("span", { className: "dui-meta-num" }, meta) : null,
+          action
+        ]) : null
+      ]
+    );
+  }
 
-      if (state.toastMsg) {
-        root.appendChild(el('div', { className: 'dui-toast', role: 'status', 'aria-live': 'polite' }, [
-          el('span', null, state.toastMsg),
-          el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--ghost dui-toast-action', onClick: () => { state.actionDecision = null; state.toastMsg = null; render(); } }, '撤回'),
-          el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm', style: 'color:var(--dui-toast-ink)', onClick: () => { state.toastMsg = null; render(); } }, '关闭')
-        ]));
+  // registry/dom/status-indicator.js
+  var DEFAULT_LABELS = {
+    running: "进行中",
+    wait: "待确认",
+    done: "已完成",
+    error: "需处理",
+    idle: "静息"
+  };
+  function createStatusIndicator({ state = "idle", label } = {}) {
+    const normalized = DEFAULT_LABELS[state] ? state : "idle";
+    return el("span", { className: "dui-status", "data-state": normalized }, [
+      el("span", { className: "dui-status-dot", "aria-hidden": "true" }),
+      el("span", null, label || DEFAULT_LABELS[normalized])
+    ]);
+  }
+
+  // registry/dom/dialog.js
+  function attachLightDismiss(dialog, onClose) {
+    dialog.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      if (typeof dialog.close === "function") dialog.close();
+      if (typeof onClose === "function") onClose();
+    });
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) {
+        if (typeof dialog.close === "function") dialog.close();
+        if (typeof onClose === "function") onClose();
+      }
+    });
+  }
+  function createDialog({ title = "确认操作", body = null, footer = null, onClose } = {}) {
+    let lastTrigger = null;
+    const closeDialog = () => {
+      if (typeof dlg.close === "function" && dlg.open) dlg.close();
+      if (typeof onClose === "function") onClose();
+      if (lastTrigger && typeof lastTrigger.focus === "function") lastTrigger.focus();
+    };
+    const dlg = el(
+      "dialog",
+      { className: "dui-dialog", "aria-modal": "true", "aria-label": title },
+      [
+        el("div", { className: "dui-dialog-head" }, [
+          el("h3", { className: "dui-dialog-title" }, title),
+          el(
+            "button",
+            {
+              type: "button",
+              className: "dui-btn dui-btn--base dui-btn--ghost dui-btn--sm",
+              "aria-label": "关闭弹窗",
+              onClick: closeDialog
+            },
+            "关闭"
+          )
+        ]),
+        el("div", { className: "dui-dialog-body" }, body),
+        footer ? el("div", { className: "dui-dialog-foot" }, footer) : null
+      ]
+    );
+    attachLightDismiss(dlg, () => {
+      if (typeof onClose === "function") onClose();
+      if (lastTrigger && typeof lastTrigger.focus === "function") lastTrigger.focus();
+    });
+    dlg.openModal = (trigger = document.activeElement) => {
+      lastTrigger = trigger || null;
+      if (typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
+    };
+    dlg.closeModal = closeDialog;
+    return dlg;
+  }
+
+  // registry/dom/feedback.js
+  function createToast({ message = "", undoLabel = "撤回", onUndo, onDismiss } = {}) {
+    const dismiss = () => {
+      toast.remove();
+      if (typeof onDismiss === "function") onDismiss();
+    };
+    const toast = el(
+      "div",
+      { className: "dui-toast", role: "status", "aria-live": "polite" },
+      [
+        el("span", { className: "dui-toast-msg" }, message),
+        onUndo ? el(
+          "button",
+          {
+            type: "button",
+            className: "dui-btn dui-btn--base dui-btn--ghost dui-toast-action",
+            onClick: () => {
+              onUndo();
+              dismiss();
+            }
+          },
+          undoLabel
+        ) : null,
+        el(
+          "button",
+          {
+            type: "button",
+            className: "dui-btn dui-btn--base dui-btn--ghost dui-btn--sm",
+            style: "color: var(--dui-toast-ink)",
+            "aria-label": "关闭提示",
+            onClick: dismiss
+          },
+          "关闭"
+        )
+      ]
+    );
+    return toast;
+  }
+  function createEmptyState({ title = "暂无条目", description = "", actionLabel = "", onAction } = {}) {
+    return el("div", { className: "dui-empty" }, [
+      el("div", { className: "dui-empty-title" }, title),
+      description ? el("p", { className: "dui-empty-desc" }, description) : null,
+      actionLabel && onAction ? el(
+        "button",
+        { type: "button", className: "dui-btn dui-btn--base dui-btn--secondary", onClick: onAction },
+        actionLabel
+      ) : null
+    ]);
+  }
+  function createSkeleton({ width = "100%", height = 14 } = {}) {
+    const h = typeof height === "number" ? `${height}px` : height;
+    return el("span", { className: "dui-skeleton", "aria-hidden": "true", style: `width:${width};height:${h}` });
+  }
+
+  // registry/dom/action-card.js
+  function countGraphemeUnits(text = "") {
+    let units = 0;
+    for (const ch of String(text)) {
+      units += /[\u2E80-\u9FFF\uF900-\uFAFF]/.test(ch) ? 2 : 1;
+    }
+    return units;
+  }
+  function createActionCard({
+    title = "",
+    summary = "",
+    confirmLabel = "执行建议",
+    dismissLabel = "暂不需要",
+    decision = null,
+    onConfirm,
+    onDismiss,
+    body = null
+  } = {}) {
+    let expanded = false;
+    const needsFold = countGraphemeUnits(summary) > 260;
+    const summaryNode = el("span");
+    const toggleBtn = needsFold ? el(
+      "button",
+      {
+        type: "button",
+        className: "dui-btn dui-btn--base dui-btn--ghost dui-btn--sm",
+        onClick: () => {
+          expanded = !expanded;
+          syncSummary();
+        }
+      },
+      "展开详情"
+    ) : null;
+    function syncSummary() {
+      summaryNode.textContent = !needsFold || expanded ? summary : `${summary.slice(0, 120)}…`;
+      if (toggleBtn) toggleBtn.textContent = expanded ? "收起" : "展开详情";
+    }
+    syncSummary();
+    return el("section", { className: "dui-action-card", "aria-label": title }, [
+      el("div", { className: "dui-action-card-head" }, [
+        el("h3", { className: "dui-action-card-title" }, title),
+        decision ? el("span", { className: "dui-action-card-decision" }, decision) : null
+      ]),
+      summary ? el("div", { className: "dui-action-card-summary" }, [summaryNode, toggleBtn]) : null,
+      body,
+      !decision ? el("div", { className: "dui-action-card-actions" }, [
+        el("span", { className: "dui-meta-num" }, "仅本轮操作，不改全局策略"),
+        el("div", { className: "dui-action-card-btns" }, [
+          onDismiss ? el("button", { type: "button", className: "dui-btn dui-btn--base dui-btn--ghost", onClick: onDismiss }, dismissLabel) : null,
+          onConfirm ? el("button", { type: "button", className: "dui-btn dui-btn--base dui-btn--primary", onClick: onConfirm }, confirmLabel) : null
+        ])
+      ]) : null
+    ]);
+  }
+
+  // registry/dom/execution-trace.js
+  function createExecutionTrace({ steps = [] } = {}) {
+    return el(
+      "div",
+      { className: "dui-trace" },
+      steps.map((step) => {
+        let open = false;
+        const detail = step.detail ? el("div", { className: "dui-trace-detail", style: "display:none" }, step.detail) : null;
+        const trigger = el(
+          "button",
+          {
+            type: "button",
+            className: "dui-trace-trigger",
+            "aria-expanded": detail ? "false" : void 0,
+            onClick: () => {
+              if (!detail) return;
+              open = !open;
+              detail.style.display = open ? "block" : "none";
+              trigger.setAttribute("aria-expanded", open ? "true" : "false");
+            }
+          },
+          [
+            el("span", { className: "dui-trace-left" }, [
+              createStatusIndicator({ state: step.state || "idle", label: step.stateLabel || step.state || "idle" }),
+              el("span", { className: "dui-trace-title" }, step.title)
+            ]),
+            step.duration ? el("span", { className: "dui-meta-num" }, step.duration) : null
+          ]
+        );
+        return el("div", { className: "dui-trace-step" }, [trigger, detail]);
+      })
+    );
+  }
+
+  // registry/dom/approval-banner.js
+  function createApprovalBanner({
+    title = "需要你确认后继续",
+    scope = "",
+    summary = "",
+    risk = "unknown",
+    approveLabel = "允许此次操作",
+    denyLabel = "拒绝",
+    onApprove,
+    onDeny
+  } = {}) {
+    const riskText = risk === "irreversible" ? "不可逆变更" : risk === "reversible" ? "可撤回修改" : "未确认能否撤回";
+    return el("section", { className: "dui-approval", "data-risk": risk, role: "region", "aria-label": title }, [
+      el("div", { className: "dui-approval-head" }, [
+        el("span", { className: "dui-approval-title" }, title),
+        el("span", { className: "dui-meta-num" }, riskText)
+      ]),
+      summary ? el("div", { className: "dui-card-body" }, summary) : null,
+      scope ? el("div", { className: "dui-approval-scope" }, scope) : null,
+      el("div", { className: "dui-approval-foot" }, [
+        el("span", { className: "dui-meta-num" }, "此授权仅由界面操作触发，不自动放开后续任务"),
+        el("div", { className: "dui-action-card-btns" }, [
+          onDeny ? el("button", { type: "button", className: "dui-btn dui-btn--base dui-btn--ghost", onClick: onDeny }, denyLabel) : null,
+          onApprove ? el(
+            "button",
+            {
+              type: "button",
+              className: `dui-btn dui-btn--base ${risk === "irreversible" ? "dui-btn--danger" : "dui-btn--primary"}`,
+              onClick: onApprove
+            },
+            approveLabel
+          ) : null
+        ])
+      ])
+    ]);
+  }
+
+  // registry/dom/code-snippet.js
+  function maskSecret(secret = "", keepLast = 4) {
+    const s = String(secret || "");
+    if (!s) return "未配置";
+    return `已配置 (••••${Number.isInteger(keepLast) && keepLast > 0 && s.length > keepLast ? s.slice(-keepLast) : ""})`;
+  }
+  function createCodeSnippet({ language = "text", code = "", onCopy } = {}) {
+    const copyBtn = el(
+      "button",
+      {
+        type: "button",
+        className: "dui-btn dui-btn--base dui-btn--ghost dui-btn--sm",
+        onClick: async () => {
+          try {
+            await navigator.clipboard.writeText(code);
+          } catch {
+            copyBtn.textContent = "请手动复制";
+            return;
+          }
+          copyBtn.textContent = "已复制";
+          if (typeof onCopy === "function") onCopy(code);
+          setTimeout(() => {
+            copyBtn.textContent = "复制";
+          }, 1500);
+        }
+      },
+      "复制"
+    );
+    return el("div", { className: "dui-code-box" }, [
+      el("div", { className: "dui-code-head" }, [el("span", null, language), copyBtn]),
+      el("pre", { className: "dui-code-pre" }, el("code", null, code))
+    ]);
+  }
+  function createKeyValueList({ items = [] } = {}) {
+    return el(
+      "dl",
+      { className: "dui-kv-list", style: "margin:0" },
+      items.flatMap((item) => [
+        el("dt", { className: "dui-kv-key" }, item.key),
+        el("dd", { className: "dui-kv-val", style: "margin:0" }, item.value)
+      ])
+    );
+  }
+
+  // registry/dom/tooltip.js
+  function createKbd(text) {
+    return el("kbd", { className: "dui-kbd" }, text);
+  }
+  function createTooltip({ text = "", target } = {}) {
+    return el("span", { className: "dui-tooltip-wrap" }, [
+      target,
+      el("span", { className: "dui-tooltip-bubble", role: "tooltip" }, text)
+    ]);
+  }
+
+  // tasks/inspector/model.js
+  var sample = {
+    target: "workspace.rules.json",
+    before: "workspace/snapshots",
+    after: "workspace/archive/snapshots"
+  };
+  function demoAdapter({ delay = 460, fault = () => "none", storage, key = "dsh-ui.inspector.v2" } = {}) {
+    const wait = () => new Promise((resolve) => setTimeout(resolve, delay));
+    let record = null;
+    const read = () => storage ? JSON.parse(storage.getItem(key) || "null") : record;
+    function put(value) {
+      if (storage) storage.setItem(key, JSON.stringify(value));
+      record = value;
+    }
+    return {
+      async inspect() {
+        await wait();
+        if (fault() === "offline") throw Error("示例读取失败");
+        return read();
+      },
+      async apply(id, expected) {
+        await wait();
+        const current = read();
+        if (current?.id === id) return current;
+        if (current || fault() === "conflict" || expected !== sample.before) return { status: "conflict" };
+        const result = { id, value: sample.after, status: "applied" };
+        put(result);
+        if (fault() === "lost") throw Error("receipt lost");
+        return result;
+      },
+      async lookup() {
+        await wait();
+        return read();
+      },
+      preferences() {
+        return storage ? JSON.parse(storage.getItem(key + ".prefs") || "false") : this.saved || false;
+      },
+      save(value) {
+        if (fault() === "offline") throw Error("示例保存失败");
+        if (storage) storage.setItem(key + ".prefs", JSON.stringify(value));
+        this.saved = value;
+      }
+    };
+  }
+  function createInspector(adapter = demoAdapter(), { preview = false, uid = () => crypto.randomUUID() } = {}) {
+    const listeners = /* @__PURE__ */ new Set();
+    let preference = false, notice = "";
+    try {
+      preference = adapter.preferences?.() ?? false;
+    } catch {
+      notice = "无法读取偏好";
+    }
+    let state = Object.freeze({
+      phase: preview ? "ready" : "idle",
+      filter: preference ? "error" : "all",
+      selected: "directory",
+      preference,
+      notice,
+      id: null,
+      checkedAt: null
+    });
+    function change(patch) {
+      state = Object.freeze({ ...state, ...patch });
+      for (const notify of listeners) notify(state);
+    }
+    function reconcile(receipt, id) {
+      if (receipt?.id === id && receipt?.status === "applied" && receipt.value === sample.after)
+        change({ phase: "done", filter: "all", selected: "directory" });
+      else change({ phase: "unknown" });
+    }
+    return {
+      get: () => state,
+      subscribe(fn) {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+      async check() {
+        if (!["idle", "failed", "conflict", "ready", "done"].includes(state.phase)) return;
+        change({ phase: "checking" });
+        try {
+          const receipt = await adapter.inspect();
+          const done = receipt?.status === "applied" && receipt.value === sample.after;
+          change({
+            phase: done ? "done" : "ready",
+            id: receipt?.id || null,
+            checkedAt: (/* @__PURE__ */ new Date()).toLocaleTimeString(),
+            selected: "directory",
+            filter: done ? "all" : state.filter
+          });
+        } catch {
+          change({ phase: "failed" });
+        }
+      },
+      filter(filter) {
+        change({ filter, selected: "directory" });
+      },
+      select(selected) {
+        change({ selected });
+      },
+      async apply() {
+        if (state.phase !== "ready" || state.selected !== "directory") return;
+        const id = uid();
+        change({ phase: "applying", id });
+        let receipt;
+        try {
+          receipt = await adapter.apply(id, sample.before);
+        } catch {
+        }
+        if (receipt?.status === "conflict") change({ phase: "conflict" });
+        else reconcile(receipt, id);
+      },
+      async lookup() {
+        if (state.phase !== "unknown" || !adapter.lookup) return;
+        const id = state.id;
+        change({ phase: "verifying" });
+        let receipt;
+        try {
+          receipt = await adapter.lookup(id);
+        } catch {
+        }
+        reconcile(receipt, id);
+      },
+      canLookup: !!adapter.lookup,
+      setPreference(value) {
+        try {
+          adapter.save(value);
+          change({ preference: value, filter: value && state.phase !== "done" ? "error" : "all", selected: "directory", notice: "偏好已保存" });
+        } catch {
+          change({ notice: "保存失败，保留原设置" });
+        }
+      }
+    };
+  }
+
+  // tasks/inspector/view.js
+  var node = (tag, cls, body) => el(tag, { className: "dui-" + cls }, body);
+  var line = (name, value) => node("div", "compare-line", [el("span", {}, name), el("code", {}, value)]);
+  function diff({ before, after }) {
+    return node("div", "compare", [line("当前", before), line("改为", after)]);
+  }
+  function button(label, onClick, busy = false, variant = "primary") {
+    const b = createButton({ label, onClick, variant, disabled: busy });
+    b.setAttribute("aria-busy", String(busy));
+    return b;
+  }
+  var phases = {
+    ready: ["error", "有 1 处规则冲突"],
+    applying: ["running", "正在应用变更…"],
+    unknown: ["wait", "暂时无法确认是否生效"],
+    verifying: ["running", "正在核对结果…"],
+    conflict: ["wait", "来源已更新，请重新检查"],
+    done: ["done", "变更已生效"]
+  };
+  function mountInspector(root, store2, slot2 = "main") {
+    const card = slot2 === "actionCards";
+    root.classList.add("dui-root", "dui-inspector");
+    root.setAttribute("data-slot", slot2);
+    function render() {
+      const s = store2.get(), { phase } = s;
+      const active = root.contains(document.activeElement) ? document.activeElement : null;
+      const key = active?.getAttribute("data-focus");
+      const traceOpen = root.querySelector("details")?.open;
+      const heading = node("h2", "inspect-heading", "工作区规则");
+      const wrap = node("div", "inspect-body", []);
+      const display = (state, label) => el("div", { "aria-live": "polite", role: "status" }, createStatusIndicator({ state, label }));
+      if (slot2 === "settings.section") {
+        wrap.append(
+          heading,
+          createSettingsRow({ title: "只看异常", description: "检查完成后收起通过的规则。", control: createSwitch({ checked: s.preference, ariaLabel: "只看异常", onChange: store2.setPreference }) }),
+          el("p", { role: "status" }, s.notice)
+        );
+      } else if (["idle", "checking", "failed"].includes(phase)) {
+        wrap.append(
+          heading,
+          node("p", "inspect-note", phase === "failed" ? "暂时读不到规则，未做任何修改。" : "比对工作区规则和快照，只在确认后修改示例数据。"),
+          button(phase === "checking" ? "检查中…" : phase === "failed" ? "重试" : "检查规则", store2.check, phase === "checking")
+        );
+      } else {
+        const done = phase === "done";
+        const [state, label] = phases[phase];
+        const banner = display(state, label);
+        if (!card) wrap.append(node("div", "inspect-header", [heading, button("重新检查", store2.check, !["ready", "done", "conflict"].includes(phase), "ghost")]));
+        wrap.append(node("div", "inspect-state", [banner, !card ? node("span", "inspect-note", s.checkedAt ? "上次检查 " + s.checkedAt : "演示快照") : null]));
+        const grid = node("div", "inspect-grid", []);
+        const list = node("div", "inspect-list", []);
+        const detail = node("section", "inspect-detail", []);
+        if (!card) {
+          list.append(createSegmentedControl({ options: [{ label: "全部", value: "all" }, { label: "异常", value: "error" }], value: s.filter, ariaLabel: "筛选规则", onChange: store2.filter }));
+          const rows = [
+            ["directory", "快照保存目录", done ? "done" : "error", done ? "通过" : "冲突"],
+            ["format", "文件命名格式", "done", "通过"],
+            ["retention", "历史保留时长", "done", "通过"]
+          ].filter((row) => s.filter === "all" || row[2] === "error");
+          if (!rows.length) list.append(node("p", "inspect-note", "没有异常规则"));
+          for (const [id, name, kind, text] of rows) {
+            list.append(el("button", {
+              type: "button",
+              className: "dui-inspect-item",
+              "data-item": id,
+              "aria-pressed": String(s.selected === id),
+              onClick: () => store2.select(id)
+            }, [el("span", {}, name), createStatusIndicator({ state: kind, label: text })]));
+          }
+          grid.append(list);
+        }
+        const selected = card ? "directory" : s.selected;
+        if (selected !== "directory") {
+          detail.append(
+            node("h3", "inspect-title", selected === "format" ? "文件命名格式" : "历史保留时长"),
+            node("p", "inspect-note", selected === "format" ? "按日期和序号命名，未发现重复。" : "保留最近 30 天的快照，符合规则。")
+          );
+        } else {
+          detail.append(
+            node("h3", "inspect-title", done ? "新快照将写入归档目录" : "两条规则都在改保存目录"),
+            node("p", "inspect-note", done ? "旧快照仍保留在原位置。" : "只改后续快照的保存位置，已有文件不会移动。"),
+            node("code", "inspect-file", sample.target),
+            done ? line("已生效", sample.after) : diff(sample)
+          );
+          if (phase === "ready") detail.append(button("应用 1 项变更", () => {
+            if (card) store2.select("directory");
+            return store2.apply();
+          }));
+          if (phase === "unknown") {
+            detail.append(node("p", "inspect-note", "没有收到回执。请核对当前值，避免重复写入。"));
+            if (store2.canLookup) detail.append(button("核对结果", store2.lookup));
+          }
+          if (phase === "applying" || phase === "verifying") detail.append(button(label, null, true));
+          if (phase === "conflict" || done) detail.append(button(done ? "再次检查" : "重新读取", store2.check, false, done ? "secondary" : "primary"));
+          if (!card) {
+            const trace = el("details", { open: !!traceOpen }, [el("summary", {}, "检查记录"), createExecutionTrace({ steps: [
+              { state: "done", stateLabel: "已读取", title: "工作区规则", detail: sample.target },
+              { state, stateLabel: done ? "已核实" : "当前状态", title: label, detail: s.id || "尚未提交变更" }
+            ] })]);
+            detail.append(trace);
+          }
+        }
+        if (card || s.filter !== "error" || !done) grid.append(detail);
+        wrap.append(grid);
+      }
+      wrap.querySelectorAll("button,summary").forEach((b, i) => b.setAttribute("data-focus", b.getAttribute("data-item") || b.getAttribute("role") + "-" + i));
+      root.replaceChildren(wrap);
+      if (active || root.dataset.restore === "true") {
+        const same = [...wrap.querySelectorAll("[data-focus]")].find((b) => b.getAttribute("data-focus") === key && !b.disabled);
+        const next = same || wrap.querySelector('.dui-btn--primary:enabled, .dui-inspect-detail .dui-btn:enabled, [aria-checked="true"], button:enabled');
+        next?.focus({ preventScroll: true });
+        root.dataset.restore = String(!next);
       }
     }
-
     render();
-  </script>
-</body>
-</html>
+    const off = store2.subscribe(render);
+    return () => {
+      off();
+      root.replaceChildren();
+    };
+  }
+
+  // registry.json
+  var registry_default = {
+    name: "@oxmumu3/dsh-ui",
+    version: "2.5.0",
+    license: "MIT",
+    hostContractVersion: "0.2.2-rc.5",
+    tasks: [
+      {
+        id: "inspector",
+        slots: [
+          "main",
+          "sidebar.right.pane.tab",
+          "actionCards",
+          "settings.section"
+        ],
+        entry: "tasks/inspector/view.js",
+        model: "tasks/inspector/model.js",
+        primitives: [
+          "button",
+          "segmented-control",
+          "status-indicator",
+          "execution-trace",
+          "settings-row",
+          "switch"
+        ],
+        fixtures: [
+          "none",
+          "offline",
+          "lost",
+          "conflict"
+        ],
+        acceptance: "docs/inspector.case.json",
+        requires: [
+          "inspect",
+          "apply(id,expected)",
+          "lookup(id) for recovery"
+        ],
+        widths: [
+          300,
+          320,
+          399,
+          400,
+          480,
+          560,
+          719,
+          720,
+          1080
+        ],
+        steps: [
+          "筛选异常后仅保留冲突",
+          "核对所改对象与新旧值",
+          "回执丢失后只读核对",
+          "完成后不再提供提交"
+        ]
+      }
+    ],
+    flavors: [
+      "react",
+      "dom"
+    ],
+    tokensFile: "tokens/dsh-tokens.css",
+    stylesFile: "styles/dsh-ui.css",
+    primitives: [
+      {
+        id: "panel-shell",
+        layer: "shell",
+        title: "PanelShell",
+        exports: [
+          "PanelShell"
+        ],
+        role: "Flex root + owned scroll port + @container host",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createPanelShell"
+          ],
+          react: [
+            "createPanelShell"
+          ]
+        },
+        reactFile: "registry/react/panel-shell.js",
+        domFile: "registry/dom/panel-shell.js"
+      },
+      {
+        id: "topbar",
+        layer: "shell",
+        title: "Topbar",
+        exports: [
+          "Topbar"
+        ],
+        role: "Single-line window-drag chrome + frame clearance",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createTopbar"
+          ],
+          react: [
+            "createTopbar"
+          ]
+        },
+        reactFile: "registry/react/topbar.js",
+        domFile: "registry/dom/topbar.js"
+      },
+      {
+        id: "section",
+        layer: "shell",
+        title: "Section / Divider",
+        exports: [
+          "Section",
+          "Divider"
+        ],
+        role: "Direct semantic H2 heading (zero eyebrows) + hairline divider",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createDivider",
+            "createSection"
+          ],
+          react: [
+            "createSection"
+          ]
+        },
+        reactFile: "registry/react/section.js",
+        domFile: "registry/dom/section.js"
+      },
+      {
+        id: "colophon",
+        layer: "shell",
+        title: "Colophon",
+        exports: [
+          "Colophon"
+        ],
+        role: "Quiet plugin version and repository footer",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createColophon"
+          ],
+          react: [
+            "createColophon"
+          ]
+        },
+        reactFile: "registry/react/colophon.js",
+        domFile: "registry/dom/colophon.js"
+      },
+      {
+        id: "button",
+        layer: "controls",
+        title: "Button",
+        exports: [
+          "Button"
+        ],
+        role: "2-level specificity CTA + circular icon button + passiveState",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createButton"
+          ],
+          react: [
+            "createButton"
+          ]
+        },
+        reactFile: "registry/react/button.js",
+        domFile: "registry/dom/button.js"
+      },
+      {
+        id: "segmented-control",
+        layer: "controls",
+        title: "SegmentedControl",
+        exports: [
+          "SegmentedControl"
+        ],
+        role: "Single-choice switcher replacing button walls",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createSegmentedControl"
+          ],
+          react: [
+            "createSegmentedControl"
+          ]
+        },
+        reactFile: "registry/react/segmented-control.js",
+        domFile: "registry/dom/segmented-control.js"
+      },
+      {
+        id: "tabs",
+        layer: "controls",
+        title: "Tabs",
+        exports: [
+          "Tabs"
+        ],
+        role: "ARIA tablist with Left/Right/Home/End keyboard navigation",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createTabs"
+          ],
+          react: [
+            "createTabs"
+          ]
+        },
+        reactFile: "registry/react/tabs.js",
+        domFile: "registry/dom/tabs.js"
+      },
+      {
+        id: "switch",
+        layer: "controls",
+        title: "Switch",
+        exports: [
+          "Switch"
+        ],
+        role: 'role="switch" + aria-checked + round corner-shape guard',
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createSwitch"
+          ],
+          react: [
+            "createSwitch"
+          ]
+        },
+        reactFile: "registry/react/switch.js",
+        domFile: "registry/dom/switch.js"
+      },
+      {
+        id: "input",
+        layer: "controls",
+        title: "Input / Textarea / SearchField",
+        exports: [
+          "Input",
+          "Textarea",
+          "SearchField"
+        ],
+        role: "Accessible inputs with clear button and kbd hint",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createInput",
+            "createTextarea",
+            "createSearchField"
+          ],
+          react: [
+            "createInputs"
+          ]
+        },
+        reactFile: "registry/react/input.js",
+        domFile: "registry/dom/input.js"
+      },
+      {
+        id: "settings-row",
+        layer: "controls",
+        title: "SettingsRow",
+        exports: [
+          "SettingsRow"
+        ],
+        role: "Horizontal setting row stacking cleanly under 420px",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createSettingsRow"
+          ],
+          react: [
+            "createSettingsRow"
+          ]
+        },
+        reactFile: "registry/react/settings-row.js",
+        domFile: "registry/dom/settings-row.js"
+      },
+      {
+        id: "card",
+        layer: "surfaces",
+        title: "Card",
+        exports: [
+          "Card"
+        ],
+        role: "Flat single-surface card (no nested card-in-card cages)",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createCard"
+          ],
+          react: [
+            "createCard"
+          ]
+        },
+        reactFile: "registry/react/card.js",
+        domFile: "registry/dom/card.js"
+      },
+      {
+        id: "list-row",
+        layer: "surfaces",
+        title: "List / ListRow",
+        exports: [
+          "List",
+          "ListRow"
+        ],
+        role: "Uniform scannable row with tabular-nums meta",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createList",
+            "createListRow"
+          ],
+          react: [
+            "createListRow"
+          ]
+        },
+        reactFile: "registry/react/list-row.js",
+        domFile: "registry/dom/list-row.js"
+      },
+      {
+        id: "status-indicator",
+        layer: "surfaces",
+        title: "StatusIndicator",
+        exports: [
+          "StatusIndicator"
+        ],
+        role: "5-state dot + mandatory text label + pulse only on running",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createStatusIndicator"
+          ],
+          react: [
+            "createStatusIndicator"
+          ]
+        },
+        reactFile: "registry/react/status-indicator.js",
+        domFile: "registry/dom/status-indicator.js"
+      },
+      {
+        id: "dialog",
+        layer: "surfaces",
+        title: "Dialog",
+        exports: [
+          "Dialog"
+        ],
+        role: "Native top-layer <dialog> with Esc & backdrop dismiss",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "attachLightDismiss",
+            "createDialog"
+          ],
+          react: [
+            "createDialog"
+          ]
+        },
+        reactFile: "registry/react/dialog.js",
+        domFile: "registry/dom/dialog.js"
+      },
+      {
+        id: "feedback",
+        layer: "surfaces",
+        title: "Toast / EmptyState / Skeleton",
+        exports: [
+          "Toast",
+          "EmptyState",
+          "Skeleton"
+        ],
+        role: "Single undo-capable feedback layer",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createToast",
+            "createEmptyState",
+            "createSkeleton"
+          ],
+          react: [
+            "createFeedback"
+          ]
+        },
+        reactFile: "registry/react/feedback.js",
+        domFile: "registry/dom/feedback.js"
+      },
+      {
+        id: "action-card",
+        layer: "ai-workbench",
+        title: "ActionCard",
+        exports: [
+          "ActionCard",
+          "countGraphemeUnits"
+        ],
+        role: "Conversation turn-tail decision card with CJK folding",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "countGraphemeUnits",
+            "createActionCard"
+          ],
+          react: [
+            "countGraphemeUnits",
+            "createActionCard"
+          ]
+        },
+        reactFile: "registry/react/action-card.js",
+        domFile: "registry/dom/action-card.js"
+      },
+      {
+        id: "execution-trace",
+        layer: "ai-workbench",
+        title: "ExecutionTrace",
+        exports: [
+          "ExecutionTrace"
+        ],
+        role: "Collapsible agent/tool execution chain",
+        dependencies: {
+          react: [],
+          dom: [
+            "status-indicator"
+          ]
+        },
+        factories: {
+          dom: [
+            "createExecutionTrace"
+          ],
+          react: [
+            "createExecutionTrace"
+          ]
+        },
+        reactFile: "registry/react/execution-trace.js",
+        domFile: "registry/dom/execution-trace.js"
+      },
+      {
+        id: "approval-banner",
+        layer: "ai-workbench",
+        title: "ApprovalBanner",
+        exports: [
+          "ApprovalBanner"
+        ],
+        role: "Explicit reversibility & scope confirmation banner",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createApprovalBanner"
+          ],
+          react: [
+            "createApprovalBanner"
+          ]
+        },
+        reactFile: "registry/react/approval-banner.js",
+        domFile: "registry/dom/approval-banner.js"
+      },
+      {
+        id: "code-snippet",
+        layer: "ai-workbench",
+        title: "CodeSnippet / KeyValueList",
+        exports: [
+          "CodeSnippet",
+          "KeyValueList",
+          "maskSecret"
+        ],
+        role: "Host code font block, one-click copy, secret masking",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "maskSecret",
+            "createCodeSnippet",
+            "createKeyValueList"
+          ],
+          react: [
+            "maskSecret",
+            "createCodeSnippet"
+          ]
+        },
+        reactFile: "registry/react/code-snippet.js",
+        domFile: "registry/dom/code-snippet.js"
+      },
+      {
+        id: "tooltip",
+        layer: "ai-workbench",
+        title: "Tooltip / Kbd",
+        exports: [
+          "Tooltip",
+          "Kbd"
+        ],
+        role: "Token-mapped tooltip and shortcut keycaps",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createKbd",
+            "createTooltip"
+          ],
+          react: [
+            "createTooltip"
+          ]
+        },
+        reactFile: "registry/react/tooltip.js",
+        domFile: "registry/dom/tooltip.js"
+      }
+    ],
+    templates: [
+      {
+        id: "main-workbench",
+        slot: "main",
+        summary: "Editable split view of one rules review with sidebar entry",
+        files: [
+          "DESIGN.md",
+          "client.js",
+          "cordis.patch.yml",
+          "index.js",
+          "package.json",
+          "locale/zh.json",
+          "locale/en.json"
+        ],
+        dir: "templates/main-workbench"
+      },
+      {
+        id: "rightbar-inspector",
+        slot: "sidebar.right.pane.tab",
+        summary: "Keyed pane body for an owner that dispatches its key",
+        files: [
+          "DESIGN.md",
+          "client.js",
+          "cordis.patch.yml",
+          "index.js",
+          "package.json",
+          "locale/zh.json",
+          "locale/en.json"
+        ],
+        dir: "templates/rightbar-inspector"
+      },
+      {
+        id: "action-card",
+        slot: "actionCards",
+        summary: "Host skill and decision record with a matching client body",
+        files: [
+          "DESIGN.md",
+          "client.js",
+          "cordis.patch.yml",
+          "index.js",
+          "package.json",
+          "locale/zh.json",
+          "locale/en.json"
+        ],
+        dir: "templates/action-card"
+      },
+      {
+        id: "settings-section",
+        slot: "settings.section",
+        summary: "Persistent filter preference with save-failure recovery",
+        files: [
+          "DESIGN.md",
+          "client.js",
+          "cordis.patch.yml",
+          "index.js",
+          "package.json",
+          "locale/zh.json",
+          "locale/en.json"
+        ],
+        dir: "templates/settings-section"
+      }
+    ]
+  };
+
+  // source:tasks/inspector/view.js
+  var view_default = `import { el, createButton, createSegmentedControl, createStatusIndicator as status, createSwitch,
+  createSettingsRow, createExecutionTrace } from '../../registry/dom/index.js';
+import {sample} from './model.js';
+
+const node=(tag,cls,body)=>el(tag,{className:'dui-'+cls},body);
+const line=(name,value)=>node('div','compare-line',[el('span',{},name),el('code',{},value)]);
+export function diff({before,after}) {
+  return node('div','compare',[line('当前',before),line('改为',after)]);
+}
+function button(label,onClick,busy=false,variant='primary') {
+  const b=createButton({label,onClick,variant,disabled:busy});
+  b.setAttribute('aria-busy',String(busy));
+  return b;
+}
+const phases={
+  ready:['error','有 1 处规则冲突'], applying:['running','正在应用变更…'],
+  unknown:['wait','暂时无法确认是否生效'],verifying:['running','正在核对结果…'],
+  conflict:['wait','来源已更新，请重新检查'],done:['done','变更已生效'],
+};
+export function mountInspector(root,store,slot='main') {
+  const card=slot==='actionCards';
+  root.classList.add('dui-root','dui-inspector');
+  root.setAttribute('data-slot',slot);
+  function render(){
+    const s=store.get(), {phase}=s;
+    const active=root.contains(document.activeElement)?document.activeElement:null;
+    const key=active?.getAttribute('data-focus');
+    const traceOpen=root.querySelector('details')?.open;
+    const heading=node('h2','inspect-heading','工作区规则');
+    const wrap=node('div','inspect-body',[]);
+    const display=(state,label)=>el('div',{'aria-live':'polite',role:'status'},status({state,label}));
+    if(slot==='settings.section') {
+      wrap.append(heading,createSettingsRow({title:'只看异常',description:'检查完成后收起通过的规则。',control:
+        createSwitch({checked:s.preference,ariaLabel:'只看异常',onChange:store.setPreference})}),
+        el('p',{role:'status'},s.notice));
+    } else if(['idle','checking','failed'].includes(phase)){
+      wrap.append(heading,node('p','inspect-note',phase==='failed'?'暂时读不到规则，未做任何修改。':'比对工作区规则和快照，只在确认后修改示例数据。'),
+        button(phase==='checking'?'检查中…':phase==='failed'?'重试':'检查规则',store.check,phase==='checking'));
+    } else {
+      const done=phase==='done';
+      const [state,label]=phases[phase];
+      const banner=display(state,label);
+      if(!card) wrap.append(node('div','inspect-header',[heading,button('重新检查',store.check,!['ready','done','conflict'].includes(phase),'ghost')]));
+      wrap.append(node('div','inspect-state',[banner,!card?node('span','inspect-note',s.checkedAt?'上次检查 '+s.checkedAt:'演示快照'):null]));
+      const grid=node('div','inspect-grid',[]);
+      const list=node('div','inspect-list',[]);
+      const detail=node('section','inspect-detail',[]);
+      if(!card) {
+        list.append(createSegmentedControl({options:[{label:'全部',value:'all'},{label:'异常',value:'error'}],value:s.filter,ariaLabel:'筛选规则',onChange:store.filter}));
+        const rows=[
+          ['directory','快照保存目录',done?'done':'error',done?'通过':'冲突'],
+          ['format','文件命名格式','done','通过'],
+          ['retention','历史保留时长','done','通过'],
+        ].filter(row=>s.filter==='all'||row[2]==='error');
+        if(!rows.length) list.append(node('p','inspect-note','没有异常规则'));
+        for(const [id,name,kind,text] of rows) {
+          list.append(el('button',{type:'button',className:'dui-inspect-item','data-item':id,'aria-pressed':String(s.selected===id),
+            onClick:()=>store.select(id)},[el('span',{},name),status({state:kind,label:text})]));
+        }
+        grid.append(list);
+      }
+      const selected=card?'directory':s.selected;
+      if(selected!=='directory'){
+        detail.append(node('h3','inspect-title',selected==='format'?'文件命名格式':'历史保留时长'),
+          node('p','inspect-note',selected==='format'?'按日期和序号命名，未发现重复。':'保留最近 30 天的快照，符合规则。'));
+      } else {
+        detail.append(node('h3','inspect-title',done?'新快照将写入归档目录':'两条规则都在改保存目录'),
+          node('p','inspect-note',done?'旧快照仍保留在原位置。':'只改后续快照的保存位置，已有文件不会移动。'),
+          node('code','inspect-file',sample.target),
+          done?line('已生效',sample.after):diff(sample));
+        if(phase==='ready') detail.append(button('应用 1 项变更',()=>{if(card) store.select('directory');return store.apply();}));
+        if(phase==='unknown'){
+          detail.append(node('p','inspect-note','没有收到回执。请核对当前值，避免重复写入。'));
+          if(store.canLookup) detail.append(button('核对结果',store.lookup));
+        }
+        if(phase==='applying'||phase==='verifying') detail.append(button(label,null,true));
+        if(phase==='conflict'||done) detail.append(button(done?'再次检查':'重新读取',store.check,false,done?'secondary':'primary'));
+        if(!card){
+          const trace=el('details',{open:!!traceOpen},[el('summary',{},'检查记录'),createExecutionTrace({steps:[
+            {state:'done',stateLabel:'已读取',title:'工作区规则',detail:sample.target},
+            {state,stateLabel:done?'已核实':'当前状态',title:label,detail:s.id||'尚未提交变更'},
+          ]})]);
+          detail.append(trace);
+        }
+      }
+      if(card||s.filter!=='error'||!done) grid.append(detail);
+      wrap.append(grid);
+    }
+    wrap.querySelectorAll('button,summary').forEach((b,i)=>b.setAttribute('data-focus',b.getAttribute('data-item')||b.getAttribute('role')+'-'+i));
+    root.replaceChildren(wrap);
+    if(active||root.dataset.restore==='true'){
+      const same=[...wrap.querySelectorAll('[data-focus]')].find(b=>b.getAttribute('data-focus')===key&&!b.disabled);
+      const next=same||wrap.querySelector('.dui-btn--primary:enabled, .dui-inspect-detail .dui-btn:enabled, [aria-checked="true"], button:enabled');
+      next?.focus({preventScroll:true});
+      root.dataset.restore=String(!next);
+    }
+  }
+  render();
+  const off=store.subscribe(render);
+  return ()=>{off();root.replaceChildren();};
+}
+`;
+
+  // studio/app.js
+  var $ = (selector) => document.querySelector(selector);
+  var { el: el2 } = dom_exports;
+  var cfg = registry_default.tasks[0];
+  var slot = "main";
+  var store;
+  var cleanup;
+  var labels = ["主面板", "右侧栏", "行动卡", "设置"];
+  $("#version").textContent = "v" + registry_default.version;
+  var sample2 = $("#sample");
+  function resize() {
+    const width = Number($("#size").value);
+    $(".window").style.width = (width || 1080) + "px";
+  }
+  for (const width of cfg.widths) $("#size").add(new Option(width + " px", width));
+  $("#size").onchange = resize;
+  $("#font").onchange = () => sample2.style.setProperty("--dsh-content-font-size", $("#font").value + "px");
+  new ResizeObserver(() => {
+    $("#width").value = "实际宽度 " + sample2.clientWidth + " px";
+  }).observe(sample2);
+  function theme() {
+    const name = $("#theme").value;
+    document.body.dataset.theme = /dark/i.test(name) ? "dark" : "light";
+    document.body.toggleAttribute("data-ds-dark-theme", /dark/i.test(name));
+    document.querySelectorAll(".dui-root").forEach((node2) => node2.setAttribute("data-dui-skin", name.startsWith("paper") ? "paper" : "native"));
+  }
+  $("#theme").onchange = theme;
+  function hint() {
+    const fault = $("#fault").value;
+    $("#hint").textContent = slot === "actionCards" ? "这里演示同一任务在行动卡内的布局。独立模板会向宿主记录确认，不会写文件。" : { none: "试试选「异常」，再将模拟情况切到「写入后丢失回执」，应用变更并核对结果。", lost: "写入后将故意丢弃回执。可在等待时切换槽位，再核对结果。", offline: "重新检查，或在设置里切换偏好。恢复正常回执后可重试。", conflict: "应用时模拟来源变化。恢复正常回执后重新读取。" }[fault];
+  }
+  $("#fault").onchange = hint;
+  function mount() {
+    cleanup?.();
+    cleanup = mountInspector(sample2, store, slot);
+    hint();
+    theme();
+  }
+  function reset(preview) {
+    store = createInspector(demoAdapter({ fault: () => $("#fault").value }), { preview });
+    mount();
+  }
+  $("#reset").onclick = () => reset(false);
+  $("#slots").append(createSegmentedControl({
+    options: registry_default.templates.map((t, i) => ({ value: t.slot, label: labels[i] })),
+    value: slot,
+    ariaLabel: "插件槽位",
+    onChange: (value) => {
+      slot = value;
+      $("#size").value = String({ "sidebar.right.pane.tab": 320, actionCards: 480, "settings.section": 560 }[slot] || 0);
+      resize();
+      mount();
+    }
+  }));
+  reset(true);
+  if (new URLSearchParams(location.search).has("fixture")) {
+    document.body.classList.add("fixture");
+  }
+  var snippet = (code) => createCodeSnippet({ code, language: "Shell" });
+  function guide() {
+    const template = registry_default.templates.find((t) => t.slot === slot);
+    const cmd = "node bin/dsh-ui.mjs template " + template.id + " ./example";
+    const notes = "为 DeepSeek Harness 制作" + labels[cfg.slots.indexOf(slot)] + "界面。先读 QUICK-UI.md 和 node bin/dsh-ui.mjs context inspector --slot " + slot + " 的结果。以 " + template.id + " 为起点。保留 Host React、作用域样式与清理。把模拟数据替换成真实业务适配器。先验证关键动作，再报告运行过的宿主和未验证项。";
+    const body = $("#handoff");
+    body.replaceChildren(
+      el2("h2", {}, template.id),
+      el2("p", {}, template.summary),
+      snippet(cmd + " --dry-run\n" + cmd),
+      el2("h2", {}, "交给创造模式"),
+      createCodeSnippet({ code: notes, language: "任务说明" }),
+      el2("h2", {}, "复跑演示用例"),
+      el2("p", {}, "需要已安装的开发依赖与隔离的 Chromium。仅运行你信任的样例。"),
+      snippet("node bin/dsh-ui.mjs audit docs/inspector.case.json --trust"),
+      el2("details", {}, [el2("summary", {}, "查看演示源码 · " + cfg.entry), createCodeSnippet({ language: "JavaScript", code: view_default })])
+    );
+  }
+  function panel(id) {
+    for (const btn of document.querySelectorAll(".mast button")) {
+      const active = btn.dataset.panel === id;
+      btn.setAttribute("aria-pressed", String(active));
+      $("#" + btn.dataset.panel).hidden = !active;
+    }
+    if (id === "guide") guide();
+    if (id === "gallery") show();
+  }
+  for (const b of document.querySelectorAll(".mast button")) b.onclick = () => panel(b.dataset.panel);
+  $("#take").onclick = () => {
+    panel("guide");
+    $("#guide h1").tabIndex = -1;
+    $("#guide h1").focus();
+  };
+  function show() {
+    const spec = registry_default.primitives.find((p) => p.id === $("#primitive").value);
+    const area = $("#live"), msg = el2("p", { role: "status" });
+    const say = (text) => () => msg.textContent = text;
+    const btn = (label, fn) => createButton({ label, onClick: fn });
+    const demos = {
+      "panel-shell": () => createPanelShell({ children: "工作区内容", topbar: createTopbar({ brand: "检查记录", draggable: false }) }),
+      topbar: () => createTopbar({ brand: "本地快照", draggable: false, right: btn("检查", say("检查完成")) }),
+      section: () => createSection({ title: "通知", description: "仅在发现冲突时提示。", children: createSwitch({ ariaLabel: "冲突通知" }) }),
+      colophon: () => createColophon({ name: "dsh-ui", version: registry_default.version }),
+      button: () => btn("保存快照", say("已保存示例快照")),
+      "segmented-control": () => createSegmentedControl({ options: ["全部", "异常"].map((value) => ({ value, label: value })), value: "全部", onChange: (v) => say(v)() }),
+      tabs: () => createTabs({ items: ["概览", "记录"].map((id) => ({ id, label: id })), activeId: "概览", onChange: (s) => say(s)() }),
+      switch: () => createSwitch({ ariaLabel: "自动检查", onChange: (v) => say(v ? "已开启" : "已关闭")() }),
+      input: () => createSearchField({ label: "搜索规则", id: "search", onChange: (q) => say(q ? "正在筛选 " + q : "显示全部")() }),
+      "settings-row": () => createSettingsRow({ title: "仅显示异常", control: createSwitch({ ariaLabel: "仅显示异常" }) }),
+      card: () => createCard({ title: "工作区", body: "3 条规则 · 1 处冲突" }),
+      "list-row": () => createListRow({ title: "快照保存目录", meta: "今天", onClick: say("workspace/snapshots") }),
+      "status-indicator": () => ["running", "wait", "error", "done"].map((state) => createStatusIndicator({ state })),
+      dialog: () => {
+        const dlg = createDialog({ title: "检查详情", body: "快照保存目录有冲突。" });
+        return [btn("查看详情", (e) => dlg.openModal(e.currentTarget)), dlg];
+      },
+      feedback: () => createEmptyState({ title: "未找到异常", description: "请尝试调整筛选条件。", actionLabel: "查看全部", onAction: say("3 条检查记录") }),
+      "action-card": () => createActionCard({ title: "检查保存目录", summary: "只读检查工作区。", confirmLabel: "开始", onConfirm: say("示例检查完成"), onDismiss: say("已跳过") }),
+      "execution-trace": () => createExecutionTrace({ steps: [{ title: "读取快照", state: "done", stateLabel: "完成", detail: "workspace/snapshots" }] }),
+      "approval-banner": () => createApprovalBanner({ scope: "workspace.rules.json", onApprove: say("已确认示例"), onDeny: say("已拒绝") }),
+      "code-snippet": () => snippet("node bin/dsh-ui.mjs list"),
+      tooltip: () => createTooltip({ target: createKbd("⌘ K"), text: "打开搜索" })
+    };
+    area.replaceChildren(...[demos[spec.id]()].flat(), msg);
+    $("#api").replaceChildren(
+      el2("h2", {}, spec.title),
+      el2("p", {}, spec.role),
+      snippet("node bin/dsh-ui.mjs add " + spec.id),
+      el2("p", {}, "Host React · " + spec.factories.react.join(", ")),
+      el2("p", {}, "DOM · " + spec.factories.dom.join(", "))
+    );
+    theme();
+  }
+  registry_default.primitives.forEach((p) => $("#primitive").add(new Option(p.title, p.id)));
+  $("#primitive").onchange = show;
+})();
+</script></body></html>

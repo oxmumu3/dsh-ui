@@ -15,8 +15,8 @@ export function createPanelShell({
   const root = el('div', {
     className: `dui-root dui-panel${hostClearance ? ' dui-panel--host-clearance' : ''}${className ? ` ${className}` : ''}`,
   }, [topbar, scroll, footer]);
-  if (skin === 'paper') root.dataset.duiSkin = 'paper';
-  if (density === 'compact') root.dataset.duiDensity = 'compact';
+  if (skin === 'paper') root.setAttribute('data-dui-skin', 'paper');
+  if (density === 'compact') root.setAttribute('data-dui-density', 'compact');
   if (dark) root.dataset.theme = 'dark';
   root.scrollPort = scroll;
   root.innerSlot = inner;

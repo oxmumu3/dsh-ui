@@ -13,6 +13,7 @@ export function createTabs(React) {
       else if (e.key === 'End') next = items.length - 1;
       else return;
       e.preventDefault();
+      e.currentTarget.parentElement.children[next]?.focus();
       if (typeof onChange === 'function') onChange(items[next].id);
     };
 

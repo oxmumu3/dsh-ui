@@ -1,15 +1,12 @@
 /**
- * dsh-ui tokens (v1.0.0)
+ * dsh-ui tokens (v2.5.0)
  * Tier 1: Host bridge (--dsw-alias-*, --dsh-content-font-size, --dsh-hairline-width, --dsh-frame-*)
  * Tier 2: Semantic plugin surface tokens (--dui-*) with standalone Light & Dark WCAG AA fallbacks
  * Tier 3: Optional skin ([data-dui-skin="paper"]) and density ([data-dui-density="compact"])
  */
 
-:root {
-  color-scheme: light dark;
-}
-
 .dui-root {
+  color-scheme: light;
   /* Typography & rhythm (follows DSH host user preferences) */
   --dui-font-sans: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif);
   --dui-font-code: var(--ds-font-family-code, "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", Menlo, Courier, "PingFang SC", "Microsoft YaHei");
@@ -60,7 +57,7 @@
 
   --dui-ink: var(--dsw-alias-label-primary, #0f1115);
   --dui-ink-2: var(--dsw-alias-label-secondary, #525860);
-  --dui-ink-3: var(--dsw-alias-label-tertiary, #61666b);
+  --dui-ink-3: var(--dsw-alias-label-secondary, #61666b);
   --dui-border: var(--dsw-alias-border-l2, rgba(15, 17, 21, 0.10));
   --dui-border-subtle: var(--dsw-alias-border-l1, rgba(15, 17, 21, 0.06));
   --dui-border-strong: var(--dsw-alias-border-l3, rgba(15, 17, 21, 0.16));
@@ -89,11 +86,12 @@
 
   --dui-toast-bg: var(--dsw-alias-toast-bg, #24272d);
   --dui-toast-ink: var(--dsw-alias-toast-label, #ffffff);
-  --dui-toast-action: var(--dsw-alias-toast-action, #7aaaff);
+  --dui-toast-action: var(--dui-toast-ink);
   --dui-tooltip-bg: var(--dsw-alias-tooltip-bg, #2c2c2e);
   --dui-tooltip-ink: var(--dsw-alias-tooltip-label, #ffffff);
   --dui-code-bg: var(--dsw-alias-markdown-code-block, #f4f6f9);
   --dui-code-inline-bg: var(--dsw-alias-markdown-inline-code, #f5f5f5);
+  --dui-link: var(--dui-ink);
   --dui-focus-ring: var(--dsw-focus-ring-color, var(--dui-accent));
   --dui-focus-width: var(--dsw-focus-ring-width, 2px);
 
@@ -110,6 +108,7 @@ body[data-ds-dark-theme] .dui-root,
 :root[data-theme="dark"] .dui-root,
 .dark .dui-root,
 .dui-root[data-theme="dark"] {
+  color-scheme: dark;
   --dui-bg: var(--dsw-alias-bg-base, #151517);
   --dui-surface: var(--dsw-alias-card-fill, #212123);
   --dui-surface-hover: var(--dsw-alias-card-fill-hover, #292929);
@@ -120,7 +119,7 @@ body[data-ds-dark-theme] .dui-root,
 
   --dui-ink: var(--dsw-alias-label-primary, #f9fafb);
   --dui-ink-2: var(--dsw-alias-label-secondary, #b8bfc9);
-  --dui-ink-3: var(--dsw-alias-label-tertiary, #9ca3af);
+  --dui-ink-3: var(--dsw-alias-label-secondary, #9ca3af);
   --dui-border: var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.12));
   --dui-border-subtle: var(--dsw-alias-border-l1, rgba(255, 255, 255, 0.07));
   --dui-border-strong: var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.20));
@@ -146,7 +145,7 @@ body[data-ds-dark-theme] .dui-root,
 
   --dui-toast-bg: var(--dsw-alias-toast-bg, #2e3138);
   --dui-toast-ink: var(--dsw-alias-toast-label, #ffffff);
-  --dui-toast-action: var(--dsw-alias-toast-action, #8cb6ff);
+  --dui-toast-action: var(--dui-toast-ink);
   --dui-tooltip-bg: var(--dsw-alias-tooltip-bg, #2e3138);
   --dui-code-bg: var(--dsw-alias-markdown-code-block, #1b1c1f);
   --dui-code-inline-bg: var(--dsw-alias-markdown-inline-code, #292929);

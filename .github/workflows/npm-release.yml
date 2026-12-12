@@ -1,0 +1,73 @@
+name: Verify and publish dsh-ui
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        type: boolean
+        default: false
+        description: Publish the verified archive through npm Trusted Publishing
+      expected_sha:
+        type: string
+        required: false
+        description: SHA-256 from the validation run
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      sha: ${{ steps.pack.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: ./node_modules/.bin/playwright install --with-deps chromium --only-shell
+      - run: npm run verify
+        env:
+          DUI_REPORT: ${{ runner.temp }}/browser.json
+      - run: git diff --exit-code
+      - id: pack
+        run: |
+          npm pack --ignore-scripts --silent
+          sha=$(sha256sum oxmumu3-dsh-ui-*.tgz | cut -d' ' -f1)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "SHA-256 $sha" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: oxmumu3-dsh-ui-*.tgz
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-evidence
+          path: ${{ runner.temp }}/browser.json
+  publish:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.repository == 'oxmumu3/dsh-ui' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+      - env:
+          EXPECTED: ${{ inputs.expected_sha }}
+          ACTUAL: ${{ needs.verify.outputs.sha }}
+        run: |
+          test -n "$EXPECTED" && test "$EXPECTED" = "$ACTUAL" || exit 1
+          test "$(sha256sum oxmumu3-dsh-ui-*.tgz | cut -d' ' -f1)" = "$EXPECTED"
+          npm publish ./oxmumu3-dsh-ui-*.tgz --ignore-scripts --access public --registry=https://registry.npmjs.org/

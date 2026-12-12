@@ -1,0 +1,15 @@
+{
+ "html":"playground.html?fixture",
+ "widths":[300,320,399,400,480,560,719,720,1080],
+ "steps":[
+   {"action":"select","selector":"#fault","value":"lost"},
+   {"action":"click","selector":"#sample [role=radio]:last-child"},
+   {"action":"count","selector":"#sample [data-item]","value":1,"inspect":["#sample .dui-compare-line code","#sample .dui-btn--primary"]},
+   {"action":"click","selector":"#sample .dui-btn--primary"},
+   {"action":"text","selector":"#sample [role=status]","value":"暂时无法确认"},
+   {"action":"click","selector":"#sample .dui-btn--primary"},
+   {"action":"text","selector":"#sample [role=status]","value":"变更已生效"},
+   {"action":"absent","selector":"#sample .dui-btn--primary"}
+ ],
+ "inspect":["#sample .dui-inspect-title","#sample .dui-compare-line code"]
+}

@@ -1,15 +1,3 @@
-# Main Workbench Starter (`DESIGN.md`)
+# main-workbench
 
-- **Surface Mode**: `Operate` (Calm DSH host workbench, inherit `--dsw-alias-*`).
-- **Token Lock**: Copy `dsh-tokens.css` + `dsh-ui.css` via `dsh-ui init`. Zero raw hex in `client.js`.
-- **Layout**: `container-type: inline-size` on `.dui-panel`, single scroll port on `.dui-panel-scroll`.
-
-```json design-guard
-{
-  "tokenFiles": ["tokens/dsh-tokens.css"],
-  "forbidRawHex": {
-    "enabled": true,
-    "excludeFiles": ["DESIGN.md"]
-  }
-}
-```
+Target SDK 0.2.2-rc.5. client.js is the standalone Host React build. CSS is embedded, owned by ctx.effect. See tasks/inspector in dsh-ui for the editable model, view and client entry. Replace the demo adapter and namespace before production use.

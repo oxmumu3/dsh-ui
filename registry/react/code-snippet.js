@@ -4,7 +4,7 @@
 export function maskSecret(secret = '', keepLast = 4) {
   const s = String(secret || '');
   if (!s) return '未配置';
-  const tail = s.slice(-keepLast);
+  const tail = (Number.isInteger(keepLast) && keepLast > 0 && s.length > keepLast ? s.slice(-keepLast) : '');
   return `已配置 (••••${tail})`;
 }
 
@@ -15,12 +15,13 @@ export function createCodeSnippet(React) {
     const [copied, setCopied] = React.useState(false);
 
     const handleCopy = async () => {
-      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
-        try {
-          await navigator.clipboard.writeText(code);
-        } catch {}
+      try {
+        await navigator.clipboard.writeText(code);
+      } catch {
+        setCopied('请手动复制');
+        return;
       }
-      setCopied(true);
+      setCopied('已复制');
       if (typeof onCopy === 'function') onCopy(code);
       setTimeout(() => setCopied(false), 1500);
     };
@@ -39,7 +40,7 @@ export function createCodeSnippet(React) {
             className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm',
             onClick: handleCopy,
           },
-          copied ? '已复制' : '复制'
+          copied || '复制'
         )
       ),
       h('pre', { className: 'dui-code-pre' }, h('code', null, code))

@@ -1,8 +1,58 @@
 {
   "name": "@oxmumu3/dsh-ui",
-  "version": "1.0.1",
+  "version": "2.5.0",
   "license": "MIT",
-  "hostContractVersion": "0.2.3-alpha.2",
+  "hostContractVersion": "0.2.2-rc.5",
+  "tasks": [
+    {
+      "id": "inspector",
+      "slots": [
+        "main",
+        "sidebar.right.pane.tab",
+        "actionCards",
+        "settings.section"
+      ],
+      "entry": "tasks/inspector/view.js",
+      "model": "tasks/inspector/model.js",
+      "primitives": [
+        "button",
+        "segmented-control",
+        "status-indicator",
+        "execution-trace",
+        "settings-row",
+        "switch"
+      ],
+      "fixtures": [
+        "none",
+        "offline",
+        "lost",
+        "conflict"
+      ],
+      "acceptance": "docs/inspector.case.json",
+      "requires": [
+        "inspect",
+        "apply(id,expected)",
+        "lookup(id) for recovery"
+      ],
+      "widths": [
+        300,
+        320,
+        399,
+        400,
+        480,
+        560,
+        719,
+        720,
+        1080
+      ],
+      "steps": [
+        "筛选异常后仅保留冲突",
+        "核对所改对象与新旧值",
+        "回执丢失后只读核对",
+        "完成后不再提供提交"
+      ]
+    }
+  ],
   "flavors": [
     "react",
     "dom"
@@ -18,6 +68,18 @@
         "PanelShell"
       ],
       "role": "Flex root + owned scroll port + @container host",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createPanelShell"
+        ],
+        "react": [
+          "createPanelShell"
+        ]
+      },
       "reactFile": "registry/react/panel-shell.js",
       "domFile": "registry/dom/panel-shell.js"
     },
@@ -29,6 +91,18 @@
         "Topbar"
       ],
       "role": "Single-line window-drag chrome + frame clearance",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createTopbar"
+        ],
+        "react": [
+          "createTopbar"
+        ]
+      },
       "reactFile": "registry/react/topbar.js",
       "domFile": "registry/dom/topbar.js"
     },
@@ -41,6 +115,19 @@
         "Divider"
       ],
       "role": "Direct semantic H2 heading (zero eyebrows) + hairline divider",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createDivider",
+          "createSection"
+        ],
+        "react": [
+          "createSection"
+        ]
+      },
       "reactFile": "registry/react/section.js",
       "domFile": "registry/dom/section.js"
     },
@@ -52,6 +139,18 @@
         "Colophon"
       ],
       "role": "Quiet plugin version and repository footer",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createColophon"
+        ],
+        "react": [
+          "createColophon"
+        ]
+      },
       "reactFile": "registry/react/colophon.js",
       "domFile": "registry/dom/colophon.js"
     },
@@ -63,6 +162,18 @@
         "Button"
       ],
       "role": "2-level specificity CTA + circular icon button + passiveState",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createButton"
+        ],
+        "react": [
+          "createButton"
+        ]
+      },
       "reactFile": "registry/react/button.js",
       "domFile": "registry/dom/button.js"
     },
@@ -74,6 +185,18 @@
         "SegmentedControl"
       ],
       "role": "Single-choice switcher replacing button walls",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createSegmentedControl"
+        ],
+        "react": [
+          "createSegmentedControl"
+        ]
+      },
       "reactFile": "registry/react/segmented-control.js",
       "domFile": "registry/dom/segmented-control.js"
     },
@@ -85,6 +208,18 @@
         "Tabs"
       ],
       "role": "ARIA tablist with Left/Right/Home/End keyboard navigation",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createTabs"
+        ],
+        "react": [
+          "createTabs"
+        ]
+      },
       "reactFile": "registry/react/tabs.js",
       "domFile": "registry/dom/tabs.js"
     },
@@ -96,6 +231,18 @@
         "Switch"
       ],
       "role": "role=\"switch\" + aria-checked + round corner-shape guard",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createSwitch"
+        ],
+        "react": [
+          "createSwitch"
+        ]
+      },
       "reactFile": "registry/react/switch.js",
       "domFile": "registry/dom/switch.js"
     },
@@ -109,6 +256,20 @@
         "SearchField"
       ],
       "role": "Accessible inputs with clear button and kbd hint",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createInput",
+          "createTextarea",
+          "createSearchField"
+        ],
+        "react": [
+          "createInputs"
+        ]
+      },
       "reactFile": "registry/react/input.js",
       "domFile": "registry/dom/input.js"
     },
@@ -120,6 +281,18 @@
         "SettingsRow"
       ],
       "role": "Horizontal setting row stacking cleanly under 420px",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createSettingsRow"
+        ],
+        "react": [
+          "createSettingsRow"
+        ]
+      },
       "reactFile": "registry/react/settings-row.js",
       "domFile": "registry/dom/settings-row.js"
     },
@@ -131,6 +304,18 @@
         "Card"
       ],
       "role": "Flat single-surface card (no nested card-in-card cages)",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createCard"
+        ],
+        "react": [
+          "createCard"
+        ]
+      },
       "reactFile": "registry/react/card.js",
       "domFile": "registry/dom/card.js"
     },
@@ -143,6 +328,19 @@
         "ListRow"
       ],
       "role": "Uniform scannable row with tabular-nums meta",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createList",
+          "createListRow"
+        ],
+        "react": [
+          "createListRow"
+        ]
+      },
       "reactFile": "registry/react/list-row.js",
       "domFile": "registry/dom/list-row.js"
     },
@@ -154,6 +352,18 @@
         "StatusIndicator"
       ],
       "role": "5-state dot + mandatory text label + pulse only on running",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createStatusIndicator"
+        ],
+        "react": [
+          "createStatusIndicator"
+        ]
+      },
       "reactFile": "registry/react/status-indicator.js",
       "domFile": "registry/dom/status-indicator.js"
     },
@@ -165,6 +375,19 @@
         "Dialog"
       ],
       "role": "Native top-layer <dialog> with Esc & backdrop dismiss",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "attachLightDismiss",
+          "createDialog"
+        ],
+        "react": [
+          "createDialog"
+        ]
+      },
       "reactFile": "registry/react/dialog.js",
       "domFile": "registry/dom/dialog.js"
     },
@@ -178,6 +401,20 @@
         "Skeleton"
       ],
       "role": "Single undo-capable feedback layer",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createToast",
+          "createEmptyState",
+          "createSkeleton"
+        ],
+        "react": [
+          "createFeedback"
+        ]
+      },
       "reactFile": "registry/react/feedback.js",
       "domFile": "registry/dom/feedback.js"
     },
@@ -190,6 +427,20 @@
         "countGraphemeUnits"
       ],
       "role": "Conversation turn-tail decision card with CJK folding",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "countGraphemeUnits",
+          "createActionCard"
+        ],
+        "react": [
+          "countGraphemeUnits",
+          "createActionCard"
+        ]
+      },
       "reactFile": "registry/react/action-card.js",
       "domFile": "registry/dom/action-card.js"
     },
@@ -201,6 +452,20 @@
         "ExecutionTrace"
       ],
       "role": "Collapsible agent/tool execution chain",
+      "dependencies": {
+        "react": [],
+        "dom": [
+          "status-indicator"
+        ]
+      },
+      "factories": {
+        "dom": [
+          "createExecutionTrace"
+        ],
+        "react": [
+          "createExecutionTrace"
+        ]
+      },
       "reactFile": "registry/react/execution-trace.js",
       "domFile": "registry/dom/execution-trace.js"
     },
@@ -212,6 +477,18 @@
         "ApprovalBanner"
       ],
       "role": "Explicit reversibility & scope confirmation banner",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createApprovalBanner"
+        ],
+        "react": [
+          "createApprovalBanner"
+        ]
+      },
       "reactFile": "registry/react/approval-banner.js",
       "domFile": "registry/dom/approval-banner.js"
     },
@@ -225,6 +502,21 @@
         "maskSecret"
       ],
       "role": "Host code font block, one-click copy, secret masking",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "maskSecret",
+          "createCodeSnippet",
+          "createKeyValueList"
+        ],
+        "react": [
+          "maskSecret",
+          "createCodeSnippet"
+        ]
+      },
       "reactFile": "registry/react/code-snippet.js",
       "domFile": "registry/dom/code-snippet.js"
     },
@@ -237,6 +529,19 @@
         "Kbd"
       ],
       "role": "Token-mapped tooltip and shortcut keycaps",
+      "dependencies": {
+        "react": [],
+        "dom": []
+      },
+      "factories": {
+        "dom": [
+          "createKbd",
+          "createTooltip"
+        ],
+        "react": [
+          "createTooltip"
+        ]
+      },
       "reactFile": "registry/react/tooltip.js",
       "domFile": "registry/dom/tooltip.js"
     }
@@ -245,25 +550,61 @@
     {
       "id": "main-workbench",
       "slot": "main",
-      "summary": "Full main-content plugin panel with Topbar, Tabs, List, Settings & Dialog",
+      "summary": "Editable split view of one rules review with sidebar entry",
+      "files": [
+        "DESIGN.md",
+        "client.js",
+        "cordis.patch.yml",
+        "index.js",
+        "package.json",
+        "locale/zh.json",
+        "locale/en.json"
+      ],
       "dir": "templates/main-workbench"
     },
     {
       "id": "rightbar-inspector",
       "slot": "sidebar.right.pane.tab",
-      "summary": "Narrow 300-480px split-pane inspector with SegmentedControl & ExecutionTrace",
+      "summary": "Keyed pane body for an owner that dispatches its key",
+      "files": [
+        "DESIGN.md",
+        "client.js",
+        "cordis.patch.yml",
+        "index.js",
+        "package.json",
+        "locale/zh.json",
+        "locale/en.json"
+      ],
       "dir": "templates/rightbar-inspector"
     },
     {
       "id": "action-card",
       "slot": "actionCards",
-      "summary": "Conversation turn-tail card registered via ctx.actionCards.register",
+      "summary": "Host skill and decision record with a matching client body",
+      "files": [
+        "DESIGN.md",
+        "client.js",
+        "cordis.patch.yml",
+        "index.js",
+        "package.json",
+        "locale/zh.json",
+        "locale/en.json"
+      ],
       "dir": "templates/action-card"
     },
     {
       "id": "settings-section",
       "slot": "settings.section",
-      "summary": "Host Settings section with Switch, SegmentedControl & masked secret",
+      "summary": "Persistent filter preference with save-failure recovery",
+      "files": [
+        "DESIGN.md",
+        "client.js",
+        "cordis.patch.yml",
+        "index.js",
+        "package.json",
+        "locale/zh.json",
+        "locale/en.json"
+      ],
       "dir": "templates/settings-section"
     }
   ]

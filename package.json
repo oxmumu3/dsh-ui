@@ -1,6 +1,6 @@
 {
   "name": "@oxmumu3/dsh-ui",
-  "version": "1.0.1",
+  "version": "2.5.0",
   "description": "Host-native, zero-dependency, source-copy plugin design system and component kit for DeepSeek Harness (DSH).",
   "type": "module",
   "license": "MIT",
@@ -12,7 +12,10 @@
     "./tokens.css": "./tokens/dsh-tokens.css",
     "./tokens.json": "./tokens/tokens.json",
     "./styles.css": "./styles/dsh-ui.css",
-    "./registry.json": "./registry.json"
+    "./registry.json": "./registry.json",
+    "./inspector": "./tasks/inspector/model.js",
+    "./inspector/view": "./tasks/inspector/view.js",
+    "./inspector.css": "./tasks/inspector/style.css"
   },
   "bin": {
     "dsh-ui": "./bin/dsh-ui.mjs"
@@ -28,16 +31,29 @@
     "styles/",
     "registry/",
     "templates/",
-    "skills/"
+    "skills/",
+    "tasks/",
+    "scripts/build-docs.mjs",
+    "docs/playground.html",
+    "docs/inspector.case.json",
+    "docs/ECOSYSTEM-INTEGRATION.md",
+    "docs/VERIFICATION.md",
+    "docs/screenshots/",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "build-docs": "node ./scripts/build-docs.mjs",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test --test-concurrency=2 test/*.test.mjs",
     "check:self": "node ./bin/dsh-ui.mjs check .",
-    "verify:playground": "node ./scripts/verify-playground.mjs"
+    "verify:playground": "node ./scripts/verify-playground.mjs",
+    "build": "node scripts/build.mjs",
+    "test:slots": "vitest run tests/slots.spec.js --environment jsdom",
+    "test:pack": "node scripts/verify-pack.mjs",
+    "bench": "node bench/run.mjs",
+    "verify": "npm run build && npm test && npm run check:self && npm run test:slots && npm run test:pack && npm run verify:playground && npm run bench -- --self-test"
   },
   "keywords": [
     "deepseek-harness",
@@ -48,5 +64,29 @@
     "ai-workbench",
     "react",
     "zero-dependency"
-  ]
+  ],
+  "devDependencies": {
+    "@deepseek-ai/dsh-action-cards": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-test-runtime": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-action-cards": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-sidebar": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-sidebar-right": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-theme": "0.2.2-rc.5",
+    "@testing-library/react": "16.3.3",
+    "esbuild": "0.28.2",
+    "immer": "11.2.14",
+    "jsdom": "31.2.0",
+    "playwright": "1.66.0",
+    "prettier": "3.10.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "use-sync-external-store": "1.7.0",
+    "vitest": "4.1.12",
+    "zustand": "5.1.0"
+  },
+  "author": "牛村木木山",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oxmumu3/dsh-ui.git"
+  }
 }

@@ -4,13 +4,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cmdInit, cmdAdd, cmdTemplate } from '../bin/dsh-ui.mjs';
 import { PRIMITIVES, TEMPLATES } from '../scripts/build-docs.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-test('init + add (react & dom) rewrites prefixes cleanly and emits valid JS modules', () => {
+test('init + add (react & dom) rewrites prefixes cleanly and emits valid JS modules', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-ui-cli-'));
   try {
     const reactDir = path.join(tmp, 'plugin-react');
@@ -26,10 +26,12 @@ test('init + add (react & dom) rewrites prefixes cleanly and emits valid JS modu
       const p = path.join(reactDir, 'src-ui', f);
       const code = fs.readFileSync(p, 'utf8');
       assert.equal(/dui-/.test(code), false, `Leftover dui- prefix found in ${f}`);
-      const syn = spawnSync(process.execPath, ['--check', p], { encoding: 'utf8' });
-      assert.equal(syn.status, 0, `Syntax check failed for ${f}: ${syn.stderr}`);
+      await import(pathToFileURL(p));
+
     }
 
+    const api = await import(pathToFileURL(path.join(reactDir,'src-ui/index.js')));
+    assert.equal(typeof api.createDshUiReact,'function');
     const domDir = path.join(tmp, 'plugin-dom');
     cmdInit({ prefix: 'dmk', flavor: 'dom', dir: domDir });
     const addDom = cmdAdd(['button', 'dialog'], { prefix: 'dmk', flavor: 'dom', dir: domDir });

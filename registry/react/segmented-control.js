@@ -13,6 +13,7 @@ export function createSegmentedControl(React) {
       else if (e.key === 'End') next = options.length - 1;
       else return;
       e.preventDefault();
+      e.currentTarget.parentElement.children[next]?.focus();
       if (typeof onChange === 'function') onChange(options[next].value);
     };
 

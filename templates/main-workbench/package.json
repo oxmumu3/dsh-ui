@@ -1,23 +1,40 @@
 {
   "name": "@local/dsh-workbench-starter",
-  "version": "1.0.0",
+  "version": "2.5.0",
   "private": true,
   "type": "module",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
-    "./locale/*.json": "./locale/*.json"
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
   },
-  "files": ["index.js", "client.js", "cordis.patch.yml", "locale/*.json", "DESIGN.md"],
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "DESIGN.md",
+    "tokens/",
+    "LICENSE"
+  ],
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web",
       "inject": [
         "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-theme",
-        "@deepseek-ai/dsh-client-locale"
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-sidebar"
       ]
-    }
+    },
+    "manifestVersion": 1
+  },
+  "engines": {
+    "dsh": "0.2.2-rc.5",
+    "node": ">=22.13"
   }
 }

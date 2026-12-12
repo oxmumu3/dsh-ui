@@ -7,13 +7,13 @@ export function createApprovalBanner(React) {
     title = '需要你确认后继续',
     scope,
     summary,
-    risk = 'reversible',
+    risk = 'unknown',
     approveLabel = '允许此次操作',
     denyLabel = '拒绝',
     onApprove,
     onDeny,
   }) {
-    const riskText = risk === 'irreversible' ? '不可逆变更' : '可撤回修改';
+    const riskText = risk === 'irreversible' ? '不可逆变更' : risk === 'reversible' ? '可撤回修改' : '未确认能否撤回';
     return h(
       'section',
       { className: 'dui-approval', 'data-risk': risk, role: 'region', 'aria-label': title },

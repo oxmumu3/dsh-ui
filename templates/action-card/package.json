@@ -1,19 +1,45 @@
 {
   "name": "@local/dsh-action-card-starter",
-  "version": "1.0.0",
+  "version": "2.5.0",
   "private": true,
   "type": "module",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
-    "./locale/*.json": "./locale/*.json"
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
   },
-  "files": ["index.js", "client.js", "cordis.patch.yml", "locale/*.json", "DESIGN.md"],
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "DESIGN.md",
+    "tokens/",
+    "LICENSE"
+  ],
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web",
-      "inject": ["@deepseek-ai/dsh-client-ui-action-cards", "@deepseek-ai/dsh-client-ui-theme"]
-    }
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-action-cards",
+        "@deepseek-ai/dsh-client-ui-theme"
+      ]
+    },
+    "manifestVersion": 1
+  },
+  "engines": {
+    "dsh": "0.2.2-rc.5",
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-action-cards": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-skill": "0.2.2-rc.5"
   }
 }

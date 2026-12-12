@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dsh-ui · 插件设计实验室</title>
+<style>/* CSS */</style>
+<body class="dui-root">
+<header class="mast">
+  <div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <rect width="32" height="32" rx="9" fill="currentColor"/><path d="M7 9H25M7 14H14V23H7ZM19 14H25M19 19H25" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <strong>dsh-ui</strong><small id="version"></small></div>
+  <nav aria-label="展示内容"><button aria-pressed="true" data-panel="lab">任务演示</button><button data-panel="gallery">组件库</button><button data-panel="guide">接入指南</button></nav>
+  <label class="theme"><span>外观</span><select aria-label="外观" id="theme"><option value="light">浅色</option><option value="dark">深色</option><option value="paper">纸张</option><option value="paperDark">深色纸张</option></select></label>
+</header>
+<main>
+<section id="lab">
+  <div class="intro"><div><h1>规则与快照检查器</h1><p>切换槽位，跟踪同一次变更。所有操作仅使用本地示例数据。</p></div>
+    <button id="take" class="dui-btn dui-btn--base dui-btn--primary">带走示例 <span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="workbench">
+    <div class="tools"><div id="slots"></div>
+    <div class="controls">
+      <label>宽度<select id="size" aria-label="预览宽度"><option value="0">自适应</option></select></label>
+      <label>字号<select id="font" aria-label="字号"><option>14</option><option>16</option><option>18</option><option>20</option></select></label>
+    </div></div>
+    <div class="canvas"><div class="window">
+      <div id="sample"></div>
+    </div></div>
+    <div class="foot"><label>模拟情况<select id="fault"><option value="none">正常回执</option><option value="lost">写入后丢失回执</option><option value="offline">读取或保存失败</option><option value="conflict">提交时来源变化</option></select></label>
+      <button id="reset">重置示例</button><output id="width"></output></div>
+  </div>
+  <p id="hint"></p>
+</section>
+<section id="gallery" hidden><div class="intro"><div><h1>组件库</h1><p>直接操作源码中的 DOM 组件。每组都提供 Host React 工厂。</p></div><label>选择组件 <select id="primitive"></select></label></div>
+  <div class="gallery-body"><div id="live" class="dui-root"></div><div id="api"></div></div></section>
+<section id="guide" hidden><div class="intro"><div><h1>带走示例</h1><p>在 dsh-ui 源码根目录运行。生成前先预览写入清单。</p></div></div>
+  <div id="handoff"></div>
+</section>
+</main>
+<script>/* JS */</script></body></html>

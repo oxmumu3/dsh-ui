@@ -1,3 +1,3 @@
-plugins:
-  - name: "@local/dsh-workbench-starter"
-    config: {}
+- insert:
+    - id: dsh-workbench-starter
+      name: "@local/dsh-workbench-starter"

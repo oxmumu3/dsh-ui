@@ -3,7 +3,7 @@ import { el } from './_dom.js';
 export function maskSecret(secret = '', keepLast = 4) {
   const s = String(secret || '');
   if (!s) return '未配置';
-  return `已配置 (••••${s.slice(-keepLast)})`;
+  return `已配置 (••••${(Number.isInteger(keepLast) && keepLast > 0 && s.length > keepLast ? s.slice(-keepLast) : '')})`;
 }
 
 export function createCodeSnippet({ language = 'text', code = '', onCopy } = {}) {
@@ -13,10 +13,11 @@ export function createCodeSnippet({ language = 'text', code = '', onCopy } = {})
       type: 'button',
       className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm',
       onClick: async () => {
-        if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
-          try {
-            await navigator.clipboard.writeText(code);
-          } catch {}
+        try {
+          await navigator.clipboard.writeText(code);
+        } catch {
+          copyBtn.textContent = '请手动复制';
+          return;
         }
         copyBtn.textContent = '已复制';
         if (typeof onCopy === 'function') onCopy(code);

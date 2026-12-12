@@ -1,5 +1,5 @@
 /**
- * dsh-ui component styles (v1.0.0)
+ * dsh-ui component styles (v2.5.0)
  * - Zero-specificity reset inside :where(.dui-root)
  * - Container queries (@container) for DSH split-pane responsiveness
  * - Two-level button specificity to survive global button{padding:0} resets
@@ -170,7 +170,8 @@
 }
 
 .dui-link:hover {
-  color: var(--dui-accent);
+  color: var(--dui-link);
+  text-decoration: underline;
   text-decoration: underline;
 }
 
@@ -797,6 +798,7 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
 
 .dui-toast-action.dui-btn--base {
   color: var(--dui-toast-action);
+  text-decoration: underline;
   font-weight: 600;
   padding: 0 8px;
   height: 26px;

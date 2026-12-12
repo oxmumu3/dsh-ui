@@ -1,183 +1,201 @@
-/**
- * Headless Chrome E2E verification & @2x screenshot capture for docs/playground.html.
- * Loads via page.setContent(html) on about:blank to mirror srcdoc iframe security constraints.
- */
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
-
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PLAYGROUND = path.join(ROOT, 'docs', 'playground.html');
-const SHOTS_DIR = path.join(ROOT, 'docs', 'screenshots');
-
-function loadPlaywright() {
-  const require = createRequire(import.meta.url);
-  const candidates = [
-    process.env.PLAYWRIGHT_PATH,
-    'playwright',
-    path.join(os.homedir(), '.npm', '_npx', '361ceb562f3b3235', 'node_modules', 'playwright'),
-  ].filter(Boolean);
-  for (const c of candidates) {
-    try {
-      return require(c);
-    } catch {}
-  }
-  throw new Error('Playwright not found. Set PLAYWRIGHT_PATH or install playwright.');
+import { pathToFileURL } from 'node:url';
+import { replay } from '../bin/audit.mjs';
+const read = (name) => fs.readFileSync(name, 'utf8');
+const spec = JSON.parse(read('docs/inspector.case.json')),
+  registry = JSON.parse(read('registry.json'));
+const tokens = JSON.parse(read(registry.tokensFile.replace('dsh-tokens.css', 'tokens.json')));
+const browser = await chromium.launch();
+const results = { browser: browser.version(), sdk: registry.hostContractVersion };
+const screenshots = process.env.DUI_SHOTS;
+if (screenshots) fs.mkdirSync(screenshots, { recursive: true });
+async function capture(page, name) {
+  if (screenshots) await page.screenshot({ path: path.join(screenshots, name + '.png'), fullPage: true });
 }
-
-async function main() {
-  const html = fs.readFileSync(PLAYGROUND, 'utf8');
-  const playwright = loadPlaywright();
-  fs.mkdirSync(SHOTS_DIR, { recursive: true });
-
-  const browser = await playwright.chromium.launch({
-    executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    args: ['--no-sandbox', '--disable-gpu'],
-  });
-
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-    deviceScaleFactor: 2,
-  });
-  const page = await context.newPage();
-
-  const consoleErrors = [];
-  const pageErrors = [];
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(msg.text());
-  });
-  page.on('pageerror', (err) => pageErrors.push(String(err)));
-
-  await page.setContent(html, { waitUntil: 'load' });
-  await page.waitForTimeout(150);
-
-  // 1. Viewport overflow checks
-  const viewports = {};
-  for (const vp of [
-    { width: 1440, height: 900 },
-    { width: 760, height: 900 },
-    { width: 390, height: 844 },
-  ]) {
-    await page.setViewportSize(vp);
-    await page.waitForTimeout(120);
-    viewports[`vp_${vp.width}`] = await page.evaluate(() => ({
-      overflowX: document.documentElement.scrollWidth - window.innerWidth,
-      scrollWidth: document.documentElement.scrollWidth,
-      innerWidth: window.innerWidth,
-    }));
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 980 }, reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  page.setDefaultTimeout(6000);
+  await page.goto(pathToFileURL(path.resolve('docs/playground.html')).href);
+  await capture(page, '01-studio-light');
+  const radio = (root, name) => page.locator(root).getByRole('radio', { name, exact: true });
+  await page.selectOption('#theme', 'dark');
+  await page.selectOption('#font', '20');
+  await radio('#slots', '右侧栏').click();
+  await radio('#sample', '异常').click();
+  assert.equal(await page.locator('#sample').evaluate((e) => e.clientWidth), 320);
+  assert.equal(await page.locator('[data-item]').count(), 1);
+  await page.locator('summary').first().click();
+  await capture(page, '02-studio-dark');
+  await page.selectOption('#fault', 'lost');
+  await page.getByText('应用 1 项变更').click();
+  await radio('#slots', '行动卡').click();
+  await page.getByText('核对结果', { exact: true }).click();
+  await page.getByText('变更已生效', { exact: true }).waitFor();
+  await radio('#slots', '主面板').click();
+  assert.equal(await page.getByText('应用 1 项变更', { exact: true }).count(), 0);
+  await radio('#slots', '设置').click();
+  await page.selectOption('#fault', 'offline');
+  await page.getByRole('switch').click();
+  assert.match(await page.locator('#sample').innerText(), /保存失败/);
+  await page.selectOption('#fault', 'none');
+  await page.getByRole('switch').click();
+  assert.match(await page.locator('#sample').innerText(), /偏好已保存/);
+  await page.getByRole('button', { name: '组件库', exact: true }).click();
+  for (const spec of registry.primitives) {
+    await page.selectOption('#primitive', spec.id);
+    assert(await page.locator('#live > :first-child').isVisible(), spec.id);
+    if (spec.id === 'dialog') {
+      const btn = page.getByText('查看详情', { exact: true });
+      await btn.click();
+      assert(await page.locator('dialog:modal').count());
+      await page.keyboard.press('Escape');
+      assert(await btn.evaluate((el) => document.activeElement === el));
+    }
+    if (spec.id === 'code-snippet') {
+      await page.evaluate(() =>
+        Object.defineProperty(navigator, 'clipboard', {
+          value: {
+            writeText: async () => {
+              throw Error('denied');
+            },
+          },
+          configurable: true,
+        }),
+      );
+      await page.locator('#live button').click();
+      await page.getByText('请手动复制').waitFor();
+      await page.evaluate(() =>
+        Object.defineProperty(navigator, 'clipboard', {
+          value: { writeText: async (v) => (window.clip = v) },
+        }),
+      );
+      await page.locator('#live button').click();
+      assert.equal(await page.evaluate(() => window.clip), 'node bin/dsh-ui.mjs list');
+    }
   }
-
-  // Capture 760px Antigravity sidebar width
-  await page.setViewportSize({ width: 760, height: 900 });
-  await page.waitForTimeout(100);
-  await page.screenshot({ path: path.join(SHOTS_DIR, '05-narrow-760.png'), fullPage: false });
-
-  // Return to desktop 1440x900
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.waitForTimeout(100);
-  await page.screenshot({ path: path.join(SHOTS_DIR, '01-studio-light.png'), fullPage: false });
-
-  // 2. Test simulator widths & container queries
-  await page.getByRole('radio', { name: '320px 右侧栏' }).click();
-  await page.waitForTimeout(260);
-  const sim320Width = await page.evaluate(() => document.querySelector('.studio-sim-frame')?.getBoundingClientRect().width || 0);
-  await page.getByRole('radio', { name: '1080px 主面板' }).click();
-  await page.waitForTimeout(260);
-
-  // 3. Test Dialog open + Esc close
-  await page.getByRole('button', { name: '确认弹窗' }).click();
-  const dialogOpened = await page.evaluate(() => Boolean(document.querySelector('dialog[open]')));
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(80);
-  const dialogClosedOnEsc = await page.evaluate(() => !document.querySelector('dialog[open]'));
-
-  // 4. Test ActionCard + Toast + Undo
-  await page.getByRole('button', { name: '执行建议' }).click();
-  const toastVisible = await page.evaluate(() => Boolean(document.querySelector('.dui-toast')));
-  await page.locator('.dui-toast button', { hasText: '撤回' }).click();
-  const toastUndone = await page.evaluate(() => !document.querySelector('.dui-toast'));
-
-  // 5. Test Dark mode & capture screenshot
-  await page.getByRole('radio', { name: '深色' }).click();
-  await page.waitForTimeout(120);
-  await page.screenshot({ path: path.join(SHOTS_DIR, '02-studio-dark.png'), fullPage: false });
-
-  // 6. Test Before vs After tab (still in Dark mode to prove parity!) & Light mode
-  await page.getByRole('tab', { name: '创造模式 Before vs After' }).click();
-  await page.waitForTimeout(120);
-  await page.screenshot({ path: path.join(SHOTS_DIR, '03-before-after.png'), fullPage: false });
-
-  // 7. Test 20 Primitives tab in Paper Light mode
-  await page.getByRole('radio', { name: '浅色' }).click();
-  await page.getByRole('radio', { name: '宣纸皮肤' }).click();
-  await page.getByRole('tab', { name: '20 原语交互画廊' }).click();
-  await page.waitForTimeout(120);
-  const galleryCount = await page.evaluate(() => document.querySelectorAll('.studio-gallery-grid .dui-card').length);
-  await page.screenshot({ path: path.join(SHOTS_DIR, '04-primitives-gallery.png'), fullPage: false });
-
-  // 8. Test Tokens & Contrast tab across all 4 theme x skin combinations
-  await page.getByRole('tab', { name: '令牌与 WCAG 实测' }).click();
-  await page.waitForTimeout(160);
-
-  const contrastModes = [];
-  for (const [themeLabel, skinLabel] of [
-    ['浅色', 'DeepSeek 原生'],
-    ['深色', 'DeepSeek 原生'],
-    ['深色', '宣纸皮肤'],
-    ['浅色', '宣纸皮肤'],
+  await page.selectOption('#primitive', 'execution-trace');
+  await capture(page, '04-primitives-gallery');
+  await page.getByText('接入指南', { exact: true }).click();
+  assert.match(await page.locator('#handoff').innerText(), /settings-section/);
+  assert.deepEqual(errors, []);
+  results.gallery = registry.primitives.length;
+  await page.goto(pathToFileURL(path.resolve('docs/playground.html')).href);
+  await page.addStyleTag({
+    content: read('node_modules/@deepseek-ai/dsh-client-ui-theme/src/styles/design-platform.css'),
+  });
+  results.contrast = {};
+  for (const theme of ['light', 'dark', 'paper', 'paperDark']) {
+    await page.selectOption('#theme', theme);
+    const pairs = await page.evaluate(({ tokens, contrastPairs }) => {
+      const chip = document.createElement('span');
+      document.querySelector('#sample').append(chip);
+      function lum(rgb) {
+        const c = rgb.match(/\d+(\.\d+)?/g).map(Number);
+        if (c.length !== 3) throw Error('Expected opaque color: ' + rgb);
+        const [r, g, b] = c
+          .map((n) => n / 255)
+          .map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+      const pairs = contrastPairs.map(({ fg, bg, minRatio }) => {
+        chip.style.color = 'var(' + tokens[fg].cssVar + ')';
+        chip.style.backgroundColor = 'var(' + tokens[bg].cssVar + ')';
+        const css = getComputedStyle(chip);
+        const a = lum(css.color),
+          b = lum(css.backgroundColor);
+        return { fg, bg, minRatio, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+      });
+      chip.remove();
+      return pairs;
+    }, tokens);
+    results.contrast[theme] = pairs;
+    for (const item of pairs) assert(item.ratio >= item.minRatio, theme + ' ' + JSON.stringify(item));
+  }
+  results.widths = [];
+  for (const width of [...spec.widths, 390, 680, 760, 1440]) {
+    await page.setViewportSize({ width, height: 950 });
+    await page.selectOption('#font', '20');
+    for (const theme of ['light', 'dark']) {
+      await page.selectOption('#theme', theme);
+      if (width === 760 && theme === 'light') await capture(page, '05-narrow-760');
+      await page.evaluate(
+        () =>
+          (document.querySelector('.dui-compare-line:last-child code').textContent =
+            '研发文档/部署草案/' + 'veryLongPath_2026_'.repeat(9) + '文件.json'),
+      );
+      const overflow = await page.evaluate(() =>
+        [
+          document.documentElement,
+          ...document.querySelectorAll(
+            '#sample, #sample .dui-inspect-body, #sample .dui-compare-line code,#sample button',
+          ),
+        ]
+          .filter((e) => e.scrollWidth > e.clientWidth + 1)
+          .map((e) => e.className || e.tagName),
+      );
+      assert.deepEqual(overflow, [], theme + ' viewport ' + width + ': ' + overflow);
+    }
+    results.widths.push(width);
+  }
+  // Both samples run with real React in the test process only.
+  results.ab = [];
+  for (const [dir, selector] of [
+    ['examples/regressions/selection-only', '.rsc-row'],
+    ['examples/creator-mode-ab/after-dsh-ui', '[data-item]'],
   ]) {
-    await page.getByRole('radio', { name: themeLabel }).click();
-    await page.getByRole('radio', { name: skinLabel }).click();
-    await page.waitForTimeout(140);
-    const items = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('.studio-swatch')).map((s) => {
-        const spans = s.querySelectorAll('span');
-        return { pair: spans[0]?.textContent?.trim(), ratio: spans[1]?.textContent?.trim() };
-      })
+    const ab = await browser.newPage({ viewport: { width: 760, height: 820 } });
+    await ab.goto(pathToFileURL(path.resolve('docs/playground.html')).href);
+    await ab.evaluate(
+      () => (document.documentElement.innerHTML = '<head></head><body><div id="mount"></div></body>'),
     );
-    contrastModes.push({ theme: themeLabel, skin: skinLabel, items });
+    for (const id of ['react', 'react-dom'])
+      await ab.addScriptTag({ path: 'node_modules/' + id + '/umd/' + id + '.production.min.js' });
+    await ab.addStyleTag({ content: read(dir + '/styles.css') });
+    await ab.evaluate(() => {
+      window.__ModuleLoader__ = {
+        load: ({ factory }) =>
+          factory(() => React).apply({
+            effect: (f) => f(),
+            slots: {
+              inject: (key, f) => f(),
+              register: ({ name }, View) => {
+                if (name === 'main')
+                  ReactDOM.createRoot(document.querySelector('#mount')).render(React.createElement(View));
+              },
+            },
+          }),
+      };
+    });
+    await ab.addScriptTag({ path: dir + '/client.js' });
+    if (selector === '[data-item]') await ab.getByText('检查规则', { exact: true }).click();
+    await ab.getByRole('radio', { name: '异常' }).click();
+    const rows = await ab.locator(selector).allInnerTexts();
+    const ok = rows.length === 1 && rows[0].includes('冲突');
+    results.ab.push({ dir, rows, ok });
+    await capture(ab, ok ? 'after' : 'before');
+    await ab.close();
   }
-
-  const allPass = contrastModes.every((m) => m.items.length === 6 && m.items.every((i) => /AA PASS/.test(i.ratio)));
-
-  console.log(
-    JSON.stringify(
-      {
-        ok: consoleErrors.length === 0 && pageErrors.length === 0 && allPass,
-        consoleErrors,
-        pageErrors,
-        viewports,
-        sim320Width,
-        galleryCount,
-        interactions: { dialogOpened, dialogClosedOnEsc, toastVisible, toastUndone },
-        contrastModes,
-      },
-      null,
-      2
-    )
+  assert.deepEqual(
+    results.ab.map((x) => x.ok),
+    [false, true],
   );
-
+  results.audit = await replay(browser, 'docs/inspector.case.json', spec);
+  assert(results.audit.ok, JSON.stringify(results.audit.rows.find((r) => !r.ok)));
+  if (process.env.DUI_REPORT)
+    fs.writeFileSync(process.env.DUI_REPORT, JSON.stringify(results, null, 2) + '\n');
+  console.log(
+    JSON.stringify({
+      widths: results.widths,
+      contrastChecks: Object.values(results.contrast).flat().length,
+      ab: results.ab,
+      components: results.gallery,
+    }),
+  );
+} finally {
   await browser.close();
-  if (
-    consoleErrors.length ||
-    pageErrors.length ||
-    viewports.vp_1440.overflowX > 0 ||
-    viewports.vp_760.overflowX > 0 ||
-    viewports.vp_390.overflowX > 0 ||
-    !dialogOpened ||
-    !dialogClosedOnEsc ||
-    !toastVisible ||
-    !toastUndone ||
-    galleryCount !== 20 ||
-    !allPass
-  ) {
-    process.exit(1);
-  }
 }
-
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});

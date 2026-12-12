@@ -1,25 +1,15 @@
-# dsh-ui Design Contract (`DESIGN.md`)
+# dsh-ui 设计约定
 
-> Self-dogfooded design contract for `@oxmumu3/dsh-ui` (`tokens/`, `styles/`, `registry/`, `templates/`, `docs/playground.html`).
+界面要让人看清正在处理的对象、操作影响和下一步。默认遵循宿主字体、字号、表面、对比度和窗口留白。必要状态用文字表达。圆点和胶囊显式声明 corner-shape，长路径保留完整内容。
 
-## 1. Visual Identity & Surface Mode
-- **Surface Mode**: `Operate` (Quiet DeepSeek engineering workbench). Zero gradients, zero marketing hero banners, zero uppercase eyebrow kickers, zero nested card-in-card cages.
-- **Color Budget**: `< 3%` chromatic ink; neutral surface hierarchy carries layout (`--dsw-alias-bg-base`, `--dsw-alias-card-fill`); `--dsw-alias-state-business-primary` reserved for active running state, links, switches, and keyboard focus rings.
+## 规则检查器
 
-## 2. Locked Token Contract (`No Raw Hex Outside tokens/`)
-- **Single Source**: `tokens/dsh-tokens.css` + `tokens/tokens.json`.
-- **Forbidden Outside Token Files**: Raw hex colors (except CSS `var(--token, #hex)` fallbacks), `require('@deepseek-ai/dsh-client-ui-primitives')`, `@media (max|min-width)` inside plugin UI panels, `transition: all`, and circular pills missing `corner-shape: round`.
+- 主面板在 720px 以上让列表和详情并排。低于 720px 改用单列，低于 400px 进一步收紧行距，主动作占一行。使用容器实际宽度。
+- 当前值和建议值保持对齐，同时提供文字标记，颜色仅辅助识别。文件名与路径可换行，日志折叠。
+- 适配器负责读写与幂等。检查、确认、回执未知、只读核对、来源冲突和完成是不同状态。校验操作 ID、结果和目标值之后才显示生效。演示不读写工作区文件。
+- 示例使用同一个状态对象渲染四个槽位。独立模板按照各自包名隔离示例数据。实际产品要按工作区、会话和操作标识划分业务状态，持久化与权限由业务层负责。
+- 受控 React 组件的消费者须把 onChange 回写给当前值。弹窗走原生 showModal。复制失败保留可选文本。只有业务明确提供可逆事实，才传入 reversible。
 
-## 3. Approved Primitives & Verification
-- **20 Dual-Flavor Primitives**: `PanelShell`, `Topbar`, `Section`/`Divider`, `Colophon`, `Button`, `SegmentedControl`, `Tabs`, `Switch`, `Input`/`Textarea`/`SearchField`, `SettingsRow`, `Card`, `List`/`ListRow`, `StatusIndicator`, `Dialog`, `Toast`/`EmptyState`/`Skeleton`, `ActionCard`, `ExecutionTrace`, `ApprovalBanner`, `CodeSnippet`/`KeyValueList`, `Tooltip`/`Kbd`.
-- **Verification**: `npm test` + `node bin/dsh-ui.mjs check .` (`0` hits) + `node scripts/verify-playground.mjs` (Chrome `about:blank` AA contrast & `0` overflow).
+## 检验范围
 
-```json design-guard
-{
-  "tokenFiles": ["tokens/dsh-tokens.css", "tokens/tokens.json"],
-  "forbidRawHex": {
-    "enabled": true,
-    "excludeFiles": ["DESIGN.md", "docs/playground.html"]
-  }
-}
-```
+`npm run verify` 检查源码、实包、官方槽位测试运行时与 Chromium。主题测试加载指定版本 design-platform.css，对 9 组实际前景和背景进行计算。覆盖范围见 [验证记录](docs/VERIFICATION.md)。实机和真实模型评测分别记录。
