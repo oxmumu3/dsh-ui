@@ -2,24 +2,30 @@
 
 让 DeepSeek Harness 插件经得起第一次点击。
 
-**[打开演示源码](docs/playground.html) · [创造模式速读](QUICK-UI.md) · [验证记录](docs/VERIFICATION.md) · [改动与迁移](CHANGELOG.md)**
+**[在线演示 Playground](https://oxmumu3.github.io/dsh-ui/playground.html) · [离线源码](docs/playground.html) · [创造模式速读](QUICK-UI.md) · [验证记录](docs/VERIFICATION.md) · [改动与迁移](CHANGELOG.md)**
 
 ![规则检查器的工作区、冲突和变更差异](docs/screenshots/01-studio-light.png)
 
-下载仓库后双击 `docs/playground.html` 即可离线操作。选「异常」，把模拟情况改成「写入后丢失回执」，点击「应用 1 项变更」。切到 320px 右侧栏，选择「核对结果」。这次操作只改变示例数据，不会动工作区文件。
+直接点击上方 [在线演示 Playground](https://oxmumu3.github.io/dsh-ui/playground.html)（或下载仓库双击 `docs/playground.html` 离线打开）即可操作。选「异常」，把模拟情况改成「写入后丢失回执」，点击「应用 1 项变更」。切到 320px 右侧栏，选择「核对结果」。这次操作只改变示例数据，不会动工作区文件。
 
 dsh-ui 是牛村木木山维护的社区项目，采用 MIT 许可，与 DeepSeek 官方没有隶属关系。提供 20 组 Host React 和 DOM 原语、27 个语义令牌、四个槽位模板和独立的界面检查工具。原语和基础 CLI 运行期零第三方依赖。浏览器验证使用开发依赖 Playwright，行动卡的 Host 端使用 Zod 验证数据。
 
 ## 在创造模式里写界面
 
-[发现好插件 0.17.0](https://github.com/oxmumu3/dsh-plugin-finder/releases/tag/v0.17.0) 已内置这套组件和静态检查。开启「创造模式经验」，直接描述你想做的界面。支持按会话提供工具时，Agent 可以按槽位取用源码，绑定目录后每次记录搭架子、加功能或验证进度都会复查。看 [阅读清单示例和检查边界](docs/ECOSYSTEM-INTEGRATION.md) 或 [插件经验速查](https://github.com/oxmumu3/dsh-plugin-lessons/blob/main/QUICK.md)。
+[发现好插件 0.17.2+](https://github.com/oxmumu3/dsh-plugin-finder/releases) 已内置这套组件和静态检查。在 DeepSeek Harness 新建会话，点顶部「标准模式」下拉切到「创造模式」，复制下面这句话发给 Agent（弹出授权时点「允许」）：
+
+```text
+请通过插件管理器，从 npm 官方源安装并启用 @oxmumu3/dsh-plugin-finder@latest。完成后请核对版本和启用状态，再带我打开左侧「发现好插件」。
+```
+
+开启「创造模式经验」后，直接描述你想做的界面（例如：“帮我做个右栏阅读清单，能筛选未读、按回车标记已读，窄窗口也能用”）。支持按会话提供工具时，Agent 可以按槽位取用源码，绑定目录后每次记录搭架子、加功能或验证进度都会复查。看 [阅读清单示例和检查边界](docs/ECOSYSTEM-INTEGRATION.md) 或 [插件经验速查](https://github.com/oxmumu3/dsh-plugin-lessons/blob/main/QUICK.md)。
 
 ## 从一个已有插件开始
 
-在插件项目安装本仓库打出的归档，或直接在 dsh-ui 源码根目录运行 `node bin/dsh-ui.mjs`。以下示例使用本地安装的 CLI。
+在插件项目安装 npm 公开包，或直接在 dsh-ui 源码根目录运行 `node bin/dsh-ui.mjs`。以下示例使用本地安装的 CLI。
 
 ```sh
-npm install -D ./oxmumu3-dsh-ui-2.5.0.tgz
+npm install -D @oxmumu3/dsh-ui
 npx --no-install dsh-ui init --prefix myp --flavor dom
 npx --no-install dsh-ui add execution-trace button
 npx --no-install dsh-ui check ./src-ui
@@ -55,23 +61,26 @@ node bin/dsh-ui.mjs template main-workbench ./example
 | action-card | 会话中的 review-workspace-example Skill | 宿主记录用户确认，失效时关闭操作 |
 | settings-section | 设置分区 | 切换并保存只看异常的偏好 |
 
-模板以 SDK `0.2.2-rc.5` 为目标。用 CLI 生成后再打包，原始模板目录依赖构建和复制步骤。各模板可独立使用。它们的示例存储互相隔离。Playground 通过同一状态对象演示多槽联动，接入生产时请替换 [示例适配器](tasks/inspector/model.js)，实现按工作区和会话隔离的持久化、写入授权、幂等和结果查询。
+模板以 DSH `0.3.x`（`>=0.3.0-rc.1 <0.4.0-0`，已对照 `0.3.0-rc.4` SDK 与签名 `0.3.0-rc.2` 桌面端验证）为目标。用 CLI 生成后再打包，原始模板目录依赖构建和复制步骤。各模板可独立使用。它们的示例存储互相隔离。Playground 通过同一状态对象演示多槽联动，接入生产时请替换 [示例适配器](tasks/inspector/model.js)，实现按工作区和会话隔离的持久化、写入授权、幂等和结果查询。
 
 ## 不换组件库也能验收
+
+不写任何配置即可先对本地 HTML 页面做 1 分钟无头浏览器体检（自动遍历 `300 / 320 / 480 / 560 / 1080px` 与明暗双主题，排查溢出、裁剪、缺无障碍名、低对比度和运行时报错）；需要核对业务交互步骤时再配 `case.json`：
 
 ```sh
 npm install -D playwright@1.66.0
 npx playwright install chromium --only-shell
-node bin/dsh-ui.mjs audit docs/inspector.case.json --trust
+npx --no-install dsh-ui scan ./preview/index.html --trust
+npx --no-install dsh-ui audit docs/inspector.case.json --trust
 ```
 
-`check` 只检查静态规则。`audit` 会执行本地 HTML 样例，请先审阅代码。失败报告给出步骤、实际值、宽度、文件摘要和复跑命令。可直接把结果交给创造模式修复。详见 [自定义用例与 JSON 接口](docs/ECOSYSTEM-INTEGRATION.md)。
+`check` 只检查静态规则。`scan` 和 `audit` 都会在临时本地浏览器上下文执行待测 HTML，请先审阅代码。失败报告给出具体宽度、主题、出错元素/步骤、实际值、文件摘要和复跑命令，可直接交给创造模式最小修复后重跑。详见 [自定义用例与 JSON 接口](docs/ECOSYSTEM-INTEGRATION.md)。
 
 | 旧版选中异常 | 新版筛选后的实际结果 |
 | --- | --- |
 | ![旧版保留无关行](docs/screenshots/before.png) | ![新版仅保留冲突](docs/screenshots/after.png) |
 
-这是两个已知样本的浏览器回归。模型对照实验另见 [实验协议与评分器](bench/README.md)，没有公布模型胜率。
+这是两个已知样本的浏览器回归。实验协议与真实模型试跑对照见 [实验协议](bench/README.md) 与 [先导实测报告](docs/BENCHMARK-PILOT.md)。
 
 ## 开发与贡献
 

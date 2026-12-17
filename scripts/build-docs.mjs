@@ -247,7 +247,7 @@ export function buildDocs({ write = true } = {}) {
     '遵循 body[data-ds-dark-theme]、--dsw-alias-*、宿主字号和窗口留白。按容器布局。圆点和胶囊加 corner-shape: round。键盘移动选择也移动焦点。弹窗用 showModal。',
     '对象、后果、唯一主动作优先。文案允许换行，图标有可访问名称，状态带文字。等待时禁用重复操作。不要虚构撤回、复制成功或完成。',
     '宿主负责权限和幂等。未确认时保留操作 ID 并读回，禁止自动重写。处理 decision 和失效卡片。示例数据要明确标注。',
-    '先 check <dir>。仅在用户信任的本地可运行样例用 audit case.json --trust，按失败步骤最小修复，复跑原用例。未跑宿主或交互时显式报告。',
+    '先 check <dir>。可信任的本地页面用 scan index.html --trust 查宽窄/明暗/对比度，有交互用例再用 audit case.json --trust 按失败步骤最小修复并复跑。未跑宿主或交互时显式报告。',
     '## 任务',
     ...registry.tasks.map((t) => [t.id, t.entry, t.acceptance, t.steps.join(' → ')].join(' · ')),
     '## 模板',

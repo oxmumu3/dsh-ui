@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
+const expectedVersion = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-ui-consumer-'));
 const out = path.resolve(process.env.DUI_PACK_DIR || temp);
 const run = (cmd, args, cwd = temp) =>
@@ -33,12 +34,13 @@ function pack(dir) {
 try {
   fs.mkdirSync(out, { recursive: true });
   const { file, entries } = pack(process.cwd());
+  assert(entries.includes('docs/index.html'));
   assert(entries.includes('docs/playground.html'));
   fs.writeFileSync(path.join(temp, 'package.json'), '{"private":true,"type":"module"}');
   run('npm', ['install', '--ignore-scripts', '--no-fund', '--no-audit', '--offline', file]);
   const cli = (...args) => JSON.parse(run(path.join(temp, 'node_modules/.bin/dsh-ui'), args));
   const list = cli('list');
-  assert.equal(list.version, '2.5.0');
+  assert.equal(list.version, expectedVersion);
   assert.equal(list.templates.length, 4);
   assert.equal(cli('context', 'inspector', '--slot', 'main').templates.length, 1);
   cli('init', '--flavor', 'dom', '--prefix', 'demo');

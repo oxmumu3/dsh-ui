@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { build as esbuild } from 'esbuild';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -143,6 +144,20 @@ try {
     results.widths.push(width);
   }
   // Both samples run with real React in the test process only.
+  const reactIife = (
+    await esbuild({
+      stdin: {
+        contents:
+          "import React from 'react'; import * as ReactDOM from 'react-dom/client'; window.React = React; window.ReactDOM = ReactDOM;",
+        resolveDir: process.cwd(),
+        loader: 'js',
+      },
+      bundle: true,
+      write: false,
+      format: 'iife',
+      define: { 'process.env.NODE_ENV': '"production"' },
+    })
+  ).outputFiles[0].text;
   results.ab = [];
   for (const [dir, selector] of [
     ['examples/regressions/selection-only', '.rsc-row'],
@@ -153,8 +168,7 @@ try {
     await ab.evaluate(
       () => (document.documentElement.innerHTML = '<head></head><body><div id="mount"></div></body>'),
     );
-    for (const id of ['react', 'react-dom'])
-      await ab.addScriptTag({ path: 'node_modules/' + id + '/umd/' + id + '.production.min.js' });
+    await ab.addScriptTag({ content: reactIife });
     await ab.addStyleTag({ content: read(dir + '/styles.css') });
     await ab.evaluate(() => {
       window.__ModuleLoader__ = {

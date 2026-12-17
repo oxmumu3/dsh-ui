@@ -387,7 +387,7 @@
           ctx.effect(() => {
             let style = document.createElement("style");
             return style.textContent = `/**
- * dsh-ui tokens (v2.5.0)
+ * dsh-ui tokens (v2.6.0)
  * Tier 1: Host bridge (--dsw-alias-*, --dsh-content-font-size, --dsh-hairline-width, --dsh-frame-*)
  * Tier 2: Semantic plugin surface tokens (--dui-*) with standalone Light & Dark WCAG AA fallbacks
  * Tier 3: Optional skin ([data-dui-skin="paper"]) and density ([data-dui-density="compact"])
@@ -590,7 +590,7 @@ body[data-ds-dark-theme] .dui-root[data-dui-skin="paper"],
 }
 
 /**
- * dsh-ui component styles (v2.5.0)
+ * dsh-ui component styles (v2.6.0)
  * - Zero-specificity reset inside :where(.dui-root)
  * - Container queries (@container) for DSH split-pane responsiveness
  * - Two-level button specificity to survive global button{padding:0} resets

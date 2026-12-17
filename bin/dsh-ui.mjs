@@ -16,7 +16,7 @@ function parseFlags(args) {
     if (a.startsWith('--')) {
       const k = a.slice(2);
       const next = args[i + 1];
-      if (['dry-run', 'json', 'apply', 'trust'].includes(k) || !next || next.startsWith('--')) {
+      if (['dry-run', 'json', 'apply', 'trust', 'all-screenshots'].includes(k) || !next || next.startsWith('--')) {
         flags[k] = true;
       } else {
         flags[k] = next;
@@ -262,6 +262,8 @@ async function main() {
       return runCheck(id || '.');
     case 'audit':
       return (await import('./audit.mjs')).audit(id, flags);
+    case 'scan':
+      return (await import('./audit.mjs')).scan(id, flags);
     case 'build-docs':
       return (await import('../scripts/build-docs.mjs')).buildDocs();
     case '--version':
@@ -276,6 +278,7 @@ async function main() {
         'template <id> <outDir> [--prefix app] [--dry-run]',
         'update [--dir .] [--apply]  (preview by default)',
         'check [file|dir]  (static only)',
+        'scan <index.html> --trust [--widths 300,320,480,560,1080] [--themes light,dark]',
         'audit <case.json> --trust  (executes local fixture in Playwright Chromium)',
       ].join('\n');
     default:

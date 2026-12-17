@@ -1,8 +1,8 @@
 {
   "name": "@oxmumu3/dsh-ui",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "license": "MIT",
-  "hostContractVersion": "0.2.2-rc.5",
+  "hostContractVersion": "0.3.0-rc.4",
   "tasks": [
     {
       "id": "inspector",

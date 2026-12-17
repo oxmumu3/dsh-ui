@@ -15,9 +15,12 @@ const ver = execFileSync(
   ['-extract', 'CFBundleShortVersionString', 'raw', join(app, 'Contents/Info.plist')],
   { encoding: 'utf8' },
 ).trim();
-assert.equal(ver, '0.2.2-rc.5');
+const expectedVersion = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+).version;
+assert.match(ver, /^0\.3\.\d+(?:-rc\.\d+)?$/);
 const home = mkdtempSync(join(tmpdir(), 'dsh-ui-desktop-'));
-console.log({ home, ver });
+console.log({ home, ver, expectedVersion });
 const profile = join(home, 'dsh/profiles/desktop');
 const file = join(profile, 'package.json');
 const env = {
@@ -55,7 +58,7 @@ function cli(...args) {
   return stdout;
 }
 const tarballs = readdirSync(packages)
-  .filter((f) => /^local-dsh-.*-2\.5\.0\.tgz$/.test(f))
+  .filter((f) => f.startsWith('local-dsh-') && f.endsWith(`-${expectedVersion}.tgz`))
   .map((f) => join(packages, f));
 assert.equal(tarballs.length, 4);
 cli('add', ...tarballs, '--ignore-scripts');
@@ -64,7 +67,8 @@ const names = Object.keys(installed.dependencies).filter((n) => n.startsWith('@l
 assert.equal(names.length, 4);
 installed.dsh.profile.bundles = [...base, ...names];
 write(installed);
-cli('list');
+const listOut = cli('list');
+assert.doesNotMatch(listOut, /不兼容|incompatible/i);
 const noNetwork = 'http://127.0.0.1:1';
 async function boot(n) {
   const data = join(home, 'electron');
@@ -143,7 +147,28 @@ async function boot(n) {
     assert.equal(await panel.getByText('应用 1 项变更').count(), 0);
     if (n === 2) await page.emulateMedia({ colorScheme: 'dark' });
     await page.screenshot({ path: join(home, 'verified-' + n + '.png') });
-    console.log('boot ' + n + ' verified');
+    let settingsVerified = false;
+    if (n === 1) {
+      try {
+        const settingsBtn = page
+          .locator('button,[role=button],a')
+          .filter({ hasText: /^(设置|Settings)$/i })
+          .or(page.locator('[aria-label*="设置"],[aria-label*="Settings"]'))
+          .first();
+        if (await settingsBtn.isVisible({ timeout: 2500 })) {
+          await settingsBtn.click();
+          const sw = page.locator('[data-slot="settings.section"] [role="switch"]').first();
+          await sw.waitFor({ timeout: 5000 });
+          await sw.click();
+          await page.getByText('偏好已保存', { exact: false }).waitFor({ timeout: 4000 });
+          await page.screenshot({ path: join(home, 'settings-' + n + '.png') });
+          settingsVerified = true;
+        }
+      } catch (err) {
+        console.log('settings probe skipped/incomplete:', err.message.slice(0, 200));
+      }
+    }
+    console.log('boot ' + n + ' verified', { settingsVerified });
   } finally {
     writeFileSync(join(home, 'run-' + n + '.log'), log.replace(/token=[^\s]+/g, 'token=[redacted]'));
     console.log(

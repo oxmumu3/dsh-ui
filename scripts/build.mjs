@@ -67,3 +67,22 @@ fs.writeFileSync(
     .replace('/* CSS */', () => css + read('studio/studio.css'))
     .replace('/* JS */', () => script.replace(/<\/script/gi, '<\\/script')),
 );
+fs.writeFileSync(
+  'docs/index.html',
+  [
+    '<!doctype html>',
+    '<html lang="zh-CN">',
+    '<head>',
+    '  <meta charset="utf-8" />',
+    '  <meta name="viewport" content="width=device-width, initial-scale=1" />',
+    '  <title>dsh-ui · DeepSeek Harness 规则与快照检查器</title>',
+    '  <meta http-equiv="refresh" content="0; url=./playground.html" />',
+    '  <script>location.replace("./playground.html");</script>',
+    '</head>',
+    '<body>',
+    '  <p><a href="./playground.html">打开 dsh-ui 规则与快照检查器在线演示</a></p>',
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n'),
+);
