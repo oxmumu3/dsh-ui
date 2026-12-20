@@ -13,13 +13,19 @@ export function createSwitch({ checked = false, disabled = false, ariaLabel, id,
       'aria-checked': state ? 'true' : 'false',
       'aria-label': ariaLabel,
       onClick: () => {
-        if (disabled) return;
+        if (btn.disabled) return;
         state = !state;
         btn.setAttribute('aria-checked', state ? 'true' : 'false');
         if (typeof onChange === 'function') onChange(state);
       },
     },
-    el('span', { className: 'dui-switch-thumb', 'aria-hidden': 'true' })
+    el('span', { className: 'dui-switch-thumb', 'aria-hidden': 'true' }),
   );
+  btn.setChecked = (next) => {
+    state = Boolean(next);
+    btn.setAttribute('aria-checked', state ? 'true' : 'false');
+    return state;
+  };
+  btn.getChecked = () => state;
   return btn;
 }

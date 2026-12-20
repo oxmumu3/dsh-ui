@@ -4,6 +4,9 @@
 export function createSegmentedControl(React) {
   const h = React.createElement;
   return function SegmentedControl({ options = [], value, ariaLabel = '选项切换', onChange }) {
+    const matchedIdx = options.findIndex((opt) => opt.value === value);
+    const focusableIdx = matchedIdx >= 0 ? matchedIdx : 0;
+
     const handleKeyDown = (idx, e) => {
       if (!options.length) return;
       let next = idx;
@@ -13,7 +16,7 @@ export function createSegmentedControl(React) {
       else if (e.key === 'End') next = options.length - 1;
       else return;
       e.preventDefault();
-      e.currentTarget.parentElement.children[next]?.focus();
+      e.currentTarget.parentElement?.children?.[next]?.focus();
       if (typeof onChange === 'function') onChange(options[next].value);
     };
 
@@ -30,13 +33,13 @@ export function createSegmentedControl(React) {
             role: 'radio',
             className: 'dui-seg-item',
             'aria-checked': active ? 'true' : 'false',
-            tabIndex: active ? 0 : -1,
+            tabIndex: idx === focusableIdx ? 0 : -1,
             onClick: () => typeof onChange === 'function' && onChange(opt.value),
             onKeyDown: (e) => handleKeyDown(idx, e),
           },
-          opt.label
+          opt.label,
         );
-      })
+      }),
     );
   };
 }

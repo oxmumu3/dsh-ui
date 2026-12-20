@@ -78,3 +78,51 @@ test('--version prints only the installed version so projects can gate 2.6 featu
   assert.equal(result.status, 0);
   assert.equal(result.stdout.trim(), JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'))).version);
 });
+
+test('journey --check validates both prefix/trailing flag orders and rejects missing file', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-ui-journey-cli-'));
+  try {
+    const cli = path.join(ROOT, 'bin/dsh-ui.mjs');
+    // Bare `journey --check` in empty dir must exit 2 instead of scaffolding false green
+    const missing = spawnSync(process.execPath, [cli, 'journey', '--check'], { cwd: tmp, encoding: 'utf8' });
+    assert.equal(missing.status, 2);
+    assert.match(missing.stderr, /Expected a journey\.json file for --check/);
+
+    const badFile = path.join(tmp, 'bad.json');
+    fs.writeFileSync(
+      badFile,
+      JSON.stringify({
+        schema: 'dsh-ui/journey/1',
+        slot: 'sidebar.right.pane.tab',
+        commitment: 'local-reversible',
+        firstOpen: 'real-or-labeled-sample',
+        inheritedContext: ['host.theme'],
+        inputs: [],
+        dialogs: [{ reason: 'irreversible-consequence' }],
+      }),
+    );
+
+    // Trailing `--check` after positional path must exit 1
+    const trailing = spawnSync(process.execPath, [cli, 'journey', badFile, '--check'], { encoding: 'utf8' });
+    assert.equal(trailing.status, 1, trailing.stdout);
+    assert.equal(JSON.parse(trailing.stdout).ok, false);
+
+    // Leading `--check <file>` must exit 1
+    const leading = spawnSync(process.execPath, [cli, 'journey', '--check', badFile], { encoding: 'utf8' });
+    assert.equal(leading.status, 1, leading.stdout);
+    assert.equal(JSON.parse(leading.stdout).ok, false);
+
+    // Default `./journey.json` picked up by bare `journey --check`
+    execFileSyncSafe(cli, ['journey', '--slot', 'sidebar.right.pane.tab', '--out', path.join(tmp, 'journey.json')]);
+    const cwdCheck = spawnSync(process.execPath, [cli, 'journey', '--check'], { cwd: tmp, encoding: 'utf8' });
+    assert.equal(cwdCheck.status, 0, cwdCheck.stderr);
+    assert.equal(JSON.parse(cwdCheck.stdout).ok, true);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+function execFileSyncSafe(cli, args) {
+  const res = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
+  assert.equal(res.status, 0, res.stderr || res.stdout);
+}

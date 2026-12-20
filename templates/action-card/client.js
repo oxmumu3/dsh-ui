@@ -148,12 +148,14 @@
   // registry/dom/button.js
   function createButton({
     label = "Button",
+    children = null,
     variant = "secondary",
     size = "md",
     iconOnly = !1,
     disabled = !1,
     loading = !1,
     passiveState = null,
+    type = "button",
     ariaLabel,
     onClick
   } = {}) {
@@ -167,7 +169,7 @@
     return el(
       "button",
       {
-        type: "button",
+        type,
         className: cls,
         disabled: isDisabled,
         "aria-disabled": isDisabled ? "true" : void 0,
@@ -175,14 +177,13 @@
         "aria-label": ariaLabel || (iconOnly && typeof label == "string" ? label : void 0),
         onClick: isDisabled ? void 0 : onClick
       },
-      passiveState || (loading ? "处理中…" : label)
+      passiveState || (loading ? "处理中…" : children ?? label)
     );
   }
 
   // registry/dom/segmented-control.js
   function createSegmentedControl({ options = [], value, ariaLabel = "选项切换", onChange } = {}) {
-    let buttons = [];
-    return el(
+    let buttons = [], matchedIdx = options.findIndex((opt) => opt.value === value), focusableIdx = matchedIdx >= 0 ? matchedIdx : 0, root = el(
       "div",
       { className: "dui-seg", role: "radiogroup", "aria-label": ariaLabel },
       options.map((opt, idx) => {
@@ -193,7 +194,7 @@
             role: "radio",
             className: "dui-seg-item",
             "aria-checked": active ? "true" : "false",
-            tabindex: active ? "0" : "-1",
+            tabindex: idx === focusableIdx ? "0" : "-1",
             onClick: () => {
               buttons.forEach((b, i) => {
                 let sel = i === idx;
@@ -201,13 +202,16 @@
               }), typeof onChange == "function" && onChange(opt.value);
             },
             onKeydown: (e) => {
+              if (!options.length) return;
               let next = idx;
               if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (idx + 1) % options.length;
               else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (idx - 1 + options.length) % options.length;
               else if (e.key === "Home") next = 0;
               else if (e.key === "End") next = options.length - 1;
               else return;
-              e.preventDefault(), buttons[next]?.click(), buttons[next]?.focus();
+              e.preventDefault();
+              let wasConnected = root.isConnected, nextBtn = buttons[next];
+              nextBtn?.click(), nextBtn && (!wasConnected || nextBtn.isConnected) && nextBtn.focus();
             }
           },
           opt.label
@@ -215,6 +219,7 @@
         return buttons.push(btn), btn;
       })
     );
+    return root;
   }
 
   // registry/dom/switch.js
@@ -230,12 +235,12 @@
         "aria-checked": state ? "true" : "false",
         "aria-label": ariaLabel,
         onClick: () => {
-          disabled || (state = !state, btn.setAttribute("aria-checked", state ? "true" : "false"), typeof onChange == "function" && onChange(state));
+          btn.disabled || (state = !state, btn.setAttribute("aria-checked", state ? "true" : "false"), typeof onChange == "function" && onChange(state));
         }
       },
       el("span", { className: "dui-switch-thumb", "aria-hidden": "true" })
     );
-    return btn;
+    return btn.setChecked = (next) => (state = !!next, btn.setAttribute("aria-checked", state ? "true" : "false"), state), btn.getChecked = () => state, btn;
   }
 
   // registry/dom/settings-row.js
@@ -271,25 +276,25 @@
       "div",
       { className: "dui-trace" },
       steps.map((step) => {
-        let open = !1, detail = step.detail ? el("div", { className: "dui-trace-detail", style: "display:none" }, step.detail) : null, trigger = el(
+        let open = !1, hasDetail = !!step.detail, detail = hasDetail ? el("div", { className: "dui-trace-detail", style: "display:none" }, step.detail) : null, rowBody = [
+          el("span", { className: "dui-trace-left" }, [
+            createStatusIndicator({ state: step.state || "idle", label: step.stateLabel }),
+            el("span", { className: "dui-trace-title" }, step.title)
+          ]),
+          step.duration ? el("span", { className: "dui-meta-num" }, step.duration) : null
+        ], header = hasDetail ? el(
           "button",
           {
             type: "button",
             className: "dui-trace-trigger",
-            "aria-expanded": detail ? "false" : void 0,
+            "aria-expanded": "false",
             onClick: () => {
-              detail && (open = !open, detail.style.display = open ? "block" : "none", trigger.setAttribute("aria-expanded", open ? "true" : "false"));
+              open = !open, detail.style.display = open ? "block" : "none", header.setAttribute("aria-expanded", open ? "true" : "false");
             }
           },
-          [
-            el("span", { className: "dui-trace-left" }, [
-              createStatusIndicator({ state: step.state || "idle", label: step.stateLabel || step.state || "idle" }),
-              el("span", { className: "dui-trace-title" }, step.title)
-            ]),
-            step.duration ? el("span", { className: "dui-meta-num" }, step.duration) : null
-          ]
-        );
-        return el("div", { className: "dui-trace-step" }, [trigger, detail]);
+          rowBody
+        ) : el("div", { className: "dui-trace-trigger dui-trace-trigger--static" }, rowBody);
+        return el("div", { className: "dui-trace-step" }, [header, detail]);
       })
     );
   }
@@ -434,7 +439,7 @@
           return ctx.effect(() => {
             let style = document.createElement("style");
             return style.textContent = `/**
- * dsh-ui tokens (v2.6.0)
+ * dsh-ui tokens (v2.7.0)
  * Tier 1: Host bridge (--dsw-alias-*, --dsh-content-font-size, --dsh-hairline-width, --dsh-frame-*)
  * Tier 2: Semantic plugin surface tokens (--dui-*) with standalone Light & Dark WCAG AA fallbacks
  * Tier 3: Optional skin ([data-dui-skin="paper"]) and density ([data-dui-density="compact"])
@@ -514,7 +519,7 @@
   --dui-warn: var(--dsw-alias-state-warn-label, #9c5608);
   --dui-warn-soft: var(--dsw-alias-state-warn-tertiary, #fef5e7);
   --dui-danger: var(--dsw-alias-state-error-primary, #c81e1e);
-  --dui-danger-soft: rgba(200, 30, 30, 0.08);
+  --dui-danger-soft: var(--dsw-alias-state-error-tertiary, rgba(200, 30, 30, 0.08));
   --dui-done: var(--dsw-alias-state-done-primary, #6d28d9);
   --dui-idle: var(--dsw-alias-state-idle-primary, #6b7280);
   --dui-switch-thumb: var(--dsw-alias-switch-thumb, #ffffff);
@@ -558,11 +563,13 @@ body[data-ds-dark-theme] .dui-root,
   --dui-border: var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.12));
   --dui-border-subtle: var(--dsw-alias-border-l1, rgba(255, 255, 255, 0.07));
   --dui-border-strong: var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.20));
+  --dui-border-selected: var(--dsw-alias-border-selected, #6b7280);
 
   --dui-primary: var(--dsw-alias-button-primary-fill, #f9fafb);
   --dui-primary-hover: var(--dsw-alias-button-primary-hover, #ebedf2);
   --dui-primary-dimmed: var(--dsw-alias-button-primary-dimmed, #353638);
   --dui-on-primary: var(--dsw-alias-label-primary-inverted, #0f1115);
+  --dui-on-color: var(--dsw-alias-label-on-color, #ffffff);
 
   --dui-interactive-hover: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.08));
   --dui-interactive-active: var(--dsw-alias-interactive-bg-active, rgba(255, 255, 255, 0.14));
@@ -574,14 +581,16 @@ body[data-ds-dark-theme] .dui-root,
   --dui-warn: var(--dsw-alias-state-warn-secondary, #f7ad31);
   --dui-warn-soft: var(--dsw-alias-state-warn-tertiary, #27241f);
   --dui-danger: var(--dsw-alias-state-error-primary, #f25a5a);
-  --dui-danger-soft: rgba(242, 90, 90, 0.14);
+  --dui-danger-soft: var(--dsw-alias-state-error-tertiary, rgba(242, 90, 90, 0.14));
   --dui-done: var(--dsw-alias-state-done-primary, #a78bfa);
+  --dui-idle: var(--dsw-alias-state-idle-primary, #9ca3af);
   --dui-switch-thumb: var(--dsw-alias-switch-thumb, #adb2b8);
 
   --dui-toast-bg: var(--dsw-alias-toast-bg, #2e3138);
   --dui-toast-ink: var(--dsw-alias-toast-label, #ffffff);
   --dui-toast-action: var(--dui-toast-ink);
   --dui-tooltip-bg: var(--dsw-alias-tooltip-bg, #2e3138);
+  --dui-tooltip-ink: var(--dsw-alias-tooltip-label, #ffffff);
   --dui-code-bg: var(--dsw-alias-markdown-code-block, #1b1c1f);
   --dui-code-inline-bg: var(--dsw-alias-markdown-inline-code, #292929);
 }
@@ -637,7 +646,7 @@ body[data-ds-dark-theme] .dui-root[data-dui-skin="paper"],
 }
 
 /**
- * dsh-ui component styles (v2.6.0)
+ * dsh-ui component styles (v2.7.0)
  * - Zero-specificity reset inside :where(.dui-root)
  * - Container queries (@container) for DSH split-pane responsiveness
  * - Two-level button specificity to survive global button{padding:0} resets
@@ -810,7 +819,6 @@ body[data-ds-dark-theme] .dui-root[data-dui-skin="paper"],
 .dui-link:hover {
   color: var(--dui-link);
   text-decoration: underline;
-  text-decoration: underline;
 }
 
 /* 5. Button: two-level class specificity survives global button resets */
@@ -891,7 +899,7 @@ body[data-ds-dark-theme] .dui-root[data-dui-skin="paper"],
 .dui-btn.dui-btn--danger {
   background: var(--dui-danger-soft);
   color: var(--dui-danger);
-  border-color: rgba(200, 30, 30, 0.24);
+  border-color: color-mix(in srgb, var(--dui-danger) 28%, transparent);
 }
 
 .dui-btn.dui-btn--danger:hover:not(:disabled) {
@@ -909,12 +917,20 @@ body[data-ds-dark-theme] .dui-root[data-dui-skin="paper"],
 .dui-btn.dui-btn--base:focus-visible,
 .dui-seg-item:focus-visible,
 .dui-tab:focus-visible,
+.dui-row--interactive[role="button"]:focus-visible,
 .dui-row-main[role="button"]:focus-visible,
+.dui-trace-trigger:focus-visible,
 .dui-switch:focus-visible,
 .dui-input:focus-visible,
 .dui-textarea:focus-visible {
   outline: var(--dui-focus-width) solid var(--dui-focus-ring);
   outline-offset: 2px;
+}
+
+.dui-list .dui-row--interactive[role="button"]:focus-visible,
+.dui-list .dui-row-main[role="button"]:focus-visible,
+.dui-trace .dui-trace-trigger:focus-visible {
+  outline-offset: -2px;
 }
 
 html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
@@ -1420,14 +1436,14 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
 
 /* 15. Feedback: Toast (Undo), EmptyState (zero hype), Skeleton */
 .dui-toast {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
+  position: sticky;
+  bottom: 12px;
+  margin-inline-start: auto;
   z-index: 40;
   display: flex;
   align-items: center;
   gap: var(--dui-space-3);
-  max-width: min(420px, calc(100vw - 32px));
+  max-width: min(420px, 100%);
   padding: 10px 14px;
   border-radius: var(--dui-radius-md);
   background: var(--dui-toast-bg);
@@ -1567,7 +1583,11 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
   transition: background-color var(--dui-dur-fast) var(--dui-ease);
 }
 
-.dui-trace-trigger:hover {
+.dui-trace-trigger--static {
+  cursor: default;
+}
+
+.dui-trace-trigger:not(.dui-trace-trigger--static):hover {
   background: var(--dui-surface-hover);
 }
 
@@ -1728,8 +1748,8 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
   transition: opacity var(--dui-dur-fast) var(--dui-ease);
 }
 
-.dui-tooltip-wrap:hover .dui-tooltip-bubble,
-.dui-tooltip-wrap:focus-within .dui-tooltip-bubble {
+.dui-tooltip-wrap:hover:not([data-dismissed="true"]) .dui-tooltip-bubble,
+.dui-tooltip-wrap:focus-within:not([data-dismissed="true"]) .dui-tooltip-bubble {
   opacity: 1;
 }
 
@@ -1741,7 +1761,7 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
 }
 
 /* Container queries for real DSH Electron split-pane / rightbar responsiveness */
-@container dui-panel (max-width: 640px) {
+@container (max-width: 640px) {
   .dui-panel-scroll {
     padding: var(--dui-space-4);
     gap: var(--dui-space-4);
@@ -1755,7 +1775,7 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
   }
 }
 
-@container dui-panel (max-width: 420px) {
+@container (max-width: 420px) {
   .dui-settings-row {
     flex-direction: column;
     align-items: stretch;
@@ -1850,8 +1870,8 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
 .dui-host-panel > small {display:block;padding:14px 16px 0;color:var(--dui-ink-2)}
 `, document.head.append(style), () => style.remove();
           }), registerBody(ctx, React);
-          let storage;
-          try {
+          let storage = typeof ctx.get == "function" ? ctx.get("hostStore") || ctx.get("storage") : ctx.hostStore || ctx.storage;
+          if (!storage) try {
             storage = window.localStorage;
           } catch {
           }

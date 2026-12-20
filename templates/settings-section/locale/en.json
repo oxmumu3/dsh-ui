@@ -1,6 +1,4 @@
 {
-  "title": "Extension Preferences",
-  "precheck": "Background pre-check",
-  "density": "Output detail",
-  "token": "Service token"
+  "title": "Rule Inspector Sample",
+  "onlyErrors": "Issues only"
 }

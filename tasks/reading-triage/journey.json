@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ui/journey/1",
+  "slot": "sidebar.right.pane.tab",
+  "commitment": "local-reversible",
+  "firstOpen": "real-or-labeled-sample",
+  "inheritedContext": [
+    "host.theme",
+    "host.locale",
+    "workspace.active"
+  ],
+  "inputs": [],
+  "dialogs": [],
+  "claims": [
+    {
+      "match": "已读",
+      "authority": "hostStore"
+    }
+  ]
+}

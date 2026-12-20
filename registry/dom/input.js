@@ -34,13 +34,23 @@ export function createTextarea({ label, hint, id, value = '', placeholder = '', 
   ]);
 }
 
-export function createSearchField({ label, id, value = '', placeholder = '搜索…', shortcut = '⌘K', onChange, onClear } = {}) {
+export function createSearchField({
+  label,
+  id,
+  value = '',
+  placeholder = '搜索…',
+  shortcut = '⌘K',
+  disabled = false,
+  onChange,
+  onClear,
+} = {}) {
   const input = el('input', {
     id,
     type: 'search',
     className: 'dui-input',
     value,
     placeholder,
+    disabled,
     onInput: (e) => {
       syncSuffix();
       if (typeof onChange === 'function') onChange(e.target.value, e);
@@ -49,7 +59,7 @@ export function createSearchField({ label, id, value = '', placeholder = '搜索
   const suffix = el('div', { className: 'dui-input-suffix' });
   function syncSuffix() {
     suffix.innerHTML = '';
-    if (input.value) {
+    if (input.value && !disabled) {
       suffix.appendChild(
         el(
           'button',
@@ -62,10 +72,11 @@ export function createSearchField({ label, id, value = '', placeholder = '搜索
               syncSuffix();
               if (onClear) onClear();
               else if (onChange) onChange('');
+              input.focus();
             },
           },
-          '清空'
-        )
+          '清空',
+        ),
       );
     } else if (shortcut) {
       suffix.appendChild(el('kbd', { className: 'dui-kbd' }, shortcut));

@@ -13,30 +13,40 @@ export function countGraphemeUnits(text = '') {
 export function createActionCard(React) {
   const h = React.createElement;
   return function ActionCard({
-    title,
+    title = '',
     summary = '',
     scope = '',
     confirmLabel = '执行建议',
     dismissLabel = '暂不需要',
     decision = null,
+    loading = false,
+    disabled = false,
     onConfirm,
     onDismiss,
+    body = null,
     children,
   }) {
     const [expanded, setExpanded] = React.useState(false);
-    const needsFold = countGraphemeUnits(summary) > 260;
-    const shownSummary = !needsFold || expanded ? summary : `${summary.slice(0, 120)}…`;
+    const text = String(summary || '');
+    const needsFold = countGraphemeUnits(text) > 260;
+    const shownSummary = !needsFold || expanded ? text : `${Array.from(text).slice(0, 120).join('')}…`;
+    const content = children !== undefined && children !== null ? children : body;
+    const isLocked = Boolean(disabled || loading);
 
     return h(
       'section',
-      { className: 'dui-action-card', 'aria-label': title },
+      {
+        className: 'dui-action-card',
+        'aria-label': title ? String(title) : undefined,
+        'aria-busy': loading ? 'true' : undefined,
+      },
       h(
         'div',
         { className: 'dui-action-card-head' },
         h('h3', { className: 'dui-action-card-title' }, title),
-        decision ? h('span', { className: 'dui-action-card-decision' }, decision) : null
+        decision ? h('span', { className: 'dui-action-card-decision' }, decision) : null,
       ),
-      summary
+      text
         ? h(
             'div',
             { className: 'dui-action-card-summary' },
@@ -49,13 +59,13 @@ export function createActionCard(React) {
                     className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm',
                     onClick: () => setExpanded(!expanded),
                   },
-                  expanded ? '收起' : '展开详情'
+                  expanded ? '收起' : '展开详情',
                 )
-              : null
+              : null,
           )
         : null,
       scope ? h('div', { className: 'dui-approval-scope' }, scope) : null,
-      children,
+      content,
       !decision
         ? h(
             'div',
@@ -69,9 +79,11 @@ export function createActionCard(React) {
                     {
                       type: 'button',
                       className: 'dui-btn dui-btn--base dui-btn--ghost',
-                      onClick: onDismiss,
+                      disabled: isLocked,
+                      'aria-disabled': isLocked ? 'true' : undefined,
+                      onClick: isLocked ? undefined : onDismiss,
                     },
-                    dismissLabel
+                    dismissLabel,
                   )
                 : null,
               onConfirm
@@ -80,14 +92,17 @@ export function createActionCard(React) {
                     {
                       type: 'button',
                       className: 'dui-btn dui-btn--base dui-btn--primary',
-                      onClick: onConfirm,
+                      disabled: isLocked,
+                      'aria-disabled': isLocked ? 'true' : undefined,
+                      'aria-busy': loading ? 'true' : undefined,
+                      onClick: isLocked ? undefined : onConfirm,
                     },
-                    confirmLabel
+                    loading ? '处理中…' : confirmLabel,
                   )
-                : null
-            )
+                : null,
+            ),
           )
-        : null
+        : null,
     );
   };
 }

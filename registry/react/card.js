@@ -3,7 +3,8 @@
  */
 export function createCard(React) {
   const h = React.createElement;
-  return function Card({ title = null, meta = null, flush = false, footer = null, className = '', children }) {
+  return function Card({ title = null, meta = null, flush = false, body = null, footer = null, className = '', children }) {
+    const content = children !== undefined && children !== null ? children : body;
     return h(
       'section',
       { className: `dui-card${flush ? ' dui-card--flush' : ''}${className ? ` ${className}` : ''}` },
@@ -12,11 +13,11 @@ export function createCard(React) {
             'div',
             { className: 'dui-card-head' },
             title ? h('h3', { className: 'dui-card-title' }, title) : h('span', null),
-            meta ? h('span', { className: 'dui-card-meta' }, meta) : null
+            meta ? h('span', { className: 'dui-card-meta' }, meta) : null,
           )
         : null,
-      children ? h('div', { className: 'dui-card-body' }, children) : null,
-      footer ? h('div', { className: 'dui-card-foot' }, footer) : null
+      content ? h('div', { className: 'dui-card-body' }, content) : null,
+      footer ? h('div', { className: 'dui-card-foot' }, footer) : null,
     );
   };
 }

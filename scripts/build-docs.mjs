@@ -105,21 +105,21 @@ export const PRIMITIVES = [
     layer: 'surfaces',
     title: 'Dialog',
     exports: ['Dialog'],
-    role: 'Native top-layer <dialog> with Esc & backdrop dismiss',
+    role: 'Native top-layer <dialog> with Esc, pointer-origin guard & focus restore',
   },
   {
     id: 'feedback',
     layer: 'surfaces',
     title: 'Toast / EmptyState / Skeleton',
     exports: ['Toast', 'EmptyState', 'Skeleton'],
-    role: 'Single undo-capable feedback layer',
+    role: 'Panel-anchored undo-capable feedback layer',
   },
   {
     id: 'action-card',
     layer: 'ai-workbench',
     title: 'ActionCard',
     exports: ['ActionCard', 'countGraphemeUnits'],
-    role: 'Conversation turn-tail decision card with CJK folding',
+    role: 'Conversation turn-tail decision card with CJK folding & loading lock',
   },
   {
     id: 'execution-trace',
@@ -149,6 +149,41 @@ export const PRIMITIVES = [
     exports: ['Tooltip', 'Kbd'],
     role: 'Token-mapped tooltip and shortcut keycaps',
   },
+  {
+    id: 'revision-controller',
+    layer: 'journey',
+    title: 'RevisionController',
+    exports: ['createRevisionController', 'useRevisionController'],
+    role: 'Headless monotonic object revision (v1->v2) & abort-epoch fence against stale overwrites',
+  },
+  {
+    id: 'transaction-gate',
+    layer: 'journey',
+    title: 'TransactionGate',
+    exports: ['createTransactionGate', 'useTransactionGate'],
+    role: 'Headless 5-state effect certainty lattice (idle/running/confirmed/unknown/failed) & single-flight lock',
+  },
+  {
+    id: 'collection-focus',
+    layer: 'journey',
+    title: 'CollectionFocus',
+    exports: ['createCollectionFocus', 'useCollectionFocus'],
+    role: 'Headless pre-exit index capture & deterministic focus handoff when list items filter out',
+  },
+  {
+    id: 'draft-store',
+    layer: 'journey',
+    title: 'DraftStore',
+    exports: ['createDraftStore', 'useDraftStore'],
+    role: 'Headless authoritative readback, dirty-draft isolation & draft-clear vs committed-undo split',
+  },
+  {
+    id: 'session-handoff',
+    layer: 'journey',
+    title: 'SessionHandoff',
+    exports: ['createSessionHandoff', 'useSessionHandoff'],
+    role: 'Headless host-session draft protection (prefilled != executed) & poll/mutation error isolation',
+  },
 ];
 
 export const TEMPLATES = [
@@ -174,6 +209,44 @@ export const TEMPLATES = [
   },
 ];
 
+export const SLOT_DEFAULTS = {
+  main: {
+    commitment: 'staged-config',
+    primitives: ['panel-shell', 'topbar', 'section', 'card', 'list-row', 'button', 'segmented-control', 'status-indicator', 'feedback'],
+    journeyPrimitives: ['revision-controller', 'transaction-gate', 'draft-store'],
+    widths: [320, 680, 760, 1080],
+    heights: [900, 565],
+  },
+  'sidebar.right.pane.tab': {
+    commitment: 'local-reversible',
+    primitives: ['section', 'segmented-control', 'list-row', 'status-indicator', 'button', 'feedback'],
+    journeyPrimitives: ['collection-focus', 'draft-store'],
+    widths: [300, 320, 400],
+    heights: [900, 565],
+  },
+  actionCards: {
+    commitment: 'external-side-effect',
+    primitives: ['action-card', 'approval-banner', 'status-indicator', 'button', 'code-snippet'],
+    journeyPrimitives: ['transaction-gate', 'revision-controller'],
+    widths: [320, 480],
+    heights: [900, 565],
+  },
+  'settings.section': {
+    commitment: 'staged-config',
+    primitives: ['section', 'settings-row', 'switch', 'input', 'button', 'status-indicator', 'feedback'],
+    journeyPrimitives: ['draft-store'],
+    widths: [320, 560],
+    heights: [900, 565],
+  },
+  'conversation.input.dock': {
+    commitment: 'session-handoff',
+    primitives: ['status-indicator', 'button', 'tooltip'],
+    journeyPrimitives: ['session-handoff', 'revision-controller'],
+    widths: [320, 680],
+    heights: [565],
+  },
+};
+
 export function buildDocs({ write = true } = {}) {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const tokenJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'tokens/tokens.json'), 'utf8'));
@@ -183,10 +256,12 @@ export function buildDocs({ write = true } = {}) {
     version: pkg.version,
     license: pkg.license,
     hostContractVersion: tokenJson.hostContractVersion,
+    slotDefaults: SLOT_DEFAULTS,
     tasks: [
       {
         id: 'inspector',
         slots: TEMPLATES.map((t) => t.slot),
+        commitment: 'external-side-effect',
         entry: 'tasks/inspector/view.js',
         model: 'tasks/inspector/model.js',
         primitives: [
@@ -203,6 +278,34 @@ export function buildDocs({ write = true } = {}) {
         requires: ['inspect', 'apply(id,expected)', 'lookup(id) for recovery'],
         widths: [300, 320, 399, 400, 480, 560, 719, 720, 1080],
         steps: ['筛选异常后仅保留冲突', '核对所改对象与新旧值', '回执丢失后只读核对', '完成后不再提供提交'],
+      },
+      {
+        id: 'reading-triage',
+        slots: ['sidebar.right.pane.tab'],
+        commitment: 'local-reversible',
+        entry: 'tasks/reading-triage/view.js',
+        model: 'tasks/reading-triage/model.js',
+        journey: 'tasks/reading-triage/journey.json',
+        primitives: [
+          'section',
+          'segmented-control',
+          'list-row',
+          'status-indicator',
+          'button',
+          'feedback',
+          'collection-focus',
+          'draft-store',
+        ],
+        fixtures: ['none', 'write-error', 'reload'],
+        acceptance: 'tasks/reading-triage/case.json',
+        requires: ['readItems() from hostStore', 'markRead(id) with storage readback'],
+        widths: [300, 320, 400],
+        steps: [
+          '默认直达未读列表（零确认弹窗、零保存按钮）',
+          '按回车标为已读后焦点自动落到下一条或空态入口',
+          '写入失败原位保留未读与焦点',
+          '冷重启读回已读状态',
+        ],
       },
     ],
     flavors: ['react', 'dom'],
@@ -241,15 +344,13 @@ export function buildDocs({ write = true } = {}) {
 
   const quickUi = [
     '# dsh-ui ' + pkg.version + ' · 创造模式速读',
-    '在源码目录用 node bin/dsh-ui.mjs，已装本地包则用 npx --no-install dsh-ui。先 context inspector --slot main。',
-    '用 template main-workbench ./sample --dry-run 查看将写入的文件。新建用 template，已有插件用 init --prefix myp --flavor dom 再 add execution-trace。不要覆盖本地修改。',
-    '在 Host 的 window.__ModuleLoader__.load 工厂内 require("react")，勿打包 React 或导入私有宿主 UI。注册随 ctx.effect 回收。检查真实 SDK 的槽位和入口。',
-    '使用 src-ui/index.js 中的实际导出。React 工厂接收共享 React，DOM 工厂直接收参数。加载 tokens 和 ui 两份 CSS，最外层加对应前缀的 root 类。',
-    '遵循 body[data-ds-dark-theme]、--dsw-alias-*、宿主字号和窗口留白。按容器布局。圆点和胶囊加 corner-shape: round。键盘移动选择也移动焦点。弹窗用 showModal。',
-    '对象、后果、唯一主动作优先。文案允许换行，图标有可访问名称，状态带文字。等待时禁用重复操作。不要虚构撤回、复制成功或完成。',
-    '宿主负责权限和幂等。未确认时保留操作 ID 并读回，禁止自动重写。处理 decision 和失效卡片。示例数据要明确标注。',
-    '先 check <dir>。可信任的本地页面用 scan index.html --trust 查宽窄/明暗/对比度，有交互用例再用 audit case.json --trust 按失败步骤最小修复并复跑。未跑宿主或交互时显式报告。',
-    '生成的模板内含 tasks/inspector 源码与 case.json。按生成目录 DESIGN.md 说明安装开发依赖。在生成目录运行 node prepare.mjs，再 audit case.json --trust。核对 rows[].resources 中 client.js 的 SHA-256。docs/inspector.case.json 仅验上游演示。',
+    '在源码目录用 node bin/dsh-ui.mjs，已装本地包用 npx --no-install dsh-ui。写界面前先跑 journey --slot <slot> --commitment <level> --out journey.json 做减法，或用 context --archetype <triage|config|co-creation|handoff|external-effect> --slot <slot>。',
+    '新建用 template <id> ./sample，生成的模板内可直接 add <ids...|journey> 增量取用原语；自定义目录可改 dsh-ui.config.json 的 entry。已有插件用 init --prefix myp --flavor dom|react 再 add journey button。不覆盖本地修改。',
+    '在 Host 的 window.__ModuleLoader__.load 工厂内 require("react")，勿打包 React 或导入私有宿主 UI。注册随 ctx.effect 回收。样式遵循 body[data-ds-dark-theme]、--dsw-alias-*、@container 与 corner-shape: round。弹窗用 showModal。',
+    '写界面前四条旅程铁律：① 宿主/会话已有上下文自动继承，严禁空白配置墙或反问已知参数；② local-reversible（如标已读/筛选/常规批更）零确认弹窗，列表项移除后焦点自动交接到下一项或空态按钮（禁跌落 body）；③ staged-config / 改口方案在同一对象 ID 上递增 rev，区分「清草稿」与「撤回已确认版本」（回滚不继承执行授权），stop/新 rev 拦截迟到回执；④ external-side-effect / session-handoff 严禁乐观谎报（预填草稿 != 已执行，保护用户已有未发草稿；回执丢失进 unknown 只读核对、禁盲目重发；轮询报错与写操作报错分通道隔离）。',
+    '5 个可选零依赖旅程原语（dsh-ui add journey，亦可用自有状态管理参加黑盒验收）：revision-controller（rev+AbortFence）、transaction-gate（5 态回执锁）、collection-focus（移除前索引锚定焦点）、draft-store（读回验真+草稿/已提交分离）、session-handoff（会话预填保护+双错误通道）。',
+    '分层验证：check <dir> 毫秒级纯静态与 journey.json 校验；scan index.html --trust 查 5 宽×明暗对比度/无障碍名（双滚动、多输入框、省略号归入 review[] 不误杀）；audit case.json --trust 执行行为断言，并在 2.7 旅程模式下自动注入冷重载读回（禁裸 localStorage 假持久化）、写失败回滚、0ms 双击幂等、丢回执冻结、迟到 v1 拦截、565px 防盲点确认与交互后暗色对比度检查。未测真实宿主/大模型语义/真人首用时显式报告 not-tested。',
+    '生成模板在目录内运行 node prepare.mjs，再 audit case.json --trust，核对 clientHash 与 rows[].resources["client.js"]。docs/inspector.case.json 仅验上游演示。',
     '## 任务',
     ...registry.tasks.map((t) => [t.id, t.entry, t.acceptance, t.steps.join(' → ')].join(' · ')),
     '## 模板',

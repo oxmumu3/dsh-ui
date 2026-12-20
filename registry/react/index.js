@@ -18,9 +18,14 @@ import { createExecutionTrace } from './execution-trace.js';
 import { createApprovalBanner } from './approval-banner.js';
 import { createCodeSnippet, maskSecret } from './code-snippet.js';
 import { createTooltip } from './tooltip.js';
+import { createRevisionController } from './revision-controller.js';
+import { createTransactionGate } from './transaction-gate.js';
+import { createCollectionFocus } from './collection-focus.js';
+import { createDraftStore } from './draft-store.js';
+import { createSessionHandoff } from './session-handoff.js';
 
 /**
- * Instantiate all 20 dsh-ui Host-React primitives using the host's shared `React`.
+ * Instantiate all dsh-ui Host-React visual & headless journey primitives using the host's shared `React`.
  * Never bundle a duplicate React runtime in DSH plugins.
  */
 export function createDshUiReact(React) {
@@ -30,6 +35,11 @@ export function createDshUiReact(React) {
   const { Toast, EmptyState, Skeleton } = createFeedback(React);
   const { CodeSnippet, KeyValueList } = createCodeSnippet(React);
   const { Tooltip, Kbd } = createTooltip(React);
+  const useRevisionController = createRevisionController(React);
+  const useTransactionGate = createTransactionGate(React);
+  const useCollectionFocus = createCollectionFocus(React);
+  const useDraftStore = createDraftStore(React);
+  const useSessionHandoff = createSessionHandoff(React);
 
   return {
     PanelShell: createPanelShell(React),
@@ -60,6 +70,16 @@ export function createDshUiReact(React) {
     KeyValueList,
     Tooltip,
     Kbd,
+    useRevisionController,
+    useTransactionGate,
+    useCollectionFocus,
+    useDraftStore,
+    useSessionHandoff,
+    createRevisionController: useRevisionController.create,
+    createTransactionGate: useTransactionGate.create,
+    createCollectionFocus: useCollectionFocus.create,
+    createDraftStore: useDraftStore.create,
+    createSessionHandoff: useSessionHandoff.create,
     maskSecret,
     countGraphemeUnits,
   };
@@ -86,6 +106,11 @@ export {
   createApprovalBanner,
   createCodeSnippet,
   createTooltip,
+  createRevisionController,
+  createTransactionGate,
+  createCollectionFocus,
+  createDraftStore,
+  createSessionHandoff,
   maskSecret,
   countGraphemeUnits,
 };

@@ -17,8 +17,8 @@ window.__ModuleLoader__.load({
           return ()=>style.remove();
         });
         if(SLOT==='actionCards') return registerBody(ctx,React);
-        let storage;
-        try{storage=window.localStorage;}catch{/* Optional in isolated previews. */}
+        let storage=typeof ctx.get==='function'?(ctx.get('hostStore')||ctx.get('storage')):(ctx.hostStore||ctx.storage);
+        if(!storage) try{storage=window.localStorage;}catch{/* Optional in isolated previews. */}
         const store=createInspector(demoAdapter({storage,key:PLUGIN_ID+'.sample.v2'}));
         function Panel() {
           const ref=React.useRef(null);

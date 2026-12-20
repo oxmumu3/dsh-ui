@@ -1,5 +1,5 @@
 /**
- * dsh-ui component styles (v2.6.0)
+ * dsh-ui component styles (v2.7.0)
  * - Zero-specificity reset inside :where(.dui-root)
  * - Container queries (@container) for DSH split-pane responsiveness
  * - Two-level button specificity to survive global button{padding:0} resets
@@ -172,7 +172,6 @@
 .dui-link:hover {
   color: var(--dui-link);
   text-decoration: underline;
-  text-decoration: underline;
 }
 
 /* 5. Button: two-level class specificity survives global button resets */
@@ -253,7 +252,7 @@
 .dui-btn.dui-btn--danger {
   background: var(--dui-danger-soft);
   color: var(--dui-danger);
-  border-color: rgba(200, 30, 30, 0.24);
+  border-color: color-mix(in srgb, var(--dui-danger) 28%, transparent);
 }
 
 .dui-btn.dui-btn--danger:hover:not(:disabled) {
@@ -271,12 +270,20 @@
 .dui-btn.dui-btn--base:focus-visible,
 .dui-seg-item:focus-visible,
 .dui-tab:focus-visible,
+.dui-row--interactive[role="button"]:focus-visible,
 .dui-row-main[role="button"]:focus-visible,
+.dui-trace-trigger:focus-visible,
 .dui-switch:focus-visible,
 .dui-input:focus-visible,
 .dui-textarea:focus-visible {
   outline: var(--dui-focus-width) solid var(--dui-focus-ring);
   outline-offset: 2px;
+}
+
+.dui-list .dui-row--interactive[role="button"]:focus-visible,
+.dui-list .dui-row-main[role="button"]:focus-visible,
+.dui-trace .dui-trace-trigger:focus-visible {
+  outline-offset: -2px;
 }
 
 html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
@@ -782,14 +789,14 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
 
 /* 15. Feedback: Toast (Undo), EmptyState (zero hype), Skeleton */
 .dui-toast {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
+  position: sticky;
+  bottom: 12px;
+  margin-inline-start: auto;
   z-index: 40;
   display: flex;
   align-items: center;
   gap: var(--dui-space-3);
-  max-width: min(420px, calc(100vw - 32px));
+  max-width: min(420px, 100%);
   padding: 10px 14px;
   border-radius: var(--dui-radius-md);
   background: var(--dui-toast-bg);
@@ -929,7 +936,11 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
   transition: background-color var(--dui-dur-fast) var(--dui-ease);
 }
 
-.dui-trace-trigger:hover {
+.dui-trace-trigger--static {
+  cursor: default;
+}
+
+.dui-trace-trigger:not(.dui-trace-trigger--static):hover {
   background: var(--dui-surface-hover);
 }
 
@@ -1090,8 +1101,8 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
   transition: opacity var(--dui-dur-fast) var(--dui-ease);
 }
 
-.dui-tooltip-wrap:hover .dui-tooltip-bubble,
-.dui-tooltip-wrap:focus-within .dui-tooltip-bubble {
+.dui-tooltip-wrap:hover:not([data-dismissed="true"]) .dui-tooltip-bubble,
+.dui-tooltip-wrap:focus-within:not([data-dismissed="true"]) .dui-tooltip-bubble {
   opacity: 1;
 }
 
@@ -1103,7 +1114,7 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
 }
 
 /* Container queries for real DSH Electron split-pane / rightbar responsiveness */
-@container dui-panel (max-width: 640px) {
+@container (max-width: 640px) {
   .dui-panel-scroll {
     padding: var(--dui-space-4);
     gap: var(--dui-space-4);
@@ -1117,7 +1128,7 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
   }
 }
 
-@container dui-panel (max-width: 420px) {
+@container (max-width: 420px) {
   .dui-settings-row {
     flex-direction: column;
     align-items: stretch;

@@ -77,13 +77,13 @@ function guide() {
     slot==='settings.section'?'验证开关与保存结果一致。':'先筛选异常，模拟写入后丢失回执，核对新目录，确认只提交一次。';
   const files=slot==='actionCards'?'tasks/inspector/proposal.js':'tasks/inspector/model.js 和 view.js';
   const notes='为 DeepSeek Harness 制作'+name+'。在空目录用 dsh-ui '+registry.version+' 生成 '+template.id+
-    '。先读生成目录中的 DESIGN.md，编辑 '+files+'，保留宿主 React 和卸载清理。'+task+
+    '。先读生成目录中的 DESIGN.md，用 dsh-ui journey 核对减法契约，编辑 '+files+'，保留宿主 React 和卸载清理。'+task+
     '审阅本地代码后，在生成目录运行 node prepare.mjs 和 npx --no-install dsh-ui audit case.json --trust。换成真实业务后变更用例并复跑，分别报告本地模拟和真实宿主的验证结果。';
   const body=$('#handoff');
   body.replaceChildren(el('h2',{},name+' · '+template.id),el('p',{},template.summary+'。'+task),
     el('h2',{},'交给创造模式'),ui.createCodeSnippet({code:notes,language:'任务说明'}),
-    el('h2',{},'在自己的项目里生成'),el('p',{},'在 npm 项目根目录运行。先将本版安装包放在该目录。若 npm 已提供 '+registry.version+'，也可用 npm install -D @oxmumu3/dsh-ui@'+registry.version+' 替换第一行。'),
-    snippet('npm install -D ./oxmumu3-dsh-ui-'+registry.version+'.tgz\n'+cli+' --version\n'+cmd+' --dry-run\n'+cmd),
+    el('h2',{},'在自己的项目里生成'),el('p',{},'在 npm 项目根目录（Node >= 22.13）运行。离线环境也可将第一行换为 npm install -D ./oxmumu3-dsh-ui-'+registry.version+'.tgz。'),
+    snippet('npm install -D @oxmumu3/dsh-ui@'+registry.version+'\n'+cli+' --version\n'+cmd+' --dry-run\n'+cmd),
     el('details',{},[el('summary',{},'已下载 dsh-ui '+registry.version+' 源码'),snippet('node bin/dsh-ui.mjs'+args+' --dry-run\nnode bin/dsh-ui.mjs'+args)]),
     el('h2',{},'验证刚生成的插件'),el('p',{},'编辑 example 下的 '+files+'。先审阅本地代码，再在项目根目录构建并验证。预览使用模拟宿主，只测试本目录的 client.js。'),
     snippet('npm install -D esbuild@0.28.2 react@19.3.1 react-dom@19.3.1 playwright@1.66.0\nnpx --no-install playwright install chromium --only-shell\nnode ./example/prepare.mjs\n'+cli+' audit ./example/case.json --trust'),
@@ -103,13 +103,25 @@ for(const b of document.querySelectorAll('.mast button')) b.onclick=()=>panel(b.
 $('#take').onclick=()=>{panel('guide');$('#guide h1').tabIndex=-1;$('#guide h1').focus();};
 
 function show(){
-  const spec=registry.primitives.find(p=>p.id===$('#primitive').value);
+  const spec=registry.primitives.find(p=>p.id===$('#primitive').value)||registry.primitives[0];
   const area=$('#live'),msg=el('p',{role:'status'});
   const say=text=>()=>msg.textContent=text;
   const btn=(label,fn)=>ui.createButton({label,onClick:fn});
   const finish=decision=>()=>{
     area.replaceChildren(ui.createActionCard({title:'检查保存目录',decision}),btn('重置示例',show),msg);
     msg.textContent='需要重新体验时，可重置示例。';
+    area.querySelector('button')?.focus();
+  };
+  const settleApproval=(decisionLabel,stateName)=>()=>{
+    area.replaceChildren(
+      ui.createCard({
+        title:'workspace.rules.json',
+        body:el('div',{},[ui.createStatusIndicator({state:stateName,label:decisionLabel})]),
+      }),
+      btn('重置示例',show),
+      msg,
+    );
+    msg.textContent=decisionLabel+' · 需要重新体验时，可重置示例。';
     area.querySelector('button')?.focus();
   };
   const demos={
@@ -133,11 +145,32 @@ function show(){
     feedback:()=>ui.createEmptyState({title:'未找到异常',description:'请尝试调整筛选条件。',actionLabel:'查看全部',onAction:say('3 条检查记录')}),
     'action-card':()=>ui.createActionCard({title:'检查保存目录',scope:'只读检查示例工作区。',confirmLabel:'开始',onConfirm:finish('示例检查完成'),onDismiss:finish('已跳过')}),
     'execution-trace':()=>ui.createExecutionTrace({steps:[{title:'读取快照',state:'done',stateLabel:'完成',detail:'workspace/snapshots'}]}),
-    'approval-banner':()=>ui.createApprovalBanner({scope:'workspace.rules.json',onApprove:say('已确认示例'),onDeny:say('已拒绝')}),
+    'approval-banner':()=>ui.createApprovalBanner({scope:'workspace.rules.json',onApprove:settleApproval('已确认示例授权','done'),onDeny:settleApproval('已拒绝示例授权','wait')}),
     'code-snippet':()=>snippet('npx --no-install dsh-ui list'),
     tooltip:()=>ui.createTooltip({target:ui.createKbd('⌘ K'),text:'打开搜索'}),
+    'revision-controller':()=>[
+      ui.createCard({title:'版本与迟到回执隔离',body:'同一对象原地演进（v1 → v2），停止或改稿后自动丢弃过期 v1 回执。'}),
+      btn('模拟改稿并拦截旧回执',say('已切至版本 v2，迟到的 v1 回执已被丢弃')),
+    ],
+    'transaction-gate':()=>[
+      ui.createCard({title:'五态回执与防重门禁',body:'回执丢失时进入待核对锁定态，禁止盲目重发副作用。'}),
+      btn('模拟回执未知',say('结果待核对 · 已锁定写入，仅允许只读查询')),
+    ],
+    'collection-focus':()=>[
+      ui.createCard({title:'列表移除焦点接续',body:'按回车将当前未读项归档后，焦点自动落到下一项或空态恢复键。'}),
+      btn('模拟按回车归档',say('当前项已移出筛选视图，焦点已移至下一项')),
+    ],
+    'draft-store':()=>[
+      ui.createCard({title:'草稿与已提交版本隔离',body:'清空或修补失败草稿不会误撤回上一版已生效方案，回退不继承旧执行许可。'}),
+      btn('模拟清空草稿',say('仅清空未提交草稿，上一版已生效记录保持不变')),
+    ],
+    'session-handoff':()=>[
+      ui.createCard({title:'会话交接与错误通道隔离',body:'预填草稿不覆盖已有输入且不伪称已发送；后台轮询不擦除写操作报错。'}),
+      btn('模拟填入会话草稿',say('草稿已填入待发送（未自动提交，原输入已保护）')),
+    ],
   };
-  area.replaceChildren(...[demos[spec.id]()].flat(),msg);
+  const renderDemo=demos[spec.id]||(()=>ui.createCard({title:spec.title,body:spec.role}));
+  area.replaceChildren(...[renderDemo()].flat(),msg);
   $('#api').replaceChildren(el('h2',{},spec.title),el('p',{},spec.role),snippet('npx --no-install dsh-ui init --flavor dom\nnpx --no-install dsh-ui add '+spec.id),
     el('p',{},'Host React · '+spec.factories.react.join(', ')),el('p',{},'DOM · '+spec.factories.dom.join(', ')));
   if(spec.id==='action-card') {

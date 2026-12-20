@@ -1,5 +1,5 @@
 {
-  "title": "Confirm Action",
-  "apply": "Apply suggestion",
-  "dismiss": "Not now"
+  "title": "Confirm Review",
+  "review": "Confirm reviewed",
+  "dismiss": "Cancel"
 }

@@ -4,6 +4,9 @@
 export function createTabs(React) {
   const h = React.createElement;
   return function Tabs({ items = [], activeId, ariaLabel = '视图切换', onChange }) {
+    const matchedIdx = items.findIndex((item) => item.id === activeId);
+    const focusableIdx = matchedIdx >= 0 ? matchedIdx : 0;
+
     const handleKeyDown = (idx, e) => {
       if (!items.length) return;
       let next = idx;
@@ -13,7 +16,7 @@ export function createTabs(React) {
       else if (e.key === 'End') next = items.length - 1;
       else return;
       e.preventDefault();
-      e.currentTarget.parentElement.children[next]?.focus();
+      e.currentTarget.parentElement?.children?.[next]?.focus();
       if (typeof onChange === 'function') onChange(items[next].id);
     };
 
@@ -30,13 +33,13 @@ export function createTabs(React) {
             role: 'tab',
             className: 'dui-tab',
             'aria-selected': selected ? 'true' : 'false',
-            tabIndex: selected ? 0 : -1,
+            tabIndex: idx === focusableIdx ? 0 : -1,
             onClick: () => typeof onChange === 'function' && onChange(item.id),
             onKeyDown: (e) => handleKeyDown(idx, e),
           },
-          item.label
+          item.label,
         );
-      })
+      }),
     );
   };
 }

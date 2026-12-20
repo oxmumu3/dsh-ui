@@ -3,7 +3,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>检查当前插件 · 本地模拟</title>
-<style>body{margin:0;font:14px/1.55 system-ui}aside{padding:12px;overflow-wrap:anywhere;background:#eef3fa;color:#284366}</style>
+<style>
+  body { margin: 0; font: 14px/1.55 system-ui; background: var(--dsw-alias-bg-primary, #ffffff); color: var(--dsw-alias-label-primary, #111827); }
+  body[data-ds-dark-theme="true"] { background: var(--dsw-alias-bg-primary, #141518); color: var(--dsw-alias-label-primary, #f3f4f6); }
+  aside { padding: 12px; overflow-wrap: anywhere; background: var(--dsw-alias-bg-secondary, #eef3fa); color: var(--dsw-alias-label-secondary, #284366); }
+  body[data-ds-dark-theme="true"] aside { background: var(--dsw-alias-bg-secondary, #1e2430); color: var(--dsw-alias-label-secondary, #cbd5e1); }
+</style>
 <aside>本地预览 · 仅使用示例数据。<span id="mode"></span>提交次数 <span id="writes">0</span></aside>
 <main id="plugin"></main>
 <script src="./.preview-host.js"></script>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>右栏阅读清单 · 本地模拟</title>
+<style>
+  body {
+    margin: 0;
+    font: 14px/1.55 system-ui, -apple-system, "PingFang SC", sans-serif;
+    background: var(--dsw-alias-bg-base, #ffffff);
+    color: var(--dsw-alias-label-primary, #111827);
+  }
+  body[data-ds-dark-theme],
+  body[data-theme="dark"] {
+    background: var(--dsw-alias-bg-base, #141518);
+    color: var(--dsw-alias-label-primary, #f3f4f6);
+  }
+  aside {
+    padding: 10px 12px;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--dsw-alias-border-l1, #d1d5db);
+    font-size: 12.5px;
+  }
+</style>
+<aside>右栏本地预览 · 零弹窗直接归档 · 写入次数 <span id="writes">0</span></aside>
+<main id="plugin"></main>
+<script src="./.preview-host.js"></script>
+<script src="./client.js"></script>
+<noscript>请先运行 prepare.mjs 构建预览脚本。</noscript>
+</html>

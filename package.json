@@ -1,6 +1,6 @@
 {
   "name": "@oxmumu3/dsh-ui",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "Host-native, zero-dependency, source-copy plugin design system and component kit for DeepSeek Harness (DSH).",
   "type": "module",
   "license": "MIT",
@@ -13,9 +13,12 @@
     "./tokens.json": "./tokens/tokens.json",
     "./styles.css": "./styles/dsh-ui.css",
     "./registry.json": "./registry.json",
+    "./static-core": "./lib/static-core.mjs",
     "./inspector": "./tasks/inspector/model.js",
     "./inspector/view": "./tasks/inspector/view.js",
-    "./inspector.css": "./tasks/inspector/style.css"
+    "./inspector.css": "./tasks/inspector/style.css",
+    "./reading-triage": "./tasks/reading-triage/model.js",
+    "./reading-triage/view": "./tasks/reading-triage/view.js"
   },
   "bin": {
     "dsh-ui": "./bin/dsh-ui.mjs"
@@ -28,6 +31,7 @@
     "QUICK-UI.md",
     "registry.json",
     "bin/",
+    "lib/",
     "tokens/",
     "styles/",
     "registry/",
@@ -45,7 +49,7 @@
     "CHANGELOG.md"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
   "scripts": {
     "build-docs": "node ./scripts/build-docs.mjs",

@@ -1,5 +1,5 @@
 /**
- * dsh-ui tokens (v2.6.0)
+ * dsh-ui tokens (v2.7.0)
  * Tier 1: Host bridge (--dsw-alias-*, --dsh-content-font-size, --dsh-hairline-width, --dsh-frame-*)
  * Tier 2: Semantic plugin surface tokens (--dui-*) with standalone Light & Dark WCAG AA fallbacks
  * Tier 3: Optional skin ([data-dui-skin="paper"]) and density ([data-dui-density="compact"])
@@ -79,7 +79,7 @@
   --dui-warn: var(--dsw-alias-state-warn-label, #9c5608);
   --dui-warn-soft: var(--dsw-alias-state-warn-tertiary, #fef5e7);
   --dui-danger: var(--dsw-alias-state-error-primary, #c81e1e);
-  --dui-danger-soft: rgba(200, 30, 30, 0.08);
+  --dui-danger-soft: var(--dsw-alias-state-error-tertiary, rgba(200, 30, 30, 0.08));
   --dui-done: var(--dsw-alias-state-done-primary, #6d28d9);
   --dui-idle: var(--dsw-alias-state-idle-primary, #6b7280);
   --dui-switch-thumb: var(--dsw-alias-switch-thumb, #ffffff);
@@ -123,11 +123,13 @@ body[data-ds-dark-theme] .dui-root,
   --dui-border: var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.12));
   --dui-border-subtle: var(--dsw-alias-border-l1, rgba(255, 255, 255, 0.07));
   --dui-border-strong: var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.20));
+  --dui-border-selected: var(--dsw-alias-border-selected, #6b7280);
 
   --dui-primary: var(--dsw-alias-button-primary-fill, #f9fafb);
   --dui-primary-hover: var(--dsw-alias-button-primary-hover, #ebedf2);
   --dui-primary-dimmed: var(--dsw-alias-button-primary-dimmed, #353638);
   --dui-on-primary: var(--dsw-alias-label-primary-inverted, #0f1115);
+  --dui-on-color: var(--dsw-alias-label-on-color, #ffffff);
 
   --dui-interactive-hover: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.08));
   --dui-interactive-active: var(--dsw-alias-interactive-bg-active, rgba(255, 255, 255, 0.14));
@@ -139,14 +141,16 @@ body[data-ds-dark-theme] .dui-root,
   --dui-warn: var(--dsw-alias-state-warn-secondary, #f7ad31);
   --dui-warn-soft: var(--dsw-alias-state-warn-tertiary, #27241f);
   --dui-danger: var(--dsw-alias-state-error-primary, #f25a5a);
-  --dui-danger-soft: rgba(242, 90, 90, 0.14);
+  --dui-danger-soft: var(--dsw-alias-state-error-tertiary, rgba(242, 90, 90, 0.14));
   --dui-done: var(--dsw-alias-state-done-primary, #a78bfa);
+  --dui-idle: var(--dsw-alias-state-idle-primary, #9ca3af);
   --dui-switch-thumb: var(--dsw-alias-switch-thumb, #adb2b8);
 
   --dui-toast-bg: var(--dsw-alias-toast-bg, #2e3138);
   --dui-toast-ink: var(--dsw-alias-toast-label, #ffffff);
   --dui-toast-action: var(--dui-toast-ink);
   --dui-tooltip-bg: var(--dsw-alias-tooltip-bg, #2e3138);
+  --dui-tooltip-ink: var(--dsw-alias-tooltip-label, #ffffff);
   --dui-code-bg: var(--dsw-alias-markdown-code-block, #1b1c1f);
   --dui-code-inline-bg: var(--dsw-alias-markdown-inline-code, #292929);
 }

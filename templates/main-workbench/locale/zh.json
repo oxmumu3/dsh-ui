@@ -1,12 +1,6 @@
 {
-  "title": "工作台示例",
-  "tabs": {
-    "overview": "概览",
-    "settings": "偏好设置"
-  },
-  "actions": {
-    "createRule": "新建规则",
-    "confirm": "确认",
-    "close": "关闭"
-  }
+  "title": "规则检查示例",
+  "check": "检查规则",
+  "apply": "应用 1 项变更",
+  "verify": "核对结果"
 }

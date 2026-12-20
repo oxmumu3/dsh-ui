@@ -2,7 +2,7 @@
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>dsh-ui · 插件设计实验室</title>
 <style>/**
- * dsh-ui tokens (v2.6.0)
+ * dsh-ui tokens (v2.7.0)
  * Tier 1: Host bridge (--dsw-alias-*, --dsh-content-font-size, --dsh-hairline-width, --dsh-frame-*)
  * Tier 2: Semantic plugin surface tokens (--dui-*) with standalone Light & Dark WCAG AA fallbacks
  * Tier 3: Optional skin ([data-dui-skin="paper"]) and density ([data-dui-density="compact"])
@@ -82,7 +82,7 @@
   --dui-warn: var(--dsw-alias-state-warn-label, #9c5608);
   --dui-warn-soft: var(--dsw-alias-state-warn-tertiary, #fef5e7);
   --dui-danger: var(--dsw-alias-state-error-primary, #c81e1e);
-  --dui-danger-soft: rgba(200, 30, 30, 0.08);
+  --dui-danger-soft: var(--dsw-alias-state-error-tertiary, rgba(200, 30, 30, 0.08));
   --dui-done: var(--dsw-alias-state-done-primary, #6d28d9);
   --dui-idle: var(--dsw-alias-state-idle-primary, #6b7280);
   --dui-switch-thumb: var(--dsw-alias-switch-thumb, #ffffff);
@@ -126,11 +126,13 @@ body[data-ds-dark-theme] .dui-root,
   --dui-border: var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.12));
   --dui-border-subtle: var(--dsw-alias-border-l1, rgba(255, 255, 255, 0.07));
   --dui-border-strong: var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.20));
+  --dui-border-selected: var(--dsw-alias-border-selected, #6b7280);
 
   --dui-primary: var(--dsw-alias-button-primary-fill, #f9fafb);
   --dui-primary-hover: var(--dsw-alias-button-primary-hover, #ebedf2);
   --dui-primary-dimmed: var(--dsw-alias-button-primary-dimmed, #353638);
   --dui-on-primary: var(--dsw-alias-label-primary-inverted, #0f1115);
+  --dui-on-color: var(--dsw-alias-label-on-color, #ffffff);
 
   --dui-interactive-hover: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.08));
   --dui-interactive-active: var(--dsw-alias-interactive-bg-active, rgba(255, 255, 255, 0.14));
@@ -142,14 +144,16 @@ body[data-ds-dark-theme] .dui-root,
   --dui-warn: var(--dsw-alias-state-warn-secondary, #f7ad31);
   --dui-warn-soft: var(--dsw-alias-state-warn-tertiary, #27241f);
   --dui-danger: var(--dsw-alias-state-error-primary, #f25a5a);
-  --dui-danger-soft: rgba(242, 90, 90, 0.14);
+  --dui-danger-soft: var(--dsw-alias-state-error-tertiary, rgba(242, 90, 90, 0.14));
   --dui-done: var(--dsw-alias-state-done-primary, #a78bfa);
+  --dui-idle: var(--dsw-alias-state-idle-primary, #9ca3af);
   --dui-switch-thumb: var(--dsw-alias-switch-thumb, #adb2b8);
 
   --dui-toast-bg: var(--dsw-alias-toast-bg, #2e3138);
   --dui-toast-ink: var(--dsw-alias-toast-label, #ffffff);
   --dui-toast-action: var(--dui-toast-ink);
   --dui-tooltip-bg: var(--dsw-alias-tooltip-bg, #2e3138);
+  --dui-tooltip-ink: var(--dsw-alias-tooltip-label, #ffffff);
   --dui-code-bg: var(--dsw-alias-markdown-code-block, #1b1c1f);
   --dui-code-inline-bg: var(--dsw-alias-markdown-inline-code, #292929);
 }
@@ -205,7 +209,7 @@ body[data-ds-dark-theme] .dui-root[data-dui-skin="paper"],
 }
 
 /**
- * dsh-ui component styles (v2.6.0)
+ * dsh-ui component styles (v2.7.0)
  * - Zero-specificity reset inside :where(.dui-root)
  * - Container queries (@container) for DSH split-pane responsiveness
  * - Two-level button specificity to survive global button{padding:0} resets
@@ -378,7 +382,6 @@ body[data-ds-dark-theme] .dui-root[data-dui-skin="paper"],
 .dui-link:hover {
   color: var(--dui-link);
   text-decoration: underline;
-  text-decoration: underline;
 }
 
 /* 5. Button: two-level class specificity survives global button resets */
@@ -459,7 +462,7 @@ body[data-ds-dark-theme] .dui-root[data-dui-skin="paper"],
 .dui-btn.dui-btn--danger {
   background: var(--dui-danger-soft);
   color: var(--dui-danger);
-  border-color: rgba(200, 30, 30, 0.24);
+  border-color: color-mix(in srgb, var(--dui-danger) 28%, transparent);
 }
 
 .dui-btn.dui-btn--danger:hover:not(:disabled) {
@@ -477,12 +480,20 @@ body[data-ds-dark-theme] .dui-root[data-dui-skin="paper"],
 .dui-btn.dui-btn--base:focus-visible,
 .dui-seg-item:focus-visible,
 .dui-tab:focus-visible,
+.dui-row--interactive[role="button"]:focus-visible,
 .dui-row-main[role="button"]:focus-visible,
+.dui-trace-trigger:focus-visible,
 .dui-switch:focus-visible,
 .dui-input:focus-visible,
 .dui-textarea:focus-visible {
   outline: var(--dui-focus-width) solid var(--dui-focus-ring);
   outline-offset: 2px;
+}
+
+.dui-list .dui-row--interactive[role="button"]:focus-visible,
+.dui-list .dui-row-main[role="button"]:focus-visible,
+.dui-trace .dui-trace-trigger:focus-visible {
+  outline-offset: -2px;
 }
 
 html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
@@ -988,14 +999,14 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
 
 /* 15. Feedback: Toast (Undo), EmptyState (zero hype), Skeleton */
 .dui-toast {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
+  position: sticky;
+  bottom: 12px;
+  margin-inline-start: auto;
   z-index: 40;
   display: flex;
   align-items: center;
   gap: var(--dui-space-3);
-  max-width: min(420px, calc(100vw - 32px));
+  max-width: min(420px, 100%);
   padding: 10px 14px;
   border-radius: var(--dui-radius-md);
   background: var(--dui-toast-bg);
@@ -1135,7 +1146,11 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
   transition: background-color var(--dui-dur-fast) var(--dui-ease);
 }
 
-.dui-trace-trigger:hover {
+.dui-trace-trigger--static {
+  cursor: default;
+}
+
+.dui-trace-trigger:not(.dui-trace-trigger--static):hover {
   background: var(--dui-surface-hover);
 }
 
@@ -1296,8 +1311,8 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
   transition: opacity var(--dui-dur-fast) var(--dui-ease);
 }
 
-.dui-tooltip-wrap:hover .dui-tooltip-bubble,
-.dui-tooltip-wrap:focus-within .dui-tooltip-bubble {
+.dui-tooltip-wrap:hover:not([data-dismissed="true"]) .dui-tooltip-bubble,
+.dui-tooltip-wrap:focus-within:not([data-dismissed="true"]) .dui-tooltip-bubble {
   opacity: 1;
 }
 
@@ -1309,7 +1324,7 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
 }
 
 /* Container queries for real DSH Electron split-pane / rightbar responsiveness */
-@container dui-panel (max-width: 640px) {
+@container (max-width: 640px) {
   .dui-panel-scroll {
     padding: var(--dui-space-4);
     gap: var(--dui-space-4);
@@ -1323,7 +1338,7 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
   }
 }
 
-@container dui-panel (max-width: 420px) {
+@container (max-width: 420px) {
   .dui-settings-row {
     flex-direction: column;
     align-items: stretch;
@@ -1527,9 +1542,11 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
     createButton: () => createButton,
     createCard: () => createCard,
     createCodeSnippet: () => createCodeSnippet,
+    createCollectionFocus: () => createCollectionFocus,
     createColophon: () => createColophon,
     createDialog: () => createDialog,
     createDivider: () => createDivider,
+    createDraftStore: () => createDraftStore,
     createEmptyState: () => createEmptyState,
     createExecutionTrace: () => createExecutionTrace,
     createInput: () => createInput,
@@ -1538,9 +1555,11 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
     createList: () => createList,
     createListRow: () => createListRow,
     createPanelShell: () => createPanelShell,
+    createRevisionController: () => createRevisionController,
     createSearchField: () => createSearchField,
     createSection: () => createSection,
     createSegmentedControl: () => createSegmentedControl,
+    createSessionHandoff: () => createSessionHandoff,
     createSettingsRow: () => createSettingsRow,
     createSkeleton: () => createSkeleton,
     createStatusIndicator: () => createStatusIndicator,
@@ -1550,6 +1569,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
     createToast: () => createToast,
     createTooltip: () => createTooltip,
     createTopbar: () => createTopbar,
+    createTransactionGate: () => createTransactionGate,
     el: () => el,
     maskSecret: () => maskSecret
   });
@@ -1655,12 +1675,14 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
   // registry/dom/button.js
   function createButton({
     label = "Button",
+    children = null,
     variant = "secondary",
     size = "md",
     iconOnly = false,
     disabled = false,
     loading = false,
     passiveState = null,
+    type = "button",
     ariaLabel,
     onClick
   } = {}) {
@@ -1672,11 +1694,12 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
       size === "sm" ? "dui-btn--sm" : "",
       iconOnly ? "dui-btn--icon" : ""
     ].filter(Boolean).join(" ");
-    const text = passiveState || (loading ? "处理中…" : label);
+    const content = children !== null && children !== void 0 ? children : label;
+    const text = passiveState || (loading ? "处理中…" : content);
     return el(
       "button",
       {
-        type: "button",
+        type,
         className: cls,
         disabled: isDisabled,
         "aria-disabled": isDisabled ? "true" : void 0,
@@ -1691,6 +1714,8 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
   // registry/dom/segmented-control.js
   function createSegmentedControl({ options = [], value, ariaLabel = "选项切换", onChange } = {}) {
     const buttons = [];
+    const matchedIdx = options.findIndex((opt) => opt.value === value);
+    const focusableIdx = matchedIdx >= 0 ? matchedIdx : 0;
     const root = el(
       "div",
       { className: "dui-seg", role: "radiogroup", "aria-label": ariaLabel },
@@ -1703,7 +1728,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
             role: "radio",
             className: "dui-seg-item",
             "aria-checked": active ? "true" : "false",
-            tabindex: active ? "0" : "-1",
+            tabindex: idx === focusableIdx ? "0" : "-1",
             onClick: () => {
               buttons.forEach((b, i) => {
                 const sel = i === idx;
@@ -1713,6 +1738,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
               if (typeof onChange === "function") onChange(opt.value);
             },
             onKeydown: (e) => {
+              if (!options.length) return;
               let next = idx;
               if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (idx + 1) % options.length;
               else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (idx - 1 + options.length) % options.length;
@@ -1720,8 +1746,10 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
               else if (e.key === "End") next = options.length - 1;
               else return;
               e.preventDefault();
-              buttons[next]?.click();
-              buttons[next]?.focus();
+              const wasConnected = root.isConnected;
+              const nextBtn = buttons[next];
+              nextBtn?.click();
+              if (nextBtn && (!wasConnected || nextBtn.isConnected)) nextBtn.focus();
             }
           },
           opt.label
@@ -1736,7 +1764,9 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
   // registry/dom/tabs.js
   function createTabs({ items = [], activeId, ariaLabel = "视图切换", onChange } = {}) {
     const buttons = [];
-    return el(
+    const matchedIdx = items.findIndex((item) => item.id === activeId);
+    const focusableIdx = matchedIdx >= 0 ? matchedIdx : 0;
+    const root = el(
       "div",
       { className: "dui-tabs", role: "tablist", "aria-label": ariaLabel },
       items.map((item, idx) => {
@@ -1748,7 +1778,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
             role: "tab",
             className: "dui-tab",
             "aria-selected": selected ? "true" : "false",
-            tabindex: selected ? "0" : "-1",
+            tabindex: idx === focusableIdx ? "0" : "-1",
             onClick: () => {
               buttons.forEach((b, i) => {
                 const sel = i === idx;
@@ -1758,6 +1788,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
               if (typeof onChange === "function") onChange(item.id);
             },
             onKeydown: (e) => {
+              if (!items.length) return;
               let next = idx;
               if (e.key === "ArrowRight") next = (idx + 1) % items.length;
               else if (e.key === "ArrowLeft") next = (idx - 1 + items.length) % items.length;
@@ -1765,8 +1796,10 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
               else if (e.key === "End") next = items.length - 1;
               else return;
               e.preventDefault();
-              buttons[next]?.click();
-              buttons[next]?.focus();
+              const wasConnected = root.isConnected;
+              const nextBtn = buttons[next];
+              nextBtn?.click();
+              if (nextBtn && (!wasConnected || nextBtn.isConnected)) nextBtn.focus();
             }
           },
           item.label
@@ -1775,6 +1808,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
         return btn;
       })
     );
+    return root;
   }
 
   // registry/dom/switch.js
@@ -1791,7 +1825,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
         "aria-checked": state ? "true" : "false",
         "aria-label": ariaLabel,
         onClick: () => {
-          if (disabled) return;
+          if (btn.disabled) return;
           state = !state;
           btn.setAttribute("aria-checked", state ? "true" : "false");
           if (typeof onChange === "function") onChange(state);
@@ -1799,6 +1833,12 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
       },
       el("span", { className: "dui-switch-thumb", "aria-hidden": "true" })
     );
+    btn.setChecked = (next) => {
+      state = Boolean(next);
+      btn.setAttribute("aria-checked", state ? "true" : "false");
+      return state;
+    };
+    btn.getChecked = () => state;
     return btn;
   }
 
@@ -1835,13 +1875,23 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
       hint2 ? el("span", { className: "dui-field-hint" }, hint2) : null
     ]);
   }
-  function createSearchField({ label, id, value = "", placeholder = "搜索…", shortcut = "⌘K", onChange, onClear } = {}) {
+  function createSearchField({
+    label,
+    id,
+    value = "",
+    placeholder = "搜索…",
+    shortcut = "⌘K",
+    disabled = false,
+    onChange,
+    onClear
+  } = {}) {
     const input = el("input", {
       id,
       type: "search",
       className: "dui-input",
       value,
       placeholder,
+      disabled,
       onInput: (e) => {
         syncSuffix();
         if (typeof onChange === "function") onChange(e.target.value, e);
@@ -1850,7 +1900,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
     const suffix = el("div", { className: "dui-input-suffix" });
     function syncSuffix() {
       suffix.innerHTML = "";
-      if (input.value) {
+      if (input.value && !disabled) {
         suffix.appendChild(
           el(
             "button",
@@ -1863,6 +1913,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
                 syncSuffix();
                 if (onClear) onClear();
                 else if (onChange) onChange("");
+                input.focus();
               }
             },
             "清空"
@@ -1891,13 +1942,22 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
   }
 
   // registry/dom/card.js
-  function createCard({ title = "", meta = "", flush = false, body = null, footer = null, className = "" } = {}) {
+  function createCard({
+    title = "",
+    meta = "",
+    flush = false,
+    body = null,
+    children = null,
+    footer = null,
+    className = ""
+  } = {}) {
+    const content = body !== null && body !== void 0 ? body : children;
     return el("section", { className: `dui-card${flush ? " dui-card--flush" : ""}${className ? ` ${className}` : ""}` }, [
       title || meta ? el("div", { className: "dui-card-head" }, [
         title ? el("h3", { className: "dui-card-title" }, title) : el("span"),
         meta ? el("span", { className: "dui-card-meta" }, meta) : null
       ]) : null,
-      body ? el("div", { className: "dui-card-body" }, body) : null,
+      content ? el("div", { className: "dui-card-body" }, content) : null,
       footer ? el("div", { className: "dui-card-foot" }, footer) : null
     ]);
   }
@@ -1957,32 +2017,57 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
   }
 
   // registry/dom/dialog.js
+  var dialogSeq = 0;
   function attachLightDismiss(dialog, onClose) {
+    let downTarget = null;
+    const recordDown = (e) => {
+      downTarget = e.target;
+    };
+    dialog.addEventListener("pointerdown", recordDown);
+    dialog.addEventListener("mousedown", recordDown);
     dialog.addEventListener("cancel", (e) => {
       e.preventDefault();
-      if (typeof dialog.close === "function") dialog.close();
+      if (typeof dialog.close === "function" && dialog.open) dialog.close();
       if (typeof onClose === "function") onClose();
     });
     dialog.addEventListener("click", (e) => {
-      if (e.target === dialog) {
-        if (typeof dialog.close === "function") dialog.close();
+      const startedOutsideContent = downTarget === null || downTarget === dialog;
+      downTarget = null;
+      if (e.target === dialog && startedOutsideContent) {
+        if (typeof dialog.close === "function" && dialog.open) dialog.close();
         if (typeof onClose === "function") onClose();
       }
     });
   }
-  function createDialog({ title = "确认操作", body = null, footer = null, onClose } = {}) {
+  function createDialog({ title = "确认操作", id, body = null, children = null, footer = null, onClose } = {}) {
     let lastTrigger = null;
+    const titleId = id ? `${id}-title` : `dui-dialog-title-${++dialogSeq}`;
+    const content = children !== null && children !== void 0 ? children : body;
+    const restoreFocus = () => {
+      const trigger = lastTrigger;
+      lastTrigger = null;
+      if (trigger && trigger.isConnected !== false && typeof trigger.focus === "function") {
+        trigger.focus();
+      }
+    };
     const closeDialog = () => {
+      const wasOpen = Boolean(dlg.open || dlg.hasAttribute("open"));
       if (typeof dlg.close === "function" && dlg.open) dlg.close();
-      if (typeof onClose === "function") onClose();
-      if (lastTrigger && typeof lastTrigger.focus === "function") lastTrigger.focus();
+      else dlg.removeAttribute("open");
+      if (wasOpen && typeof onClose === "function") onClose();
+      restoreFocus();
     };
     const dlg = el(
       "dialog",
-      { className: "dui-dialog", "aria-modal": "true", "aria-label": title },
+      {
+        id,
+        className: "dui-dialog",
+        "aria-modal": "true",
+        "aria-labelledby": title ? titleId : void 0
+      },
       [
         el("div", { className: "dui-dialog-head" }, [
-          el("h3", { className: "dui-dialog-title" }, title),
+          el("h3", { id: titleId, className: "dui-dialog-title" }, title),
           el(
             "button",
             {
@@ -1994,17 +2079,18 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
             "关闭"
           )
         ]),
-        el("div", { className: "dui-dialog-body" }, body),
+        el("div", { className: "dui-dialog-body" }, content),
         footer ? el("div", { className: "dui-dialog-foot" }, footer) : null
       ]
     );
     attachLightDismiss(dlg, () => {
       if (typeof onClose === "function") onClose();
-      if (lastTrigger && typeof lastTrigger.focus === "function") lastTrigger.focus();
+      restoreFocus();
     });
-    dlg.openModal = (trigger = document.activeElement) => {
+    dlg.openModal = (trigger = typeof document !== "undefined" ? document.activeElement : null) => {
       lastTrigger = trigger || null;
       if (typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
+      else if (!dlg.open) dlg.setAttribute("open", "");
     };
     dlg.closeModal = closeDialog;
     return dlg;
@@ -2079,12 +2165,19 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
     confirmLabel = "执行建议",
     dismissLabel = "暂不需要",
     decision = null,
+    loading = false,
+    disabled = false,
     onConfirm,
     onDismiss,
-    body = null
+    body = null,
+    children = null
   } = {}) {
     let expanded = false;
-    const needsFold = countGraphemeUnits(summary) > 260;
+    const text = String(summary || "");
+    const needsFold = countGraphemeUnits(text) > 260;
+    const foldedText = needsFold ? `${Array.from(text).slice(0, 120).join("")}…` : text;
+    const content = children !== null && children !== void 0 ? children : body;
+    const isLocked = Boolean(disabled || loading);
     const summaryNode = el("span");
     const toggleBtn = needsFold ? el(
       "button",
@@ -2099,25 +2192,54 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
       "展开详情"
     ) : null;
     function syncSummary() {
-      summaryNode.textContent = !needsFold || expanded ? summary : `${summary.slice(0, 120)}…`;
+      summaryNode.textContent = !needsFold || expanded ? text : foldedText;
       if (toggleBtn) toggleBtn.textContent = expanded ? "收起" : "展开详情";
     }
     syncSummary();
-    return el("section", { className: "dui-action-card", "aria-label": title }, [
-      el("div", { className: "dui-action-card-head" }, [
-        el("h3", { className: "dui-action-card-title" }, title),
-        decision ? el("span", { className: "dui-action-card-decision" }, decision) : null
-      ]),
-      summary ? el("div", { className: "dui-action-card-summary" }, [summaryNode, toggleBtn]) : null,
-      scope ? el("div", { className: "dui-approval-scope" }, scope) : null,
-      body,
-      !decision ? el("div", { className: "dui-action-card-actions" }, [
-        el("div", { className: "dui-action-card-btns" }, [
-          onDismiss ? el("button", { type: "button", className: "dui-btn dui-btn--base dui-btn--ghost", onClick: onDismiss }, dismissLabel) : null,
-          onConfirm ? el("button", { type: "button", className: "dui-btn dui-btn--base dui-btn--primary", onClick: onConfirm }, confirmLabel) : null
-        ])
-      ]) : null
-    ]);
+    return el(
+      "section",
+      {
+        className: "dui-action-card",
+        "aria-label": title ? String(title) : void 0,
+        "aria-busy": loading ? "true" : void 0
+      },
+      [
+        el("div", { className: "dui-action-card-head" }, [
+          el("h3", { className: "dui-action-card-title" }, title),
+          decision ? el("span", { className: "dui-action-card-decision" }, decision) : null
+        ]),
+        text ? el("div", { className: "dui-action-card-summary" }, [summaryNode, toggleBtn]) : null,
+        scope ? el("div", { className: "dui-approval-scope" }, scope) : null,
+        content,
+        !decision ? el("div", { className: "dui-action-card-actions" }, [
+          el("div", { className: "dui-action-card-btns" }, [
+            onDismiss ? el(
+              "button",
+              {
+                type: "button",
+                className: "dui-btn dui-btn--base dui-btn--ghost",
+                disabled: isLocked,
+                "aria-disabled": isLocked ? "true" : void 0,
+                onClick: isLocked ? void 0 : onDismiss
+              },
+              dismissLabel
+            ) : null,
+            onConfirm ? el(
+              "button",
+              {
+                type: "button",
+                className: "dui-btn dui-btn--base dui-btn--primary",
+                disabled: isLocked,
+                "aria-disabled": isLocked ? "true" : void 0,
+                "aria-busy": loading ? "true" : void 0,
+                onClick: isLocked ? void 0 : onConfirm
+              },
+              loading ? "处理中…" : confirmLabel
+            ) : null
+          ])
+        ]) : null
+      ]
+    );
   }
 
   // registry/dom/execution-trace.js
@@ -2127,29 +2249,30 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
       { className: "dui-trace" },
       steps.map((step) => {
         let open = false;
-        const detail = step.detail ? el("div", { className: "dui-trace-detail", style: "display:none" }, step.detail) : null;
-        const trigger = el(
+        const hasDetail = Boolean(step.detail);
+        const detail = hasDetail ? el("div", { className: "dui-trace-detail", style: "display:none" }, step.detail) : null;
+        const rowBody = [
+          el("span", { className: "dui-trace-left" }, [
+            createStatusIndicator({ state: step.state || "idle", label: step.stateLabel }),
+            el("span", { className: "dui-trace-title" }, step.title)
+          ]),
+          step.duration ? el("span", { className: "dui-meta-num" }, step.duration) : null
+        ];
+        const header = hasDetail ? el(
           "button",
           {
             type: "button",
             className: "dui-trace-trigger",
-            "aria-expanded": detail ? "false" : void 0,
+            "aria-expanded": "false",
             onClick: () => {
-              if (!detail) return;
               open = !open;
               detail.style.display = open ? "block" : "none";
-              trigger.setAttribute("aria-expanded", open ? "true" : "false");
+              header.setAttribute("aria-expanded", open ? "true" : "false");
             }
           },
-          [
-            el("span", { className: "dui-trace-left" }, [
-              createStatusIndicator({ state: step.state || "idle", label: step.stateLabel || step.state || "idle" }),
-              el("span", { className: "dui-trace-title" }, step.title)
-            ]),
-            step.duration ? el("span", { className: "dui-meta-num" }, step.duration) : null
-          ]
-        );
-        return el("div", { className: "dui-trace-step" }, [trigger, detail]);
+          rowBody
+        ) : el("div", { className: "dui-trace-trigger dui-trace-trigger--static" }, rowBody);
+        return el("div", { className: "dui-trace-step" }, [header, detail]);
       })
     );
   }
@@ -2162,32 +2285,58 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
     risk = "unknown",
     approveLabel = "允许此次操作",
     denyLabel = "拒绝",
+    loading = false,
+    disabled = false,
     onApprove,
     onDeny
   } = {}) {
     const riskText = risk === "irreversible" ? "不可逆变更" : risk === "reversible" ? "可撤回修改" : "未确认能否撤回";
-    return el("section", { className: "dui-approval", "data-risk": risk, role: "region", "aria-label": title }, [
-      el("div", { className: "dui-approval-head" }, [
-        el("span", { className: "dui-approval-title" }, title),
-        el("span", { className: "dui-meta-num" }, riskText)
-      ]),
-      summary ? el("div", { className: "dui-card-body" }, summary) : null,
-      scope ? el("div", { className: "dui-approval-scope" }, scope) : null,
-      el("div", { className: "dui-approval-foot" }, [
-        el("div", { className: "dui-action-card-btns" }, [
-          onDeny ? el("button", { type: "button", className: "dui-btn dui-btn--base dui-btn--ghost", onClick: onDeny }, denyLabel) : null,
-          onApprove ? el(
-            "button",
-            {
-              type: "button",
-              className: `dui-btn dui-btn--base ${risk === "irreversible" ? "dui-btn--danger" : "dui-btn--primary"}`,
-              onClick: onApprove
-            },
-            approveLabel
-          ) : null
+    const isLocked = Boolean(disabled || loading);
+    return el(
+      "section",
+      {
+        className: "dui-approval",
+        "data-risk": risk,
+        role: "region",
+        "aria-label": title ? String(title) : void 0,
+        "aria-busy": loading ? "true" : void 0
+      },
+      [
+        el("div", { className: "dui-approval-head" }, [
+          el("span", { className: "dui-approval-title" }, title),
+          el("span", { className: "dui-meta-num" }, riskText)
+        ]),
+        summary ? el("div", { className: "dui-card-body" }, summary) : null,
+        scope ? el("div", { className: "dui-approval-scope" }, scope) : null,
+        el("div", { className: "dui-approval-foot" }, [
+          el("div", { className: "dui-action-card-btns" }, [
+            onDeny ? el(
+              "button",
+              {
+                type: "button",
+                className: "dui-btn dui-btn--base dui-btn--ghost",
+                disabled: isLocked,
+                "aria-disabled": isLocked ? "true" : void 0,
+                onClick: isLocked ? void 0 : onDeny
+              },
+              denyLabel
+            ) : null,
+            onApprove ? el(
+              "button",
+              {
+                type: "button",
+                className: `dui-btn dui-btn--base ${risk === "irreversible" ? "dui-btn--danger" : "dui-btn--primary"}`,
+                disabled: isLocked,
+                "aria-disabled": isLocked ? "true" : void 0,
+                "aria-busy": loading ? "true" : void 0,
+                onClick: isLocked ? void 0 : onApprove
+              },
+              loading ? "处理中…" : approveLabel
+            ) : null
+          ])
         ])
-      ])
-    ]);
+      ]
+    );
   }
 
   // registry/dom/code-snippet.js
@@ -2235,14 +2384,505 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
   }
 
   // registry/dom/tooltip.js
-  function createKbd(text) {
+  var tooltipSeq = 0;
+  function createKbd(input = "") {
+    const text = input && typeof input === "object" && !(input instanceof Node) && !Array.isArray(input) ? input.children ?? input.text ?? input.label ?? "" : input;
     return el("kbd", { className: "dui-kbd" }, text);
   }
-  function createTooltip({ text = "", target } = {}) {
-    return el("span", { className: "dui-tooltip-wrap" }, [
-      target,
-      el("span", { className: "dui-tooltip-bubble", role: "tooltip" }, text)
-    ]);
+  function createTooltip({ text = "", id, target = null, children = null } = {}) {
+    const anchor = target !== null && target !== void 0 ? target : children;
+    const bubbleId = id || `dui-tooltip-${++tooltipSeq}`;
+    if (anchor && typeof anchor.setAttribute === "function" && !anchor.getAttribute?.("aria-describedby")) {
+      anchor.setAttribute("aria-describedby", bubbleId);
+    }
+    const wrap = el(
+      "span",
+      {
+        className: "dui-tooltip-wrap",
+        onKeydown: (e) => {
+          if (e.key === "Escape") wrap.setAttribute("data-dismissed", "true");
+        },
+        onMouseenter: () => wrap.removeAttribute("data-dismissed"),
+        onFocusin: () => wrap.removeAttribute("data-dismissed")
+      },
+      [anchor, el("span", { id: bubbleId, className: "dui-tooltip-bubble", role: "tooltip" }, text)]
+    );
+    return wrap;
+  }
+
+  // registry/dom/revision-controller.js
+  function createRevisionController({
+    objectId = "default",
+    initial = null,
+    cancelOnAmend = true
+  } = {}) {
+    const listeners = /* @__PURE__ */ new Set();
+    let controller = null;
+    let epoch = 0;
+    let state = Object.freeze({
+      objectId,
+      rev: 1,
+      epoch: 0,
+      value: initial,
+      status: "idle",
+      activeRev: null
+    });
+    function emit(patch) {
+      state = Object.freeze({ ...state, ...patch });
+      for (const fn of listeners) fn(state);
+      return state;
+    }
+    function abortActive() {
+      if (controller) {
+        const prev = controller;
+        controller = null;
+        prev.abort();
+      }
+      epoch += 1;
+    }
+    function isCurrent(ticket) {
+      return Boolean(
+        ticket && !ticket.signal?.aborted && ticket.objectId === state.objectId && ticket.rev === state.rev && ticket.epoch === epoch && state.status !== "stopped"
+      );
+    }
+    return {
+      get: () => state,
+      subscribe(fn) {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+      amend(nextOrUpdater, { cancelInFlight = cancelOnAmend } = {}) {
+        const value = typeof nextOrUpdater === "function" ? nextOrUpdater(state.value) : nextOrUpdater;
+        if (cancelInFlight) abortActive();
+        return emit({
+          rev: state.rev + 1,
+          epoch,
+          value,
+          status: cancelInFlight ? "idle" : state.status,
+          activeRev: cancelInFlight ? null : state.activeRev
+        });
+      },
+      begin() {
+        abortActive();
+        controller = new AbortController();
+        const ticket = Object.freeze({
+          objectId: state.objectId,
+          rev: state.rev,
+          epoch,
+          signal: controller.signal
+        });
+        emit({ epoch, status: "running", activeRev: state.rev });
+        return ticket;
+      },
+      stop() {
+        abortActive();
+        return emit({ epoch, status: "stopped", activeRev: null });
+      },
+      isCurrent,
+      guard(ticket, applyFn) {
+        if (!isCurrent(ticket)) return { accepted: false, stale: true, state };
+        controller = null;
+        const nextValue = typeof applyFn === "function" ? applyFn(state) : void 0;
+        emit({
+          status: "idle",
+          activeRev: null,
+          ...nextValue !== void 0 ? { value: nextValue } : {}
+        });
+        return { accepted: true, stale: false, result: nextValue, state };
+      }
+    };
+  }
+
+  // registry/dom/transaction-gate.js
+  function createTransactionGate({
+    execute,
+    lookup = null,
+    verifyReceipt,
+    uid = () => globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `op-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  } = {}) {
+    const listeners = /* @__PURE__ */ new Set();
+    const canLookup = typeof lookup === "function";
+    let latestRev = 0;
+    let state = Object.freeze({
+      phase: "idle",
+      opId: null,
+      rev: 0,
+      receipt: null,
+      error: null,
+      effect: "none",
+      canLookup
+    });
+    function emit(patch) {
+      state = Object.freeze({ ...state, ...patch, canLookup });
+      for (const fn of listeners) fn(state);
+      return state;
+    }
+    return {
+      get: () => state,
+      canLookup,
+      subscribe(fn) {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+      async submit(payload, { rev = state.rev || 1, signal } = {}) {
+        if (state.phase === "running" || state.phase === "unknown") {
+          return { skipped: true, reason: state.phase, state };
+        }
+        if (typeof execute !== "function" || typeof verifyReceipt !== "function") {
+          return {
+            skipped: false,
+            state: emit({
+              phase: "failed",
+              opId: null,
+              rev,
+              receipt: null,
+              error: "Missing execute or verifyReceipt authority",
+              effect: "none"
+            })
+          };
+        }
+        latestRev = Math.max(latestRev, rev);
+        const opId = String(uid());
+        emit({ phase: "running", opId, rev, receipt: null, error: null, effect: "unknown" });
+        try {
+          const res = await execute(opId, payload, { rev, signal });
+          if (signal?.aborted || rev < latestRev) return { skipped: true, stale: true, state };
+          if (res?.status === "refused" || res?.effect === "none") {
+            return {
+              skipped: false,
+              state: emit({
+                phase: "failed",
+                receipt: null,
+                error: res?.error || "Operation refused without side effects",
+                effect: "none"
+              })
+            };
+          }
+          if (verifyReceipt(res, { opId, rev }) === true) {
+            return {
+              skipped: false,
+              state: emit({ phase: "confirmed", receipt: res, error: null, effect: "confirmed" })
+            };
+          }
+          return {
+            skipped: false,
+            state: emit({ phase: "unknown", receipt: null, error: "Unverified receipt", effect: "unknown" })
+          };
+        } catch (err) {
+          if (signal?.aborted || rev < latestRev) return { skipped: true, stale: true, state };
+          if (err?.effect === "none") {
+            return {
+              skipped: false,
+              state: emit({ phase: "failed", receipt: null, error: err?.message || "Failed before effect", effect: "none" })
+            };
+          }
+          return {
+            skipped: false,
+            state: emit({ phase: "unknown", receipt: null, error: err?.message || "Receipt uncertain", effect: "unknown" })
+          };
+        }
+      },
+      async reconcile() {
+        if (state.phase !== "unknown" || !canLookup) return state;
+        const { opId, rev } = state;
+        emit({ error: null });
+        try {
+          const res = await lookup(opId, { rev });
+          if (state.opId !== opId) return state;
+          if (typeof verifyReceipt === "function" && verifyReceipt(res, { opId, rev }) === true) {
+            return emit({ phase: "confirmed", receipt: res, error: null, effect: "confirmed" });
+          }
+          if (res?.effect === "none" || res?.status === "not_found") {
+            return emit({ phase: "failed", receipt: null, error: "No side effect recorded", effect: "none" });
+          }
+          return emit({ phase: "unknown", error: "Outcome still unconfirmed", effect: "unknown" });
+        } catch (err) {
+          return emit({ phase: "unknown", error: err?.message || "Lookup failed", effect: "unknown" });
+        }
+      },
+      invalidateRevision(nextRev) {
+        latestRev = Math.max(latestRev, nextRev);
+        if (state.phase !== "unknown") {
+          emit({ phase: "idle", opId: null, rev: nextRev, receipt: null, error: null, effect: "none" });
+        }
+        return state;
+      },
+      reset({ force = false } = {}) {
+        if (state.phase === "running" || state.phase === "unknown" && !force) return state;
+        return emit({ phase: "idle", opId: null, receipt: null, error: null, effect: "none" });
+      }
+    };
+  }
+
+  // registry/dom/collection-focus.js
+  function createCollectionFocus({
+    getVisibleIds = () => [],
+    isDisabled = () => false,
+    itemSelector = (id) => `[data-item="${String(id).replace(/"/g, '\\"')}"]`,
+    emptyFallbackSelector = '[data-empty-action], button:not([disabled]), [href], [tabindex="0"]'
+  } = {}) {
+    const listeners = /* @__PURE__ */ new Set();
+    let state = Object.freeze({ activeId: null });
+    function enabledIds() {
+      return (getVisibleIds() || []).filter((id) => id != null && !isDisabled(id)).map(String);
+    }
+    function emit(activeId) {
+      state = Object.freeze({ activeId });
+      for (const fn of listeners) fn(state);
+      return state;
+    }
+    function captureBeforeExit(targetId) {
+      const id = targetId == null ? state.activeId : String(targetId);
+      const ordered = enabledIds();
+      return Object.freeze({ targetId: id, ordered, index: id == null ? -1 : ordered.indexOf(id) });
+    }
+    function resolveNextId(snapshot) {
+      const next = enabledIds();
+      if (!next.length) return null;
+      if (snapshot?.targetId && next.includes(snapshot.targetId)) return snapshot.targetId;
+      const idx = snapshot && snapshot.index >= 0 ? snapshot.index : 0;
+      return next[Math.min(idx, next.length - 1)] ?? null;
+    }
+    function focusResolved(root, nextId) {
+      emit(nextId);
+      if (!root || typeof root.querySelector !== "function") return null;
+      let target = nextId != null ? root.querySelector(itemSelector(nextId)) : null;
+      if (target && !target.matches("button,input,select,textarea,a[href],[tabindex]")) {
+        target = target.querySelector('button:not([disabled]),[tabindex="0"]') || target;
+      }
+      if (!target && emptyFallbackSelector) {
+        target = root.querySelector(emptyFallbackSelector);
+      }
+      target?.focus?.({ preventScroll: true });
+      return target || null;
+    }
+    return {
+      get: () => state,
+      subscribe(fn) {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+      setActive(id) {
+        return emit(id == null ? null : String(id));
+      },
+      captureBeforeExit,
+      resolveNextId,
+      focusResolved,
+      async actAndAdvance(targetId, mutateFn, root) {
+        const snap = captureBeforeExit(targetId);
+        await mutateFn(snap.targetId);
+        await Promise.resolve();
+        const nextId = resolveNextId(snap);
+        const focused = focusResolved(root, nextId);
+        return { nextId, focused };
+      }
+    };
+  }
+
+  // registry/dom/draft-store.js
+  function createDraftStore({
+    initial = null,
+    read = null,
+    write = null,
+    mode = "staged",
+    verifyReadback = true,
+    isEqual = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  } = {}) {
+    const listeners = /* @__PURE__ */ new Set();
+    let state = Object.freeze({
+      committed: initial,
+      draft: initial,
+      rev: 1,
+      history: Object.freeze([]),
+      approvedRev: null,
+      isDirty: false,
+      saving: false,
+      saveError: null
+    });
+    function emit(patch) {
+      state = Object.freeze({ ...state, ...patch });
+      for (const fn of listeners) fn(state);
+      return state;
+    }
+    async function commit(overrideValue) {
+      const candidate = overrideValue !== void 0 ? overrideValue : state.draft;
+      const prevCommitted = state.committed;
+      const prevRev = state.rev;
+      emit({ saving: true, saveError: null });
+      try {
+        if (typeof write === "function") await write(candidate);
+        let authoritative = candidate;
+        if (verifyReadback && typeof read === "function") {
+          const readBack = await read();
+          if (readBack !== void 0) authoritative = readBack;
+          if (!isEqual(authoritative, candidate)) {
+            throw Error("Authoritative readback did not match written state");
+          }
+        }
+        const changed = !isEqual(authoritative, prevCommitted);
+        const history = changed ? Object.freeze([...state.history, Object.freeze({ rev: prevRev, value: prevCommitted })]) : state.history;
+        emit({
+          committed: authoritative,
+          draft: authoritative,
+          rev: changed ? prevRev + 1 : prevRev,
+          history,
+          approvedRev: null,
+          isDirty: false,
+          saving: false,
+          saveError: null
+        });
+        return { ok: true, value: authoritative, state };
+      } catch (err) {
+        emit({
+          committed: prevCommitted,
+          draft: mode === "atomic" ? prevCommitted : candidate,
+          isDirty: mode === "atomic" ? false : !isEqual(candidate, prevCommitted),
+          saving: false,
+          saveError: err?.message || "Save failed"
+        });
+        return { ok: false, error: err?.message || "Save failed", state };
+      }
+    }
+    return {
+      get: () => state,
+      subscribe(fn) {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+      async hydrate() {
+        if (typeof read !== "function") return state;
+        const val = await read();
+        if (val === void 0) return state;
+        return emit({
+          committed: val,
+          draft: state.isDirty ? state.draft : val,
+          isDirty: state.isDirty ? !isEqual(state.draft, val) : false
+        });
+      },
+      edit(nextOrUpdater) {
+        const next = typeof nextOrUpdater === "function" ? nextOrUpdater(state.draft) : nextOrUpdater;
+        if (mode === "atomic") return commit(next);
+        return emit({
+          draft: next,
+          isDirty: !isEqual(next, state.committed),
+          approvedRev: null,
+          saveError: null
+        });
+      },
+      approve(rev = state.rev) {
+        if (state.isDirty || rev !== state.rev) return state;
+        return emit({ approvedRev: rev });
+      },
+      commit,
+      discardDraft() {
+        return emit({ draft: state.committed, isDirty: false, saveError: null });
+      },
+      async rollbackCommitted() {
+        if (!state.history.length) return { ok: false, state };
+        const previous = state.history[state.history.length - 1];
+        const remaining = Object.freeze(state.history.slice(0, -1));
+        emit({ saving: true, saveError: null });
+        try {
+          if (typeof write === "function") await write(previous.value);
+          emit({
+            committed: previous.value,
+            draft: previous.value,
+            rev: state.rev + 1,
+            history: remaining,
+            approvedRev: null,
+            isDirty: false,
+            saving: false,
+            saveError: null
+          });
+          return { ok: true, value: previous.value, state };
+        } catch (err) {
+          emit({ saving: false, saveError: err?.message || "Rollback failed" });
+          return { ok: false, error: err?.message || "Rollback failed", state };
+        }
+      }
+    };
+  }
+
+  // registry/dom/session-handoff.js
+  function createSessionHandoff({
+    readSessionDraft = null,
+    prefillSession
+  } = {}) {
+    const listeners = /* @__PURE__ */ new Set();
+    let state = Object.freeze({
+      phase: "idle",
+      targetSessionId: null,
+      draftText: "",
+      existingDraft: null,
+      mutationError: null,
+      readStatus: "idle",
+      readError: null,
+      lastSyncedAt: null
+    });
+    function emit(patch) {
+      state = Object.freeze({ ...state, ...patch });
+      for (const fn of listeners) fn(state);
+      return state;
+    }
+    return {
+      get: () => state,
+      subscribe(fn) {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+      setDraft(text) {
+        return emit({ draftText: String(text ?? "") });
+      },
+      async handoff({ sessionId = "active", text = state.draftText, policy = "protect" } = {}) {
+        const clean = String(text ?? "");
+        if (typeof prefillSession !== "function") {
+          emit({ phase: "failed", targetSessionId: sessionId, draftText: clean, mutationError: "Missing prefillSession adapter" });
+          return { ok: false, state };
+        }
+        emit({ phase: "prefilling", targetSessionId: sessionId, draftText: clean, mutationError: null });
+        try {
+          const existing = typeof readSessionDraft === "function" ? await readSessionDraft(sessionId) : null;
+          if (existing && String(existing).trim() && policy === "protect") {
+            emit({
+              phase: "blocked-existing-draft",
+              existingDraft: String(existing),
+              draftText: clean
+            });
+            return { ok: false, blocked: true, existingDraft: String(existing), state };
+          }
+          const merged = policy === "append" && existing && String(existing).trim() ? `${String(existing).trimEnd()}
+${clean}` : clean;
+          await prefillSession({ sessionId, text: merged, policy });
+          emit({
+            phase: "prefilled-awaiting-send",
+            draftText: "",
+            existingDraft: null,
+            mutationError: null
+          });
+          return { ok: true, submitted: false, state };
+        } catch (err) {
+          emit({
+            phase: "failed",
+            draftText: clean,
+            mutationError: err?.message || "Prefill failed"
+          });
+          return { ok: false, error: err?.message || "Prefill failed", state };
+        }
+      },
+      setMutationError(message) {
+        return emit({ mutationError: message ? String(message) : null });
+      },
+      clearMutationError() {
+        return emit({ mutationError: null, ...state.phase === "failed" ? { phase: "idle" } : {} });
+      },
+      recordPoll({ ok = true, error = null, syncedAt = Date.now() } = {}) {
+        return emit({
+          readStatus: ok ? "ok" : "error",
+          readError: ok ? null : String(error || "Sync failed"),
+          lastSyncedAt: ok ? syncedAt : state.lastSyncedAt
+        });
+      }
+    };
   }
 
   // tasks/inspector/model.js
@@ -2518,9 +3158,128 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
   // registry.json
   var registry_default = {
     name: "@oxmumu3/dsh-ui",
-    version: "2.6.0",
+    version: "2.7.0",
     license: "MIT",
     hostContractVersion: "0.3.0-rc.4",
+    slotDefaults: {
+      main: {
+        commitment: "staged-config",
+        primitives: [
+          "panel-shell",
+          "topbar",
+          "section",
+          "card",
+          "list-row",
+          "button",
+          "segmented-control",
+          "status-indicator",
+          "feedback"
+        ],
+        journeyPrimitives: [
+          "revision-controller",
+          "transaction-gate",
+          "draft-store"
+        ],
+        widths: [
+          320,
+          680,
+          760,
+          1080
+        ],
+        heights: [
+          900,
+          565
+        ]
+      },
+      "sidebar.right.pane.tab": {
+        commitment: "local-reversible",
+        primitives: [
+          "section",
+          "segmented-control",
+          "list-row",
+          "status-indicator",
+          "button",
+          "feedback"
+        ],
+        journeyPrimitives: [
+          "collection-focus",
+          "draft-store"
+        ],
+        widths: [
+          300,
+          320,
+          400
+        ],
+        heights: [
+          900,
+          565
+        ]
+      },
+      actionCards: {
+        commitment: "external-side-effect",
+        primitives: [
+          "action-card",
+          "approval-banner",
+          "status-indicator",
+          "button",
+          "code-snippet"
+        ],
+        journeyPrimitives: [
+          "transaction-gate",
+          "revision-controller"
+        ],
+        widths: [
+          320,
+          480
+        ],
+        heights: [
+          900,
+          565
+        ]
+      },
+      "settings.section": {
+        commitment: "staged-config",
+        primitives: [
+          "section",
+          "settings-row",
+          "switch",
+          "input",
+          "button",
+          "status-indicator",
+          "feedback"
+        ],
+        journeyPrimitives: [
+          "draft-store"
+        ],
+        widths: [
+          320,
+          560
+        ],
+        heights: [
+          900,
+          565
+        ]
+      },
+      "conversation.input.dock": {
+        commitment: "session-handoff",
+        primitives: [
+          "status-indicator",
+          "button",
+          "tooltip"
+        ],
+        journeyPrimitives: [
+          "session-handoff",
+          "revision-controller"
+        ],
+        widths: [
+          320,
+          680
+        ],
+        heights: [
+          565
+        ]
+      }
+    },
     tasks: [
       {
         id: "inspector",
@@ -2530,6 +3289,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
           "actionCards",
           "settings.section"
         ],
+        commitment: "external-side-effect",
         entry: "tasks/inspector/view.js",
         model: "tasks/inspector/model.js",
         primitives: [
@@ -2569,6 +3329,47 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
           "核对所改对象与新旧值",
           "回执丢失后只读核对",
           "完成后不再提供提交"
+        ]
+      },
+      {
+        id: "reading-triage",
+        slots: [
+          "sidebar.right.pane.tab"
+        ],
+        commitment: "local-reversible",
+        entry: "tasks/reading-triage/view.js",
+        model: "tasks/reading-triage/model.js",
+        journey: "tasks/reading-triage/journey.json",
+        primitives: [
+          "section",
+          "segmented-control",
+          "list-row",
+          "status-indicator",
+          "button",
+          "feedback",
+          "collection-focus",
+          "draft-store"
+        ],
+        fixtures: [
+          "none",
+          "write-error",
+          "reload"
+        ],
+        acceptance: "tasks/reading-triage/case.json",
+        requires: [
+          "readItems() from hostStore",
+          "markRead(id) with storage readback"
+        ],
+        widths: [
+          300,
+          320,
+          400
+        ],
+        steps: [
+          "默认直达未读列表（零确认弹窗、零保存按钮）",
+          "按回车标为已读后焦点自动落到下一条或空态入口",
+          "写入失败原位保留未读与焦点",
+          "冷重启读回已读状态"
         ]
       }
     ],
@@ -2893,7 +3694,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
         exports: [
           "Dialog"
         ],
-        role: "Native top-layer <dialog> with Esc & backdrop dismiss",
+        role: "Native top-layer <dialog> with Esc, pointer-origin guard & focus restore",
         dependencies: {
           react: [],
           dom: []
@@ -2919,7 +3720,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
           "EmptyState",
           "Skeleton"
         ],
-        role: "Single undo-capable feedback layer",
+        role: "Panel-anchored undo-capable feedback layer",
         dependencies: {
           react: [],
           dom: []
@@ -2945,7 +3746,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
           "ActionCard",
           "countGraphemeUnits"
         ],
-        role: "Conversation turn-tail decision card with CJK folding",
+        role: "Conversation turn-tail decision card with CJK folding & loading lock",
         dependencies: {
           react: [],
           dom: []
@@ -3063,6 +3864,126 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
         },
         reactFile: "registry/react/tooltip.js",
         domFile: "registry/dom/tooltip.js"
+      },
+      {
+        id: "revision-controller",
+        layer: "journey",
+        title: "RevisionController",
+        exports: [
+          "createRevisionController",
+          "useRevisionController"
+        ],
+        role: "Headless monotonic object revision (v1->v2) & abort-epoch fence against stale overwrites",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createRevisionController"
+          ],
+          react: [
+            "createRevisionController"
+          ]
+        },
+        reactFile: "registry/react/revision-controller.js",
+        domFile: "registry/dom/revision-controller.js"
+      },
+      {
+        id: "transaction-gate",
+        layer: "journey",
+        title: "TransactionGate",
+        exports: [
+          "createTransactionGate",
+          "useTransactionGate"
+        ],
+        role: "Headless 5-state effect certainty lattice (idle/running/confirmed/unknown/failed) & single-flight lock",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createTransactionGate"
+          ],
+          react: [
+            "createTransactionGate"
+          ]
+        },
+        reactFile: "registry/react/transaction-gate.js",
+        domFile: "registry/dom/transaction-gate.js"
+      },
+      {
+        id: "collection-focus",
+        layer: "journey",
+        title: "CollectionFocus",
+        exports: [
+          "createCollectionFocus",
+          "useCollectionFocus"
+        ],
+        role: "Headless pre-exit index capture & deterministic focus handoff when list items filter out",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createCollectionFocus"
+          ],
+          react: [
+            "createCollectionFocus"
+          ]
+        },
+        reactFile: "registry/react/collection-focus.js",
+        domFile: "registry/dom/collection-focus.js"
+      },
+      {
+        id: "draft-store",
+        layer: "journey",
+        title: "DraftStore",
+        exports: [
+          "createDraftStore",
+          "useDraftStore"
+        ],
+        role: "Headless authoritative readback, dirty-draft isolation & draft-clear vs committed-undo split",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createDraftStore"
+          ],
+          react: [
+            "createDraftStore"
+          ]
+        },
+        reactFile: "registry/react/draft-store.js",
+        domFile: "registry/dom/draft-store.js"
+      },
+      {
+        id: "session-handoff",
+        layer: "journey",
+        title: "SessionHandoff",
+        exports: [
+          "createSessionHandoff",
+          "useSessionHandoff"
+        ],
+        role: "Headless host-session draft protection (prefilled != executed) & poll/mutation error isolation",
+        dependencies: {
+          react: [],
+          dom: []
+        },
+        factories: {
+          dom: [
+            "createSessionHandoff"
+          ],
+          react: [
+            "createSessionHandoff"
+          ]
+        },
+        reactFile: "registry/react/session-handoff.js",
+        domFile: "registry/dom/session-handoff.js"
       }
     ],
     templates: [
@@ -3328,7 +4249,7 @@ export function mountInspector(root,store,slot='main') {
     const cmd = cli + args;
     const task = slot === "actionCards" ? "验证只记录一次确认，决策后隐藏按钮。" : slot === "settings.section" ? "验证开关与保存结果一致。" : "先筛选异常，模拟写入后丢失回执，核对新目录，确认只提交一次。";
     const files = slot === "actionCards" ? "tasks/inspector/proposal.js" : "tasks/inspector/model.js 和 view.js";
-    const notes = "为 DeepSeek Harness 制作" + name + "。在空目录用 dsh-ui " + registry_default.version + " 生成 " + template.id + "。先读生成目录中的 DESIGN.md，编辑 " + files + "，保留宿主 React 和卸载清理。" + task + "审阅本地代码后，在生成目录运行 node prepare.mjs 和 npx --no-install dsh-ui audit case.json --trust。换成真实业务后变更用例并复跑，分别报告本地模拟和真实宿主的验证结果。";
+    const notes = "为 DeepSeek Harness 制作" + name + "。在空目录用 dsh-ui " + registry_default.version + " 生成 " + template.id + "。先读生成目录中的 DESIGN.md，用 dsh-ui journey 核对减法契约，编辑 " + files + "，保留宿主 React 和卸载清理。" + task + "审阅本地代码后，在生成目录运行 node prepare.mjs 和 npx --no-install dsh-ui audit case.json --trust。换成真实业务后变更用例并复跑，分别报告本地模拟和真实宿主的验证结果。";
     const body = $("#handoff");
     body.replaceChildren(
       el2("h2", {}, name + " · " + template.id),
@@ -3336,8 +4257,8 @@ export function mountInspector(root,store,slot='main') {
       el2("h2", {}, "交给创造模式"),
       createCodeSnippet({ code: notes, language: "任务说明" }),
       el2("h2", {}, "在自己的项目里生成"),
-      el2("p", {}, "在 npm 项目根目录运行。先将本版安装包放在该目录。若 npm 已提供 " + registry_default.version + "，也可用 npm install -D @oxmumu3/dsh-ui@" + registry_default.version + " 替换第一行。"),
-      snippet("npm install -D ./oxmumu3-dsh-ui-" + registry_default.version + ".tgz\n" + cli + " --version\n" + cmd + " --dry-run\n" + cmd),
+      el2("p", {}, "在 npm 项目根目录（Node >= 22.13）运行。离线环境也可将第一行换为 npm install -D ./oxmumu3-dsh-ui-" + registry_default.version + ".tgz。"),
+      snippet("npm install -D @oxmumu3/dsh-ui@" + registry_default.version + "\n" + cli + " --version\n" + cmd + " --dry-run\n" + cmd),
       el2("details", {}, [el2("summary", {}, "已下载 dsh-ui " + registry_default.version + " 源码"), snippet("node bin/dsh-ui.mjs" + args + " --dry-run\nnode bin/dsh-ui.mjs" + args)]),
       el2("h2", {}, "验证刚生成的插件"),
       el2("p", {}, "编辑 example 下的 " + files + "。先审阅本地代码，再在项目根目录构建并验证。预览使用模拟宿主，只测试本目录的 client.js。"),
@@ -3362,13 +4283,25 @@ export function mountInspector(root,store,slot='main') {
     $("#guide h1").focus();
   };
   function show() {
-    const spec = registry_default.primitives.find((p) => p.id === $("#primitive").value);
+    const spec = registry_default.primitives.find((p) => p.id === $("#primitive").value) || registry_default.primitives[0];
     const area = $("#live"), msg = el2("p", { role: "status" });
     const say = (text) => () => msg.textContent = text;
     const btn = (label, fn) => createButton({ label, onClick: fn });
     const finish = (decision) => () => {
       area.replaceChildren(createActionCard({ title: "检查保存目录", decision }), btn("重置示例", show), msg);
       msg.textContent = "需要重新体验时，可重置示例。";
+      area.querySelector("button")?.focus();
+    };
+    const settleApproval = (decisionLabel, stateName) => () => {
+      area.replaceChildren(
+        createCard({
+          title: "workspace.rules.json",
+          body: el2("div", {}, [createStatusIndicator({ state: stateName, label: decisionLabel })])
+        }),
+        btn("重置示例", show),
+        msg
+      );
+      msg.textContent = decisionLabel + " · 需要重新体验时，可重置示例。";
       area.querySelector("button")?.focus();
     };
     const demos = {
@@ -3392,11 +4325,32 @@ export function mountInspector(root,store,slot='main') {
       feedback: () => createEmptyState({ title: "未找到异常", description: "请尝试调整筛选条件。", actionLabel: "查看全部", onAction: say("3 条检查记录") }),
       "action-card": () => createActionCard({ title: "检查保存目录", scope: "只读检查示例工作区。", confirmLabel: "开始", onConfirm: finish("示例检查完成"), onDismiss: finish("已跳过") }),
       "execution-trace": () => createExecutionTrace({ steps: [{ title: "读取快照", state: "done", stateLabel: "完成", detail: "workspace/snapshots" }] }),
-      "approval-banner": () => createApprovalBanner({ scope: "workspace.rules.json", onApprove: say("已确认示例"), onDeny: say("已拒绝") }),
+      "approval-banner": () => createApprovalBanner({ scope: "workspace.rules.json", onApprove: settleApproval("已确认示例授权", "done"), onDeny: settleApproval("已拒绝示例授权", "wait") }),
       "code-snippet": () => snippet("npx --no-install dsh-ui list"),
-      tooltip: () => createTooltip({ target: createKbd("⌘ K"), text: "打开搜索" })
+      tooltip: () => createTooltip({ target: createKbd("⌘ K"), text: "打开搜索" }),
+      "revision-controller": () => [
+        createCard({ title: "版本与迟到回执隔离", body: "同一对象原地演进（v1 → v2），停止或改稿后自动丢弃过期 v1 回执。" }),
+        btn("模拟改稿并拦截旧回执", say("已切至版本 v2，迟到的 v1 回执已被丢弃"))
+      ],
+      "transaction-gate": () => [
+        createCard({ title: "五态回执与防重门禁", body: "回执丢失时进入待核对锁定态，禁止盲目重发副作用。" }),
+        btn("模拟回执未知", say("结果待核对 · 已锁定写入，仅允许只读查询"))
+      ],
+      "collection-focus": () => [
+        createCard({ title: "列表移除焦点接续", body: "按回车将当前未读项归档后，焦点自动落到下一项或空态恢复键。" }),
+        btn("模拟按回车归档", say("当前项已移出筛选视图，焦点已移至下一项"))
+      ],
+      "draft-store": () => [
+        createCard({ title: "草稿与已提交版本隔离", body: "清空或修补失败草稿不会误撤回上一版已生效方案，回退不继承旧执行许可。" }),
+        btn("模拟清空草稿", say("仅清空未提交草稿，上一版已生效记录保持不变"))
+      ],
+      "session-handoff": () => [
+        createCard({ title: "会话交接与错误通道隔离", body: "预填草稿不覆盖已有输入且不伪称已发送；后台轮询不擦除写操作报错。" }),
+        btn("模拟填入会话草稿", say("草稿已填入待发送（未自动提交，原输入已保护）"))
+      ]
     };
-    area.replaceChildren(...[demos[spec.id]()].flat(), msg);
+    const renderDemo = demos[spec.id] || (() => createCard({ title: spec.title, body: spec.role }));
+    area.replaceChildren(...[renderDemo()].flat(), msg);
     $("#api").replaceChildren(
       el2("h2", {}, spec.title),
       el2("p", {}, spec.role),

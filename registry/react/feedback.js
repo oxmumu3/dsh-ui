@@ -5,7 +5,17 @@ export function createFeedback(React) {
   const h = React.createElement;
 
   function Toast({ message, undoLabel = '撤回', onUndo, onDismiss }) {
-    if (!message) return null;
+    const [dismissed, setDismissed] = React.useState(false);
+    const prevMsgRef = React.useRef(message);
+    if (prevMsgRef.current !== message) {
+      prevMsgRef.current = message;
+      if (dismissed) setDismissed(false);
+    }
+    if (!message || dismissed) return null;
+    const close = () => {
+      setDismissed(true);
+      if (typeof onDismiss === 'function') onDismiss();
+    };
     return h(
       'div',
       { className: 'dui-toast', role: 'status', 'aria-live': 'polite' },
@@ -18,29 +28,27 @@ export function createFeedback(React) {
               className: 'dui-btn dui-btn--base dui-btn--ghost dui-toast-action',
               onClick: () => {
                 onUndo();
-                if (typeof onDismiss === 'function') onDismiss();
+                close();
               },
             },
-            undoLabel
+            undoLabel,
           )
         : null,
-      onDismiss
-        ? h(
-            'button',
-            {
-              type: 'button',
-              className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm',
-              style: { color: 'var(--dui-toast-ink)' },
-              'aria-label': '关闭提示',
-              onClick: onDismiss,
-            },
-            '关闭'
-          )
-        : null
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm',
+          style: { color: 'var(--dui-toast-ink)' },
+          'aria-label': '关闭提示',
+          onClick: close,
+        },
+        '关闭',
+      ),
     );
   }
 
-  function EmptyState({ title, description, actionLabel, onAction }) {
+  function EmptyState({ title = '暂无条目', description, actionLabel, onAction }) {
     return h(
       'div',
       { className: 'dui-empty' },
@@ -54,9 +62,9 @@ export function createFeedback(React) {
               className: 'dui-btn dui-btn--base dui-btn--secondary',
               onClick: onAction,
             },
-            actionLabel
+            actionLabel,
           )
-        : null
+        : null,
     );
   }
 

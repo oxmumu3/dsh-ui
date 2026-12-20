@@ -2,62 +2,78 @@
 
 ## 在创造模式里直接提需求
 
-[发现好插件 0.17.2+](https://github.com/oxmumu3/dsh-plugin-finder/releases) 提供组件和静态检查。经核对，0.17.5 内置 dsh-ui 2.5.0。开启「创造模式经验」，在创造模式里说「帮我做个右栏阅读清单，能筛选未读、按回车标记已读，窄窗口里也能用」。无需另外安装 dsh-ui。只做后台功能时跳过界面流程。
+[发现好插件](https://github.com/oxmumu3/dsh-plugin-finder/releases) 提供按槽位取用原语和静态检查。安装方式：
 
-在支持按会话提供工具的本地工作区里，Agent 按以下方式处理插件界面。
+1. 在 DeepSeek Harness 新建会话，点顶部「标准模式」下拉，切到「创造模式」。
+2. 复制下面这句话发给 Agent，弹出授权时点「允许」：
+```text
+请通过插件管理器，从 npm 官方源安装并启用 @oxmumu3/dsh-plugin-finder@latest。完成后请核对版本和启用状态，再带我打开左侧「发现好插件」。
+```
+（也可以在「插件 -> 添加插件」直接填入 `@oxmumu3/dsh-plugin-finder@latest` 安装并启用。）
 
-1. 确认真实槽位和插件清单。新界面调用 `finder_creator_ui` 的 `prepare`，按主面板、右栏、行动卡或设置页选取组件。Agent 仍需把工厂、两份样式表和根类接到真实入口。生成器保留本地改动，已有界面可直接调用 `check`。
-2. 在同一会话绑定目录后，调用 `finder_creator_step` 记录搭架子、加功能和验证进度时，Finder 会重新检查源码。按相对路径、行号和规则修复，再检查同一目录。
-3. 分开报告静态检查、交互和宿主验证。`passed` 只说明本次扫描未发现规则问题，`issues` 表示有待修复项，`not-tested` 表示未完成检查。还要在窄屏上操作一次，并核实重启后的效果。
+开启「创造模式经验」后，在创造模式里直接描述任务（例如：「帮我做个右栏阅读清单，能筛选未读、按回车标记已读，窄窗口里也能用，重开后还记得读到哪」）。纯后台插件跳过界面流程。
 
-Agent 可能跳过工具。若宿主只支持文字提示，或会话没有检查回执，可查 [经验库速查](https://github.com/oxmumu3/dsh-plugin-lessons/blob/main/QUICK.md) 和 [检查证据说明](https://github.com/oxmumu3/dsh-plugin-lessons/blob/main/entries/dsh-ui-check-evidence.md)，按下表在有权限的项目中自行验证。Finder 不会自动运行项目代码或浏览器用例。
+### `Finder` ↔ `dsh-ui` 解耦接缝约定（`@oxmumu3/dsh-ui/static-core`）
 
-## 独立使用 CLI
+为保证「发现好插件」与 `dsh-ui` 可以按各自节奏独立发版、且绝不在用户运行中的桌面宿主内启动无头 Chromium：
 
-| 任务 | 调用 | 结果 |
+1. **纯内存零 `fs` 核心（`@oxmumu3/dsh-ui/static-core`）**：导出 `checkSource(normRel, text, opts)`、`checkPackageJson(pkg, file)`、`validateJourney(journey, file)`、`rewritePrefix(text, prefix)`、`SKIP_DIRS` 与 `SCAN_EXTS`。`Finder` 的离线同步脚本可直接引用或打包该纯函数模块，无需再对 `bin/dsh-ui.mjs` 做字符串切片。
+2. **向后兼容 `registry.json` 与 `dsh-ui.config.json`（`schema: "dsh-ui/2"`）**：5 组可选无头旅程原语以 `layer: "journey"` 挂入 `registry.json` 的 `primitives[]`，并附带 `slotDefaults` 槽位推荐映射；`Finder` 现有的依赖拓扑解析器无需改写即可按需拷贝视觉或旅程原语。
+3. **诚实的三层报告边界**：宿主内 `finder_creator_ui check` 始终返回 `schema: "dsh-ui/static/1"` 且固定标记 `interaction: "not-tested"`、`host: "not-tested"`；需要执行渲染期体检与故障注入行为验收时，在具备本地终端与 Playwright 的开发环境运行下方独立 CLI。
+
+## 独立使用 CLI（Node `>= 22.13`）
+
+| 阶段 | 命令 | 输出契约与用途 |
 | --- | --- | --- |
-| 选择 | `dsh-ui context inspector --slot main` | dsh-ui/context/1，包含样例入口、依赖、工厂、限制和验收路径 |
-| 预览 | `dsh-ui template main-workbench ./sample --dry-run` | 要写入的文件和摘要 |
-| 静态检查 | `dsh-ui check ./sample` | dsh-ui/static/1，含文件与行号。interaction 恒为 not-tested |
-| 零配置体检 | `dsh-ui scan ./sample/index.html --trust` | dsh-ui/scan/1，无需手写 case.json，自动测 5 宽度 × 明暗双主题（溢出、裁剪、省略号审阅、缺无障碍名、WCAG 对比度、JS 报错） |
-| 行为验证 | `dsh-ui audit case.json --trust` | dsh-ui/audit/2，含浏览器版本、源摘要、各宽度、首个失败步骤、期望、观察、修复提示和复跑参数 |
+| 场景减法上下文 | `dsh-ui context --archetype triage --slot sidebar.right.pane.tab` | 输出该旅程原型的减法清单、推荐原语与必测不变量（默认 `context inspector` 保持 `dsh-ui/context/1` 兼容） |
+| 生成/校验旅程契约 | `dsh-ui journey --slot sidebar.right.pane.tab --commitment local-reversible --out journey.json` | 生成或校验 `dsh-ui/journey/1`（槽位、承诺等级、继承上下文、输入/弹窗理由、完成态权威来源） |
+| 生成槽位模板 | `dsh-ui template main-workbench ./sample --dry-run` | 预览四套槽位模板文件与摘要；生成后支持 `dsh-ui add journey dialog` 追加原语及修改 `dsh-ui.config.json` 中的 `entry` |
+| 静态质量门禁 | `dsh-ui check ./sample` | `dsh-ui/static/1`，毫秒级扫描源码、`package.json` 与 `journey.json`，每条命中含行号与 `fix` 指引，`interaction` 恒为 `not-tested` |
+| 零配置页面体检 | `dsh-ui scan ./sample/preview.html --trust` | `dsh-ui/scan/1`，测 5 宽度 × 明暗双主题（溢出、裁剪、无障碍名、透明暗底 WCAG 对比度、JS 报错）；双滚动、多输入框、弹窗数与省略号入 `review[]`（`exit 0`） |
+| 行为与故障注入验收 | `dsh-ui audit ./sample/case.json --trust` | `dsh-ui/audit/3`（兼容全部 `audit/2` 用例），在核对 `.preview-manifest.json` 摘要后执行正向断言与 `P1–P6` 黑盒故障/冷重载探针 |
 
-退出值 0 表示该项通过，1 表示发现问题，2 表示配置、环境或命令错误。无法启动浏览器不能记成通过。context、scan 与 audit 的 JSON 可由其他工具直接消费。
+退出码：`0` 表示通过，`1` 表示静态规则/页面/旅程不变量未通过，`2` 表示参数、构建摘要过期或浏览器环境错误（环境缺失绝不计为通过）。
 
-## 从模板生成的项目
-
-在安装了 2.6.0 的父项目中，按[新建插件](../README.md#新建插件)准备开发依赖并审阅代码，执行 `node ./sample/prepare.mjs` 和 `npx --no-install dsh-ui audit ./sample/case.json --trust`。脚本把本地源码构建成 `client.js`。每次构建记录模板目录内参与打包的模块、样式、配置、预览脚本和交付脚本摘要。设置 `generatedClient: true` 的模板用例会在执行前核对这些文件。未运行构建或输入过期时报告环境错误，不可当作验收通过。目录外依赖、真实后端与权限另验。
-
-`scope` 标识本地浏览器验证，`source` 是用例目录下的页面，`caseHash` 记录用例内容，`htmlHash` 记录页面，`rows[].resources` 记录各宽度实际加载的文件。模板报告额外提供 `clientHash`。切换模板后，应使用新目录内的用例。仓库演示的结果无法代替此步骤。
-
-## 让自己的插件参加验证
-
-1. 在自己项目里安装开发依赖 `npm install -D playwright@1.66.0`，再运行 `npx playwright install chromium --only-shell`。准备能独立运行的本地 HTML，引用文件也放在用例目录内。
-2. **零配置快速体检**：先直接运行 `npx --no-install dsh-ui scan ./index.html --trust`（可用 `--widths 320,760` 或 `--themes light,dark` 缩小范围），先清掉窄栏溢出、暗黑对比度和无名按钮。
-3. **补业务交互断言**：在同目录保存下列 `case.json`，替换选择器和预期（也可以直接参考 [检查器用例](inspector.case.json)），再跑 `npx --no-install dsh-ui audit case.json --trust`。
-4. 只对已审阅可信的本地代码运行 `scan` 或 `audit`。程序以临时浏览器上下文加载本地资源，拦截外部页面请求，不上传项目。浏览器不是不可信代码的安全沙箱。报告可能包含界面文字，分享前请脱敏。
+## `journey.json`（`dsh-ui/journey/1`）最小示例
 
 ```json
 {
-  "html": "index.html",
-  "widths": [300, 320, 480, 560, 1080],
-  "steps": [
-    {"action": "click", "selector": "#errors"},
-    {"action": "count", "selector": ".row", "value": 1},
-    {"action": "text", "selector": ".row", "value": "冲突"}
-  ],
-  "inspect": [".path"]
+  "schema": "dsh-ui/journey/1",
+  "slot": "sidebar.right.pane.tab",
+  "commitment": "local-reversible",
+  "firstOpen": "real-or-labeled-sample",
+  "inheritedContext": ["host.theme", "host.locale", "workspace.active"],
+  "inputs": [],
+  "dialogs": [],
+  "claims": [
+    { "match": "已读", "authority": "hostStore" }
+  ]
 }
 ```
 
-操作包括 click、press、select、fill。断言包括 visible、absent、count、text、value、attr（另给 name）和 focus。count 只计渲染可见的匹配项，absent 要求无可见匹配。可见元素可能位于需要滚动的位置。
+- 视图筛选器与页签（`[role="radiogroup"]`、`[role="tablist"]`）属于浏览控制，不计入向用户索取信息的表单输入普查；真正的输入控件（`input / textarea / select`）与阻断弹窗（`<dialog>`）需对应 `missing-intent | disambiguation | permission-boundary | irreversible-consequence` 四类理由之一，且 `local-reversible` 严禁弹确认框。
+- 即使未显式提供 `journey.json`，只要界面渲染出「已保存 / 已读 / 已生效 / 已提交 / 已发送」等完成态声明或触发了 `.preview-host` 写入/RPC/会话交接，`dsh-ui audit` 也会自动激活对应的冷重载、写失败、丢回执防重与迟到回执围栏探针。
 
-从 audit/1 迁移时留意 `text` 默认去除两端空白并匹配完整内容。输入框和选择框按当前值判断，`value` 仅接受表单控件并保留空白。只有明确需要片段时才给 `text` 加 `"match": "contains"`。例如写入次数 10 不应满足预期 1，“尚未确认是否已生效”也不能证明“已生效”。加载阶段错误的步骤编号为 -1，操作从 0 编号。
+## 让任意插件（含非 `dsh-ui` 组件库）参加验收
 
-inspect 针对可见元素检查水平与垂直溢出，也可写在任意步骤上。firstFailure 只代表输入次序中的第一个失败宽度，断点需要继续缩小范围验证。被省略号裁剪的项目同时列入 review，是否造成业务歧义留给人判断。
+1. 在项目内安装开发依赖 `npm install -D playwright@1.66.0` 并执行 `npx playwright install chromium --only-shell`。
+2. 准备本地预览 HTML（仅对已审阅可信代码传入 `--trust`；验收器自动拦截一切非本地网络请求与 WebSocket）。若需测试冷重载持久化与故障注入，将持久化与远端调用接入 `window.__DSH_PREVIEW_HOST__`（详见 `tasks/reading-triage/` 与 `tasks/inspector/`）。
+3. 先跑 `npx --no-install dsh-ui scan ./preview.html --trust`，再编写 `case.json` 运行 `npx --no-install dsh-ui audit ./case.json --trust`：
+
+```json
+{
+  "html": "preview.html",
+  "journey": "journey.json",
+  "widths": [300, 320, 400],
+  "steps": [
+    { "action": "count", "selector": "[data-reading-item]", "value": 2 },
+    { "action": "press", "selector": "[data-mark-read=\"item-1\"]", "value": "Enter" },
+    { "action": "focus", "selector": "[data-mark-read=\"item-2\"]" },
+    { "action": "text", "selector": "[data-triage-status]", "value": "已读 1 篇 · 待读 1 篇" }
+  ]
+}
+```
 
 ## 一次修复的边界
 
-保留原始失败样例、caseHash 和原始证据。以筛选为例，先断言行数，再确认剩余对象。只改列表的数据来源，保留原选择器与预期，重跑相同用例。拒绝移除失败断言。若问题在数据权限、宿主版本或撤销能力，交给对应业务处理，不用视觉反馈掩盖。
-
-贡献失败样例时请提供最小无隐私 HTML、用例、宿主与 SDK 版本、槽位、复现操作、正确结果和可选署名。
+保留原始失败用例与 `caseHash`，先确认「改坏必失败、修复必通过」，绝不通过删断言或写裸 `window.localStorage` 绕过检查。涉及真实宿主权限、跨进程文件锁、大模型语义分类或外部渠道送达回执的问题，回到插件业务层与真实桌面宿主实测解决，不用前端乐观文案掩盖。

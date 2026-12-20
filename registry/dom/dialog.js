@@ -1,33 +1,61 @@
 import { el } from './_dom.js';
 
+let dialogSeq = 0;
+
 export function attachLightDismiss(dialog, onClose) {
+  let downTarget = null;
+  const recordDown = (e) => {
+    downTarget = e.target;
+  };
+  dialog.addEventListener('pointerdown', recordDown);
+  dialog.addEventListener('mousedown', recordDown);
   dialog.addEventListener('cancel', (e) => {
     e.preventDefault();
-    if (typeof dialog.close === 'function') dialog.close();
+    if (typeof dialog.close === 'function' && dialog.open) dialog.close();
     if (typeof onClose === 'function') onClose();
   });
   dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) {
-      if (typeof dialog.close === 'function') dialog.close();
+    const startedOutsideContent = downTarget === null || downTarget === dialog;
+    downTarget = null;
+    if (e.target === dialog && startedOutsideContent) {
+      if (typeof dialog.close === 'function' && dialog.open) dialog.close();
       if (typeof onClose === 'function') onClose();
     }
   });
 }
 
-export function createDialog({ title = '确认操作', body = null, footer = null, onClose } = {}) {
+export function createDialog({ title = '确认操作', id, body = null, children = null, footer = null, onClose } = {}) {
   let lastTrigger = null;
+  const titleId = id ? `${id}-title` : `dui-dialog-title-${++dialogSeq}`;
+  const content = children !== null && children !== undefined ? children : body;
+
+  const restoreFocus = () => {
+    const trigger = lastTrigger;
+    lastTrigger = null;
+    if (trigger && trigger.isConnected !== false && typeof trigger.focus === 'function') {
+      trigger.focus();
+    }
+  };
+
   const closeDialog = () => {
+    const wasOpen = Boolean(dlg.open || dlg.hasAttribute('open'));
     if (typeof dlg.close === 'function' && dlg.open) dlg.close();
-    if (typeof onClose === 'function') onClose();
-    if (lastTrigger && typeof lastTrigger.focus === 'function') lastTrigger.focus();
+    else dlg.removeAttribute('open');
+    if (wasOpen && typeof onClose === 'function') onClose();
+    restoreFocus();
   };
 
   const dlg = el(
     'dialog',
-    { className: 'dui-dialog', 'aria-modal': 'true', 'aria-label': title },
+    {
+      id,
+      className: 'dui-dialog',
+      'aria-modal': 'true',
+      'aria-labelledby': title ? titleId : undefined,
+    },
     [
       el('div', { className: 'dui-dialog-head' }, [
-        el('h3', { className: 'dui-dialog-title' }, title),
+        el('h3', { id: titleId, className: 'dui-dialog-title' }, title),
         el(
           'button',
           {
@@ -36,22 +64,23 @@ export function createDialog({ title = '确认操作', body = null, footer = nul
             'aria-label': '关闭弹窗',
             onClick: closeDialog,
           },
-          '关闭'
+          '关闭',
         ),
       ]),
-      el('div', { className: 'dui-dialog-body' }, body),
+      el('div', { className: 'dui-dialog-body' }, content),
       footer ? el('div', { className: 'dui-dialog-foot' }, footer) : null,
-    ]
+    ],
   );
 
   attachLightDismiss(dlg, () => {
     if (typeof onClose === 'function') onClose();
-    if (lastTrigger && typeof lastTrigger.focus === 'function') lastTrigger.focus();
+    restoreFocus();
   });
 
-  dlg.openModal = (trigger = document.activeElement) => {
+  dlg.openModal = (trigger = typeof document !== 'undefined' ? document.activeElement : null) => {
     lastTrigger = trigger || null;
     if (typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
+    else if (!dlg.open) dlg.setAttribute('open', '');
   };
   dlg.closeModal = closeDialog;
   return dlg;

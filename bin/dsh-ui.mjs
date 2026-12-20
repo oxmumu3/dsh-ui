@@ -1,12 +1,42 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency CLI & static DSH UI quality gate for @oxmumu3/dsh-ui.
+ * Zero-dependency CLI, journey contract planner & static DSH UI quality gate for @oxmumu3/dsh-ui.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  SKIP_DIRS,
+  SCAN_EXTS,
+  checkSource,
+  checkPackageJson,
+  validateJourney,
+  rewritePrefix,
+} from '../lib/static-core.mjs';
 import { registry, cmdInit, cmdAdd, cmdTemplate, update } from './source.mjs';
-export { cmdInit, cmdAdd, cmdTemplate, rewritePrefix } from './source.mjs';
+export {
+  cmdInit,
+  cmdAdd,
+  cmdTemplate,
+  rewritePrefix,
+  checkSource,
+  checkPackageJson,
+  validateJourney,
+  SKIP_DIRS,
+  SCAN_EXTS,
+};
+
+const BOOLEAN_FLAGS = new Set([
+  'dry-run',
+  'json',
+  'apply',
+  'trust',
+  'all-screenshots',
+  'probes',
+  'no-probes',
+  'force',
+  'version',
+]);
 
 function parseFlags(args) {
   const positional = [];
@@ -16,7 +46,7 @@ function parseFlags(args) {
     if (a.startsWith('--')) {
       const k = a.slice(2);
       const next = args[i + 1];
-      if (['dry-run', 'json', 'apply', 'trust', 'all-screenshots'].includes(k) || !next || next.startsWith('--')) {
+      if (BOOLEAN_FLAGS.has(k) || !next || next.startsWith('--')) {
         flags[k] = true;
       } else {
         flags[k] = next;
@@ -29,188 +59,58 @@ function parseFlags(args) {
   return { positional, flags };
 }
 
-const SKIP_DIRS = new Set([
-  'node_modules',
-  '.git',
-  'dist',
-  'build',
-  'coverage',
-  'output',
-  'baselines',
-  'test',
-  'tests',
-  'before-raw',
-]);
-const SCAN_EXTS = new Set(['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.css']);
-
 function walkFiles(targetPath) {
   const st = fs.statSync(targetPath);
-  if (st.isFile()) return [targetPath];
-  const out = [];
+  if (st.isFile()) return { files: [targetPath], jsonFiles: st.isFile() && targetPath.endsWith('.json') ? [targetPath] : [] };
+  const files = [];
+  const jsonFiles = [];
   function walk(dir) {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
       if (ent.isDirectory()) {
         if (!SKIP_DIRS.has(ent.name)) walk(path.join(dir, ent.name));
-      } else if (SCAN_EXTS.has(path.extname(ent.name).toLowerCase())) {
-        out.push(path.join(dir, ent.name));
+      } else {
+        const ext = path.extname(ent.name).toLowerCase();
+        if (SCAN_EXTS.has(ext)) {
+          files.push(path.join(dir, ent.name));
+        } else if (ent.name === 'package.json' || ent.name === 'journey.json' || ent.name.endsWith('.journey.json')) {
+          jsonFiles.push(path.join(dir, ent.name));
+        }
       }
     }
   }
   walk(targetPath);
-  return out;
+  return { files, jsonFiles };
 }
-
-const RAW_HEX_RE = /#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g;
 
 export function runCheck(targetPathRaw = '.') {
   const absTarget = path.resolve(targetPathRaw);
-  const files = walkFiles(absTarget);
+  const { files, jsonFiles } = walkFiles(absTarget);
   const findings = [];
 
   for (const file of files) {
     const rel = path.relative(absTarget, file) || path.basename(file);
     const normRel = rel.replaceAll('\\', '/');
-    const isTokenFile =
-      /tokens\.css$|dsh-tokens\.css$|v8-tokens\.js$|ThemeTokens\.swift$|Palette\.kt$/i.test(normRel);
-    const isLinterSelf =
-      /bin\/dsh-ui\.mjs$|scripts\/(?:verify-playground|render-ab-proof)\.mjs$|build-docs\.mjs$/.test(
-        normRel,
-      );
-    if (isLinterSelf) continue;
-
     const text = fs.readFileSync(file, 'utf8');
-
-    const lines = text.split(/\r?\n/);
-
-    lines.forEach((rawLine, idx) => {
-      const lineNo = idx + 1;
-      const trimmed = rawLine.trim();
-      if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*'))
-        return;
-
-      // 1. Forbidden private host UI imports (allow explicit SettingsForm host vault opt-in only, never Modal)
-      if (
-        /require\(['"]@deepseek-ai\/dsh-client-ui-(?:primitives|layout|action-cards|sidebar|chat)/i.test(
-          rawLine,
-        ) ||
-        /from\s+['"]@deepseek-ai\/dsh-client-ui-(?:primitives|layout|action-cards|sidebar|chat)/i.test(
-          rawLine,
-        )
-      ) {
-        const allowHostVault =
-          /\/\*\s*dsh-ui-allow:\s*host-settings-vault\s*\*\//.test(rawLine) &&
-          /\bSettingsForm\b/.test(rawLine) &&
-          !/\bModal\b/.test(rawLine);
-        if (!allowHostVault) {
-          findings.push({
-            ruleId: 'DSH-FORBIDDEN-HOST-UI',
-            severity: 'high',
-            file: normRel,
-            line: lineNo,
-            message:
-              'Direct import of private @deepseek-ai/dsh-client-ui-* package can crash slots on host upgrades.',
-          });
-        }
-      }
-
-      // 2. Raw hex outside token files (ignore CSS var(--token, #hex) fallbacks and CSS custom property declarations)
-      if (!isTokenFile && !normRel.startsWith('registry/') && /\.(css|js|jsx|ts|tsx)$/.test(normRel)) {
-        const isTokenDecl = /^\s*['"`]?\s*--[a-zA-Z0-9_-]+\s*:/.test(rawLine);
-        const cleaned = rawLine
-          .replace(/var\(\s*--[a-zA-Z0-9_-]+\s*,\s*#[0-9a-fA-F]{3,8}\s*\)/g, '')
-          .replace(/https?:\/\/[^\s'"]+/g, '');
-        if (!isTokenDecl && !/fill\s*[:=]\s*['"]#(?:111827|ffffff|000000)['"]/i.test(cleaned)) {
-          const m = cleaned.match(RAW_HEX_RE);
-          if (
-            m &&
-            (/\b(color|background|border|fill|stroke)\b/i.test(cleaned) || normRel.endsWith('.css'))
-          ) {
-            findings.push({
-              ruleId: 'DSH-RAW-HEX',
-              severity: 'medium',
-              file: normRel,
-              line: lineNo,
-              message: `Raw hex "${m[0]}" outside token file breaks DSH Light/Dark parity. Use --dsw-alias-* or --dui-*.`,
-            });
-          }
-        }
-      }
-
-      // 3. @media width queries in plugin CSS (breaks DSH split panes)
-      if (/@media\s*(?:only\s+screen\s+and\s+)?\(\s*(?:max|min)-width\s*:/i.test(rawLine)) {
-        findings.push({
-          ruleId: 'DSH-MEDIA-SPLIT-RISK',
-          severity: 'medium',
-          file: normRel,
-          line: lineNo,
-          message:
-            '@media viewport width query misbehaves inside DSH split panes; use @container inline-size instead.',
-        });
-      }
-
-      // 4. transition: all
-      if (/transition\s*:\s*all\b|transition-all\b/i.test(rawLine)) {
-        findings.push({
-          ruleId: 'DSH-TRANSITION-ALL',
-          severity: 'low',
-          file: normRel,
-          line: lineNo,
-          message: 'Avoid "transition: all"; animate explicit CSS properties.',
-        });
-      }
-
-      // 5. DSH 0.2.3+ squircle pill/circle trap (border-radius: 50%/999px without corner-shape: round)
-      if (/border-radius\s*:\s*(?:50%|999(?:9)?px)/i.test(rawLine)) {
-        const windowLines = lines.slice(Math.max(0, idx - 2), Math.min(lines.length, idx + 4)).join('\n');
-        if (!/corner-shape\s*:\s*round/i.test(windowLines)) {
-          findings.push({
-            ruleId: 'DSH-SQUIRCLE-PILL-GUARD',
-            severity: 'medium',
-            file: normRel,
-            line: lineNo,
-            message:
-              'Circular/pill border-radius in DSH 0.2.3+ turns into a squircle unless paired with "corner-shape: round;".',
-          });
-        }
-      }
-
-      // 6. <iframe page embedding
-      if (/<iframe\b|h\(\s*['"]iframe['"]|createElement\(\s*['"]iframe['"]/i.test(rawLine)) {
-        findings.push({
-          ruleId: 'DSH-NO-IFRAME',
-          severity: 'high',
-          file: normRel,
-          line: lineNo,
-          message:
-            'Do not embed plugin pages in <iframe>; register native slot React components for host tokens & theme parity.',
-        });
-      }
-
-      // 7. Decorative slop markers
-      const isCssEyebrowSelector =
-        normRel.endsWith('.css') && /(?:^|[\s,{>+~])\.(eyebrow|kicker)\b/.test(rawLine);
-      const isClassEyebrowAttr =
-        /\bclass(?:Name)?\s*[:=]\s*['"`](?:[^'"`]*\s)?(eyebrow|kicker)(?=\s|['"`])/.test(rawLine);
-      if (
-        isCssEyebrowSelector ||
-        isClassEyebrowAttr ||
-        /text-transform\s*:\s*uppercase.*letter-spacing|>\s*LIVE\s*</i.test(rawLine)
-      ) {
-        findings.push({
-          ruleId: 'DSH-DECORATIVE-SLOP',
-          severity: 'low',
-          file: normRel,
-          line: lineNo,
-          message: 'Decorative eyebrow kicker, ALL-CAPS micro-label, or fake LIVE badge detected.',
-        });
-      }
-    });
+    findings.push(...checkSource(normRel, text));
   }
 
+  for (const jFile of jsonFiles) {
+    const rel = (path.relative(absTarget, jFile) || path.basename(jFile)).replaceAll('\\', '/');
+    const base = path.basename(jFile);
+    const raw = fs.readFileSync(jFile, 'utf8');
+    if (base === 'package.json') {
+      findings.push(...checkPackageJson(raw, rel));
+    } else if (base === 'journey.json' || base.endsWith('.journey.json')) {
+      findings.push(...validateJourney(raw, rel).findings);
+    }
+  }
+
+  const totalScanned = files.length + jsonFiles.length;
   return {
     schema: 'dsh-ui/static/1',
     interaction: 'not-tested',
-    ok: findings.length === 0 && files.length > 0,
+    host: 'not-tested',
+    ok: findings.length === 0 && totalScanned > 0,
     target: absTarget,
     filesScanned: files.length,
     totalFindings: findings.length,
@@ -223,19 +123,28 @@ async function main() {
     positional: [cmd = 'help', ...args],
     flags,
   } = parseFlags(process.argv.slice(2));
-  if (flags.version === true) return registry.version;
+  if (flags.version === true || cmd === '--version') return registry.version;
   const [id, dest] = args;
   switch (cmd) {
     case 'list':
       return {
         version: registry.version,
         primitives: registry.primitives.map((p) => p.id),
+        journeyPrimitives: registry.primitives.filter((p) => p.layer === 'journey').map((p) => p.id),
         templates: registry.templates.map((t) => t.id),
         tasks: registry.tasks.map((t) => t.id),
       };
     case 'context': {
+      if (flags.archetype) {
+        const { resolveArchetypeContext } = await import('./journey.mjs');
+        return resolveArchetypeContext(flags.archetype, flags.slot, registry);
+      }
       const task = registry.tasks.find((t) => t.id === (id || 'inspector'));
-      if (!task) throw Error('Unknown task');
+      if (!task) {
+        const { findArchetype, resolveArchetypeContext } = await import('./journey.mjs');
+        if (findArchetype(id)) return resolveArchetypeContext(id, flags.slot, registry);
+        throw Error('Unknown task or archetype: ' + id);
+      }
       const templates = registry.templates.filter(
         (t) => !flags.slot || [t.slot, t.id].includes(flags.slot),
       );
@@ -252,6 +161,8 @@ async function main() {
           'Browser fixture only. Host activation, permissions and writes require separate verification.',
       };
     }
+    case 'journey':
+      return (await import('./journey.mjs')).cmdJourney(args, flags);
     case 'init':
       return cmdInit(flags);
     case 'add':
@@ -272,14 +183,15 @@ async function main() {
     case '--help':
       return [
         'dsh-ui ' + registry.version + ' · DeepSeek Harness',
-        'list | context [inspector] [--slot <id>]',
+        'list | context [inspector|reading-triage] [--archetype <id>] [--slot <id>]',
+        'journey [--slot <id>] [--commitment <level>] [--archetype <id>] [--out journey.json] [--check <file>]',
         'init [--dir .] [--prefix app] [--flavor react|dom] [--skin native|paper]',
-        'add <ids...|all> [--dir .] [--dry-run]',
+        'add <ids...|journey|all> [--dir .] [--dry-run]',
         'template <id> <outDir> [--prefix app] [--dry-run]',
         'update [--dir .] [--apply]  (preview by default)',
-        'check [file|dir]  (static only)',
-        'scan <index.html> --trust [--widths 300,320,480,560,1080] [--themes light,dark]',
-        'audit <case.json> --trust  (executes local fixture in Playwright Chromium)',
+        'check [file|dir]  (static + journey.json + package.json only)',
+        'scan <index.html> --trust [--journey journey.json] [--widths 300,320,480,560,1080] [--themes light,dark]',
+        'audit <case.json> --trust [--journey journey.json]  (executes local fixture + fault probes in Playwright Chromium)',
       ].join('\n');
     default:
       throw Error('Unknown command ' + cmd);

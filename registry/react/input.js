@@ -17,7 +17,7 @@ export function createInputs(React) {
         disabled,
         onChange: (e) => typeof onChange === 'function' && onChange(e.target.value, e),
       }),
-      hint ? h('span', { className: 'dui-field-hint' }, hint) : null
+      hint ? h('span', { className: 'dui-field-hint' }, hint) : null,
     );
   }
 
@@ -35,11 +35,12 @@ export function createInputs(React) {
         disabled,
         onChange: (e) => typeof onChange === 'function' && onChange(e.target.value, e),
       }),
-      hint ? h('span', { className: 'dui-field-hint' }, hint) : null
+      hint ? h('span', { className: 'dui-field-hint' }, hint) : null,
     );
   }
 
-  function SearchField({ label, id, value = '', placeholder = '搜索…', shortcut = '⌘K', onChange, onClear }) {
+  function SearchField({ label, id, value = '', placeholder = '搜索…', shortcut = '⌘K', disabled = false, onChange, onClear }) {
+    const inputRef = React.useRef(null);
     return h(
       'div',
       { className: 'dui-field' },
@@ -48,32 +49,40 @@ export function createInputs(React) {
         'div',
         { className: 'dui-input-wrap dui-input-wrap--has-suffix' },
         h('input', {
+          ref: inputRef,
           id,
           type: 'search',
           className: 'dui-input',
           value,
           placeholder,
+          disabled,
           onChange: (e) => typeof onChange === 'function' && onChange(e.target.value, e),
         }),
         h(
           'div',
           { className: 'dui-input-suffix' },
-          value
+          value && !disabled
             ? h(
                 'button',
                 {
                   type: 'button',
                   className: 'dui-btn dui-btn--base dui-btn--ghost dui-btn--sm',
                   'aria-label': '清空搜索',
-                  onClick: () => (onClear ? onClear() : onChange && onChange('')),
+                  onClick: () => {
+                    if (onClear) onClear();
+                    else if (onChange) onChange('');
+                    if (inputRef.current && typeof inputRef.current.focus === 'function') {
+                      inputRef.current.focus();
+                    }
+                  },
                 },
-                '清空'
+                '清空',
               )
             : shortcut
               ? h('kbd', { className: 'dui-kbd' }, shortcut)
-              : null
-        )
-      )
+              : null,
+        ),
+      ),
     );
   }
 

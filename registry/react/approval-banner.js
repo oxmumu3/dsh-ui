@@ -10,18 +10,27 @@ export function createApprovalBanner(React) {
     risk = 'unknown',
     approveLabel = '允许此次操作',
     denyLabel = '拒绝',
+    loading = false,
+    disabled = false,
     onApprove,
     onDeny,
   }) {
     const riskText = risk === 'irreversible' ? '不可逆变更' : risk === 'reversible' ? '可撤回修改' : '未确认能否撤回';
+    const isLocked = Boolean(disabled || loading);
     return h(
       'section',
-      { className: 'dui-approval', 'data-risk': risk, role: 'region', 'aria-label': title },
+      {
+        className: 'dui-approval',
+        'data-risk': risk,
+        role: 'region',
+        'aria-label': title ? String(title) : undefined,
+        'aria-busy': loading ? 'true' : undefined,
+      },
       h(
         'div',
         { className: 'dui-approval-head' },
         h('span', { className: 'dui-approval-title' }, title),
-        h('span', { className: 'dui-meta-num' }, riskText)
+        h('span', { className: 'dui-meta-num' }, riskText),
       ),
       summary ? h('div', { className: 'dui-card-body' }, summary) : null,
       scope ? h('div', { className: 'dui-approval-scope' }, scope) : null,
@@ -37,9 +46,11 @@ export function createApprovalBanner(React) {
                 {
                   type: 'button',
                   className: 'dui-btn dui-btn--base dui-btn--ghost',
-                  onClick: onDeny,
+                  disabled: isLocked,
+                  'aria-disabled': isLocked ? 'true' : undefined,
+                  onClick: isLocked ? undefined : onDeny,
                 },
-                denyLabel
+                denyLabel,
               )
             : null,
           onApprove
@@ -48,13 +59,16 @@ export function createApprovalBanner(React) {
                 {
                   type: 'button',
                   className: `dui-btn dui-btn--base ${risk === 'irreversible' ? 'dui-btn--danger' : 'dui-btn--primary'}`,
-                  onClick: onApprove,
+                  disabled: isLocked,
+                  'aria-disabled': isLocked ? 'true' : undefined,
+                  'aria-busy': loading ? 'true' : undefined,
+                  onClick: isLocked ? undefined : onApprove,
                 },
-                approveLabel
+                loading ? '处理中…' : approveLabel,
               )
-            : null
-        )
-      )
+            : null,
+        ),
+      ),
     );
   };
 }

@@ -19,3 +19,8 @@ export { createExecutionTrace } from './execution-trace.js';
 export { createApprovalBanner } from './approval-banner.js';
 export { createCodeSnippet, createKeyValueList, maskSecret } from './code-snippet.js';
 export { createTooltip, createKbd } from './tooltip.js';
+export { createRevisionController } from './revision-controller.js';
+export { createTransactionGate } from './transaction-gate.js';
+export { createCollectionFocus } from './collection-focus.js';
+export { createDraftStore } from './draft-store.js';
+export { createSessionHandoff } from './session-handoff.js';

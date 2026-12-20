@@ -1,0 +1,67 @@
+.dui-triage {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  color: var(--dui-ink);
+}
+
+.dui-triage-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dui-triage-title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--dui-ink);
+}
+
+.dui-triage-status {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--dui-ink-2);
+}
+
+.dui-triage-error {
+  padding: 8px 10px;
+  border-radius: var(--dui-r-md);
+  border: 1px solid var(--dui-danger);
+  background: var(--dui-danger-soft);
+  color: var(--dui-ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.dui-triage [data-reading-item] .dui-row-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.dui-triage-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+@container (max-width: 420px) {
+  .dui-triage {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .dui-triage [data-reading-item] {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}

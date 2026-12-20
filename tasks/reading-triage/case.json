@@ -1,0 +1,20 @@
+{
+  "html": "preview.html",
+  "journey": "journey.json",
+  "widths": [300, 320, 400],
+  "steps": [
+    { "action": "count", "selector": "[data-reading-item]", "value": 2 },
+    { "action": "text", "selector": "[data-triage-status]", "value": "待读 2 篇" },
+    { "action": "absent", "selector": "dialog[open]" },
+    { "action": "press", "selector": "[data-mark-read=\"item-1\"]", "value": "Enter" },
+    { "action": "count", "selector": "[data-reading-item]", "value": 1 },
+    { "action": "focus", "selector": "[data-mark-read=\"item-2\"]" },
+    { "action": "text", "selector": "[data-triage-status]", "value": "已读 2 篇 · 待读 1 篇" },
+    { "action": "press", "selector": "[data-mark-read=\"item-2\"]", "value": "Enter" },
+    { "action": "count", "selector": "[data-reading-item]", "value": 0 },
+    { "action": "focus", "selector": "[data-empty-reset]" },
+    { "action": "click", "selector": "[data-empty-reset]" },
+    { "action": "count", "selector": "[data-reading-item]", "value": 3 },
+    { "action": "text", "selector": "[data-triage-status]", "value": "已读 3 篇 · 待读 0 篇" }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "title": "Execution Inspector",
+  "title": "Rule Inspector Sample",
   "filterAll": "All",
-  "filterRunning": "Running"
+  "filterError": "Issues"
 }

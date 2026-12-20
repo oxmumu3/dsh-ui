@@ -1,6 +1,4 @@
 {
-  "title": "扩展偏好",
-  "precheck": "启用后台预检查",
-  "density": "输出详细度",
-  "token": "服务令牌"
+  "title": "规则检查示例",
+  "onlyErrors": "只看异常"
 }

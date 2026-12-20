@@ -1,5 +1,5 @@
 {
-  "title": "确认动作",
-  "apply": "执行建议",
-  "dismiss": "暂不需要"
+  "title": "确认检查",
+  "review": "确认已检查",
+  "dismiss": "取消"
 }

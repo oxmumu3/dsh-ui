@@ -2,6 +2,8 @@ import { el } from './_dom.js';
 
 export function createSegmentedControl({ options = [], value, ariaLabel = '选项切换', onChange } = {}) {
   const buttons = [];
+  const matchedIdx = options.findIndex((opt) => opt.value === value);
+  const focusableIdx = matchedIdx >= 0 ? matchedIdx : 0;
   const root = el(
     'div',
     { className: 'dui-seg', role: 'radiogroup', 'aria-label': ariaLabel },
@@ -14,7 +16,7 @@ export function createSegmentedControl({ options = [], value, ariaLabel = '选�
           role: 'radio',
           className: 'dui-seg-item',
           'aria-checked': active ? 'true' : 'false',
-          tabindex: active ? '0' : '-1',
+          tabindex: idx === focusableIdx ? '0' : '-1',
           onClick: () => {
             buttons.forEach((b, i) => {
               const sel = i === idx;
@@ -24,6 +26,7 @@ export function createSegmentedControl({ options = [], value, ariaLabel = '选�
             if (typeof onChange === 'function') onChange(opt.value);
           },
           onKeydown: (e) => {
+            if (!options.length) return;
             let next = idx;
             if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % options.length;
             else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + options.length) % options.length;
@@ -31,15 +34,17 @@ export function createSegmentedControl({ options = [], value, ariaLabel = '选�
             else if (e.key === 'End') next = options.length - 1;
             else return;
             e.preventDefault();
-            buttons[next]?.click();
-            buttons[next]?.focus();
+            const wasConnected = root.isConnected;
+            const nextBtn = buttons[next];
+            nextBtn?.click();
+            if (nextBtn && (!wasConnected || nextBtn.isConnected)) nextBtn.focus();
           },
         },
-        opt.label
+        opt.label,
       );
       buttons.push(btn);
       return btn;
-    })
+    }),
   );
   return root;
 }

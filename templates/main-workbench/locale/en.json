@@ -1,12 +1,6 @@
 {
-  "title": "Workbench Starter",
-  "tabs": {
-    "overview": "Overview",
-    "settings": "Preferences"
-  },
-  "actions": {
-    "createRule": "New rule",
-    "confirm": "Confirm",
-    "close": "Close"
-  }
+  "title": "Rule Inspector Sample",
+  "check": "Check rules",
+  "apply": "Apply 1 change",
+  "verify": "Verify result"
 }

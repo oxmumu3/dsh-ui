@@ -1,15 +1,14 @@
-# dsh-ui 2.6.0 · 创造模式速读
-在源码目录用 node bin/dsh-ui.mjs，已装本地包则用 npx --no-install dsh-ui。先 context inspector --slot main。
-用 template main-workbench ./sample --dry-run 查看将写入的文件。新建用 template，已有插件用 init --prefix myp --flavor dom 再 add execution-trace。不要覆盖本地修改。
-在 Host 的 window.__ModuleLoader__.load 工厂内 require("react")，勿打包 React 或导入私有宿主 UI。注册随 ctx.effect 回收。检查真实 SDK 的槽位和入口。
-使用 src-ui/index.js 中的实际导出。React 工厂接收共享 React，DOM 工厂直接收参数。加载 tokens 和 ui 两份 CSS，最外层加对应前缀的 root 类。
-遵循 body[data-ds-dark-theme]、--dsw-alias-*、宿主字号和窗口留白。按容器布局。圆点和胶囊加 corner-shape: round。键盘移动选择也移动焦点。弹窗用 showModal。
-对象、后果、唯一主动作优先。文案允许换行，图标有可访问名称，状态带文字。等待时禁用重复操作。不要虚构撤回、复制成功或完成。
-宿主负责权限和幂等。未确认时保留操作 ID 并读回，禁止自动重写。处理 decision 和失效卡片。示例数据要明确标注。
-先 check <dir>。可信任的本地页面用 scan index.html --trust 查宽窄/明暗/对比度，有交互用例再用 audit case.json --trust 按失败步骤最小修复并复跑。未跑宿主或交互时显式报告。
-生成的模板内含 tasks/inspector 源码与 case.json。按生成目录 DESIGN.md 说明安装开发依赖。在生成目录运行 node prepare.mjs，再 audit case.json --trust。核对 rows[].resources 中 client.js 的 SHA-256。docs/inspector.case.json 仅验上游演示。
+# dsh-ui 2.7.0 · 创造模式速读
+在源码目录用 node bin/dsh-ui.mjs，已装本地包用 npx --no-install dsh-ui。写界面前先跑 journey --slot <slot> --commitment <level> --out journey.json 做减法，或用 context --archetype <triage|config|co-creation|handoff|external-effect> --slot <slot>。
+新建用 template <id> ./sample，生成的模板内可直接 add <ids...|journey> 增量取用原语；自定义目录可改 dsh-ui.config.json 的 entry。已有插件用 init --prefix myp --flavor dom|react 再 add journey button。不覆盖本地修改。
+在 Host 的 window.__ModuleLoader__.load 工厂内 require("react")，勿打包 React 或导入私有宿主 UI。注册随 ctx.effect 回收。样式遵循 body[data-ds-dark-theme]、--dsw-alias-*、@container 与 corner-shape: round。弹窗用 showModal。
+写界面前四条旅程铁律：① 宿主/会话已有上下文自动继承，严禁空白配置墙或反问已知参数；② local-reversible（如标已读/筛选/常规批更）零确认弹窗，列表项移除后焦点自动交接到下一项或空态按钮（禁跌落 body）；③ staged-config / 改口方案在同一对象 ID 上递增 rev，区分「清草稿」与「撤回已确认版本」（回滚不继承执行授权），stop/新 rev 拦截迟到回执；④ external-side-effect / session-handoff 严禁乐观谎报（预填草稿 != 已执行，保护用户已有未发草稿；回执丢失进 unknown 只读核对、禁盲目重发；轮询报错与写操作报错分通道隔离）。
+5 个可选零依赖旅程原语（dsh-ui add journey，亦可用自有状态管理参加黑盒验收）：revision-controller（rev+AbortFence）、transaction-gate（5 态回执锁）、collection-focus（移除前索引锚定焦点）、draft-store（读回验真+草稿/已提交分离）、session-handoff（会话预填保护+双错误通道）。
+分层验证：check <dir> 毫秒级纯静态与 journey.json 校验；scan index.html --trust 查 5 宽×明暗对比度/无障碍名（双滚动、多输入框、省略号归入 review[] 不误杀）；audit case.json --trust 执行行为断言，并在 2.7 旅程模式下自动注入冷重载读回（禁裸 localStorage 假持久化）、写失败回滚、0ms 双击幂等、丢回执冻结、迟到 v1 拦截、565px 防盲点确认与交互后暗色对比度检查。未测真实宿主/大模型语义/真人首用时显式报告 not-tested。
+生成模板在目录内运行 node prepare.mjs，再 audit case.json --trust，核对 clientHash 与 rows[].resources["client.js"]。docs/inspector.case.json 仅验上游演示。
 ## 任务
 inspector · tasks/inspector/view.js · case.json · 筛选异常后仅保留冲突 → 核对所改对象与新旧值 → 回执丢失后只读核对 → 完成后不再提供提交
+reading-triage · tasks/reading-triage/view.js · tasks/reading-triage/case.json · 默认直达未读列表（零确认弹窗、零保存按钮） → 按回车标为已读后焦点自动落到下一条或空态入口 → 写入失败原位保留未读与焦点 → 冷重启读回已读状态
 ## 模板
 - main-workbench · main · 在主面板对照旧目录和新目录，确认后修改示例数据
 - rightbar-inspector · sidebar.right.pane.tab · 在右侧窄栏筛选冲突并核对修改结果
@@ -36,3 +35,8 @@ inspector · tasks/inspector/view.js · case.json · 筛选异常后仅保留冲
 - approval-banner · createApprovalBanner / createApprovalBanner
 - code-snippet · maskSecret, createCodeSnippet / maskSecret, createCodeSnippet, createKeyValueList
 - tooltip · createTooltip / createKbd, createTooltip
+- revision-controller · createRevisionController / createRevisionController
+- transaction-gate · createTransactionGate / createTransactionGate
+- collection-focus · createCollectionFocus / createCollectionFocus
+- draft-store · createDraftStore / createDraftStore
+- session-handoff · createSessionHandoff / createSessionHandoff

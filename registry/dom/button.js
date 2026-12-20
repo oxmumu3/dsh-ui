@@ -2,12 +2,14 @@ import { el } from './_dom.js';
 
 export function createButton({
   label = 'Button',
+  children = null,
   variant = 'secondary',
   size = 'md',
   iconOnly = false,
   disabled = false,
   loading = false,
   passiveState = null,
+  type = 'button',
   ariaLabel,
   onClick,
 } = {}) {
@@ -21,11 +23,12 @@ export function createButton({
   ]
     .filter(Boolean)
     .join(' ');
-  const text = passiveState || (loading ? '处理中…' : label);
+  const content = children !== null && children !== undefined ? children : label;
+  const text = passiveState || (loading ? '处理中…' : content);
   return el(
     'button',
     {
-      type: 'button',
+      type,
       className: cls,
       disabled: isDisabled,
       'aria-disabled': isDisabled ? 'true' : undefined,
@@ -33,6 +36,6 @@ export function createButton({
       'aria-label': ariaLabel || (iconOnly && typeof label === 'string' ? label : undefined),
       onClick: isDisabled ? undefined : onClick,
     },
-    text
+    text,
   );
 }

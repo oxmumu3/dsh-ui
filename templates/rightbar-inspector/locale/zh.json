@@ -1,5 +1,5 @@
 {
-  "title": "执行检查",
+  "title": "规则检查示例",
   "filterAll": "全部",
-  "filterRunning": "进行中"
+  "filterError": "异常"
 }
