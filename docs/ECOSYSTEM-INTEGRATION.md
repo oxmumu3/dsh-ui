@@ -2,7 +2,7 @@
 
 ## 在创造模式里直接提需求
 
-[发现好插件 0.17.2+](https://github.com/oxmumu3/dsh-plugin-finder/releases) 内置 dsh-ui 组件和静态检查。开启「创造模式经验」，在创造模式里说「帮我做个右栏阅读清单，能筛选未读、按回车标记已读，窄窗口里也能用」。无需另外安装 dsh-ui。只做后台功能时跳过界面流程。
+[发现好插件 0.17.2+](https://github.com/oxmumu3/dsh-plugin-finder/releases) 提供组件和静态检查。经核对，0.17.5 内置 dsh-ui 2.5.0。开启「创造模式经验」，在创造模式里说「帮我做个右栏阅读清单，能筛选未读、按回车标记已读，窄窗口里也能用」。无需另外安装 dsh-ui。只做后台功能时跳过界面流程。
 
 在支持按会话提供工具的本地工作区里，Agent 按以下方式处理插件界面。
 
@@ -20,9 +20,15 @@ Agent 可能跳过工具。若宿主只支持文字提示，或会话没有检�
 | 预览 | `dsh-ui template main-workbench ./sample --dry-run` | 要写入的文件和摘要 |
 | 静态检查 | `dsh-ui check ./sample` | dsh-ui/static/1，含文件与行号。interaction 恒为 not-tested |
 | 零配置体检 | `dsh-ui scan ./sample/index.html --trust` | dsh-ui/scan/1，无需手写 case.json，自动测 5 宽度 × 明暗双主题（溢出、裁剪、省略号审阅、缺无障碍名、WCAG 对比度、JS 报错） |
-| 行为验证 | `dsh-ui audit case.json --trust` | dsh-ui/audit/1，含浏览器版本、源摘要、各宽度、首个失败步骤、期望、观察、修复提示和复跑参数 |
+| 行为验证 | `dsh-ui audit case.json --trust` | dsh-ui/audit/2，含浏览器版本、源摘要、各宽度、首个失败步骤、期望、观察、修复提示和复跑参数 |
 
 退出值 0 表示该项通过，1 表示发现问题，2 表示配置、环境或命令错误。无法启动浏览器不能记成通过。context、scan 与 audit 的 JSON 可由其他工具直接消费。
+
+## 从模板生成的项目
+
+在安装了 2.6.0 的父项目中，按[新建插件](../README.md#新建插件)准备开发依赖并审阅代码，执行 `node ./sample/prepare.mjs` 和 `npx --no-install dsh-ui audit ./sample/case.json --trust`。脚本把本地源码构建成 `client.js`。每次构建记录模板目录内参与打包的模块、样式、配置、预览脚本和交付脚本摘要。设置 `generatedClient: true` 的模板用例会在执行前核对这些文件。未运行构建或输入过期时报告环境错误，不可当作验收通过。目录外依赖、真实后端与权限另验。
+
+`scope` 标识本地浏览器验证，`source` 是用例目录下的页面，`caseHash` 记录用例内容，`htmlHash` 记录页面，`rows[].resources` 记录各宽度实际加载的文件。模板报告额外提供 `clientHash`。切换模板后，应使用新目录内的用例。仓库演示的结果无法代替此步骤。
 
 ## 让自己的插件参加验证
 
@@ -44,7 +50,11 @@ Agent 可能跳过工具。若宿主只支持文字提示，或会话没有检�
 }
 ```
 
-操作包括 click、press、select、fill。断言包括 visible、absent、count、text（包含）、attr（另给 name）和 focus。inspect 针对可见元素检查水平与垂直溢出，也可写在任意步骤上。firstFailure 只代表输入次序中的第一个失败宽度，断点需要继续缩小范围验证。被省略号裁剪的项目同时列入 review，是否造成业务歧义留给人判断。
+操作包括 click、press、select、fill。断言包括 visible、absent、count、text、value、attr（另给 name）和 focus。count 只计渲染可见的匹配项，absent 要求无可见匹配。可见元素可能位于需要滚动的位置。
+
+从 audit/1 迁移时留意 `text` 默认去除两端空白并匹配完整内容。输入框和选择框按当前值判断，`value` 仅接受表单控件并保留空白。只有明确需要片段时才给 `text` 加 `"match": "contains"`。例如写入次数 10 不应满足预期 1，“尚未确认是否已生效”也不能证明“已生效”。加载阶段错误的步骤编号为 -1，操作从 0 编号。
+
+inspect 针对可见元素检查水平与垂直溢出，也可写在任意步骤上。firstFailure 只代表输入次序中的第一个失败宽度，断点需要继续缩小范围验证。被省略号裁剪的项目同时列入 review，是否造成业务歧义留给人判断。
 
 ## 一次修复的边界
 

@@ -477,6 +477,7 @@ body[data-ds-dark-theme] .dui-root[data-dui-skin="paper"],
 .dui-btn.dui-btn--base:focus-visible,
 .dui-seg-item:focus-visible,
 .dui-tab:focus-visible,
+.dui-row-main[role="button"]:focus-visible,
 .dui-switch:focus-visible,
 .dui-input:focus-visible,
 .dui-textarea:focus-visible {
@@ -812,7 +813,13 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
   border-top: var(--dui-hairline) solid var(--dui-border-subtle);
 }
 
-.dui-row--interactive:hover {
+.dui-row--interactive[role="button"],
+.dui-row-main[role="button"] {
+  cursor: pointer;
+}
+
+.dui-row--interactive[role="button"]:hover,
+.dui-row--interactive:has(.dui-row-main[role="button"]:hover) {
   background: var(--dui-surface-hover);
 }
 
@@ -1075,7 +1082,7 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
 .dui-action-card-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--dui-space-2);
   flex-wrap: wrap;
 }
@@ -1194,7 +1201,7 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
 .dui-approval-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--dui-space-2);
   flex-wrap: wrap;
 }
@@ -1421,11 +1428,11 @@ body.dui-root {margin:0;min-height:100vh;--studio-brand:var(--dui-accent);--stag
 .mast button,.foot button {border:none;background:none;font:inherit;font-weight:500;color:var(--dui-ink-2);padding:7px 12px;border-radius:8px;cursor:pointer}
 .mast nav {gap:3px}
 .mast button[aria-pressed=true],.mast button:hover,.foot button:hover {color:var(--dui-ink);background:var(--dui-surface-subtle)}
-main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
-.intro {margin-bottom:26px}
+main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
+.intro {margin-bottom:20px}
 .intro h1 {font-weight:640;letter-spacing:-.04em;font-size:clamp(24px,3vw,32px)}
 .intro p,#hint {color:var(--dui-ink-2);margin-top:7px;line-height:1.7}
-#hint {font-size:13px;margin-top:15px}
+#hint {font-size:13px;margin:0;flex:1 1 295px;overflow-wrap:anywhere}
 .workbench,.gallery-body {border:1px solid var(--dui-border-strong);border-radius:16px;overflow:hidden}
 .tools,.foot {padding:14px 19px;gap:12px}
 #slots .dui-seg {flex-wrap:wrap}
@@ -1434,7 +1441,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
 .window {max-width:100%;width:1080px;margin:auto;min-height:230px;background:var(--dui-bg);border-radius:12px;box-shadow:0 0 0 1px var(--dui-border),0 4px 12px -5px var(--dui-border-strong);overflow:hidden;}
 #sample {min-height:inherit}
 #width {margin-inline-start:auto}
-.foot{font-size:13px}
+.foot{font-size:13px;padding-top:0}
 .gallery-body {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,410px),1fr))}
 #live,#api {min-width:0;padding:clamp(12px,4vw,36px);overflow-wrap:anywhere}
 #live {container-type:inline-size;display:grid;align-content:center;min-height:260px}
@@ -1453,7 +1460,10 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
  main {width:calc(100% - 24px)}
  .canvas {padding:0}
  .window {border-radius:0;box-shadow:none}
- .tools,.foot {padding:10px}
+ .tools,.foot {padding:10px;gap:8px}
+ .foot {padding-top:0}
+ #hint {order:3}
+ #width{display:none}
  #slots .dui-seg-item {padding-inline:6px;font-size:12px}
  .theme span {display:none}
 }
@@ -1462,6 +1472,8 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
 .fixture .canvas {padding:0}
 .fixture .workbench {border:0}
 .fixture .mast,.fixture .intro,.fixture .tools {display:none}
+.fixture .foot {padding:8px;gap:6px}
+.fixture #hint, .fixture #width {display:none}
 .fixture .window {box-shadow:none}
 </style>
 <body class="dui-root">
@@ -1474,7 +1486,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
 </header>
 <main>
 <section id="lab">
-  <div class="intro"><div><h1>规则与快照检查器</h1><p>切换槽位，跟踪同一次变更。所有操作仅使用本地示例数据。</p></div>
+  <div class="intro"><div><h1>点了「应用」却没收到回执，怎么办？</h1><p>用一次目录修改试试。四个视图共享示例数据，不会修改你的文件。</p></div>
     <button id="take" class="dui-btn dui-btn--base dui-btn--primary">带走示例 <span aria-hidden="true">↗</span></button>
   </div>
   <div class="workbench">
@@ -1483,17 +1495,18 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
       <label>宽度<select id="size" aria-label="预览宽度"><option value="0">自适应</option></select></label>
       <label>字号<select id="font" aria-label="字号"><option>14</option><option>16</option><option>18</option><option>20</option></select></label>
     </div></div>
+    <div class="foot"><label>模拟情况<select id="fault"><option value="none">正常回执</option><option value="lost" selected>写入后丢失回执</option><option value="offline">读取或保存失败</option><option value="conflict">提交时来源变化</option></select></label>
+      <button id="reset">重置示例</button><p id="hint" aria-live="polite"></p><output id="width"></output></div>
     <div class="canvas"><div class="window">
       <div id="sample"></div>
     </div></div>
-    <div class="foot"><label>模拟情况<select id="fault"><option value="none">正常回执</option><option value="lost">写入后丢失回执</option><option value="offline">读取或保存失败</option><option value="conflict">提交时来源变化</option></select></label>
-      <button id="reset">重置示例</button><output id="width"></output></div>
+
   </div>
-  <p id="hint"></p>
+
 </section>
 <section id="gallery" hidden><div class="intro"><div><h1>组件库</h1><p>直接操作源码中的 DOM 组件。每组都提供 Host React 工厂。</p></div><label>选择组件 <select id="primitive"></select></label></div>
   <div class="gallery-body"><div id="live" class="dui-root"></div><div id="api"></div></div></section>
-<section id="guide" hidden><div class="intro"><div><h1>带走示例</h1><p>在 dsh-ui 源码根目录运行。生成前先预览写入清单。</p></div></div>
+<section id="guide" hidden><div class="intro"><div><h1>带走示例</h1><p>先看当前选中的模板，再把它放到自己的项目里。</p></div></div>
   <div id="handoff"></div>
 </section>
 </main>
@@ -1894,22 +1907,25 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
     return el("div", { className: `dui-list${className ? ` ${className}` : ""}` }, children);
   }
   function createListRow({ leading = null, title = "", subtitle = "", meta = "", action = null, onClick } = {}) {
+    const activate = onClick ? {
+      role: "button",
+      tabindex: "0",
+      onClick,
+      onKeydown(e) {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          onClick(e);
+        }
+      }
+    } : {};
     return el(
       "div",
       {
         className: `dui-row${onClick ? " dui-row--interactive" : ""}`,
-        role: onClick ? "button" : void 0,
-        tabindex: onClick ? "0" : void 0,
-        onClick,
-        onKeydown: onClick ? (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onClick(e);
-          }
-        } : void 0
+        ...!action && activate
       },
       [
-        el("div", { className: "dui-row-main" }, [
+        el("div", { className: "dui-row-main", ...action && activate }, [
           leading,
           el("div", { className: "dui-row-copy" }, [
             el("div", { className: "dui-row-title" }, title),
@@ -2059,6 +2075,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
   function createActionCard({
     title = "",
     summary = "",
+    scope = "",
     confirmLabel = "执行建议",
     dismissLabel = "暂不需要",
     decision = null,
@@ -2092,9 +2109,9 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
         decision ? el("span", { className: "dui-action-card-decision" }, decision) : null
       ]),
       summary ? el("div", { className: "dui-action-card-summary" }, [summaryNode, toggleBtn]) : null,
+      scope ? el("div", { className: "dui-approval-scope" }, scope) : null,
       body,
       !decision ? el("div", { className: "dui-action-card-actions" }, [
-        el("span", { className: "dui-meta-num" }, "仅本轮操作，不改全局策略"),
         el("div", { className: "dui-action-card-btns" }, [
           onDismiss ? el("button", { type: "button", className: "dui-btn dui-btn--base dui-btn--ghost", onClick: onDismiss }, dismissLabel) : null,
           onConfirm ? el("button", { type: "button", className: "dui-btn dui-btn--base dui-btn--primary", onClick: onConfirm }, confirmLabel) : null
@@ -2157,7 +2174,6 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
       summary ? el("div", { className: "dui-card-body" }, summary) : null,
       scope ? el("div", { className: "dui-approval-scope" }, scope) : null,
       el("div", { className: "dui-approval-foot" }, [
-        el("span", { className: "dui-meta-num" }, "此授权仅由界面操作触发，不自动放开后续任务"),
         el("div", { className: "dui-action-card-btns" }, [
           onDeny ? el("button", { type: "button", className: "dui-btn dui-btn--base dui-btn--ghost", onClick: onDeny }, denyLabel) : null,
           onApprove ? el(
@@ -2294,8 +2310,14 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
       state = Object.freeze({ ...state, ...patch });
       for (const notify of listeners) notify(state);
     }
+    const readReceipt = typeof adapter.lookup === "function" ? (id) => adapter.lookup(id) : typeof adapter.inspect === "function" ? () => adapter.inspect() : null;
+    function isApplied(receipt) {
+      const id = receipt?.id;
+      const validId = typeof id === "string" && id.trim().length > 0 || Number.isFinite(id);
+      return validId && receipt.status === "applied" && receipt.value === sample.after;
+    }
     function reconcile(receipt, id) {
-      if (receipt?.id === id && receipt?.status === "applied" && receipt.value === sample.after)
+      if (isApplied(receipt) && receipt.id === id)
         change({ phase: "done", filter: "all", selected: "directory" });
       else change({ phase: "unknown" });
     }
@@ -2310,10 +2332,11 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
         change({ phase: "checking" });
         try {
           const receipt = await adapter.inspect();
-          const done = receipt?.status === "applied" && receipt.value === sample.after;
+          const done = isApplied(receipt);
+          if (receipt != null && !done) return change({ phase: "failed" });
           change({
             phase: done ? "done" : "ready",
-            id: receipt?.id || null,
+            id: receipt?.id ?? null,
             checkedAt: (/* @__PURE__ */ new Date()).toLocaleTimeString(),
             selected: "directory",
             filter: done ? "all" : state.filter
@@ -2341,17 +2364,17 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
         else reconcile(receipt, id);
       },
       async lookup() {
-        if (state.phase !== "unknown" || !adapter.lookup) return;
+        if (state.phase !== "unknown" || !readReceipt) return;
         const id = state.id;
         change({ phase: "verifying" });
         let receipt;
         try {
-          receipt = await adapter.lookup(id);
+          receipt = await readReceipt(id);
         } catch {
         }
         reconcile(receipt, id);
       },
-      canLookup: !!adapter.lookup,
+      canLookup: !!readReceipt,
       setPreference(value) {
         try {
           adapter.save(value);
@@ -2410,18 +2433,24 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
         const done = phase === "done";
         const [state, label] = phases[phase];
         const banner = display(state, label);
-        if (!card) wrap.append(node("div", "inspect-header", [heading, button("重新检查", store2.check, !["ready", "done", "conflict"].includes(phase), "ghost")]));
+        const refresh = done ? button("再次检查", store2.check, false, "secondary") : phase === "conflict" ? button("重新读取", store2.check) : null;
+        const showDirectory = card || s.selected === "directory" && (!done || s.filter !== "error");
+        if (!card) wrap.append(node("div", "inspect-header", [
+          heading,
+          phase === "ready" ? button("重新检查", store2.check, false, "ghost") : !showDirectory ? refresh : null
+        ]));
         wrap.append(node("div", "inspect-state", [banner, !card ? node("span", "inspect-note", s.checkedAt ? "上次检查 " + s.checkedAt : "演示快照") : null]));
         const grid = node("div", "inspect-grid", []);
         const list = node("div", "inspect-list", []);
         const detail = node("section", "inspect-detail", []);
         if (!card) {
           list.append(createSegmentedControl({ options: [{ label: "全部", value: "all" }, { label: "异常", value: "error" }], value: s.filter, ariaLabel: "筛选规则", onChange: store2.filter }));
+          const directoryLabel = { ready: "冲突", applying: "应用中", unknown: "待核对", verifying: "核对中", conflict: "待重查", done: "通过" };
           const rows = [
-            ["directory", "快照保存目录", done ? "done" : "error", done ? "通过" : "冲突"],
+            ["directory", "快照保存目录", state, directoryLabel[phase]],
             ["format", "文件命名格式", "done", "通过"],
             ["retention", "历史保留时长", "done", "通过"]
-          ].filter((row) => s.filter === "all" || row[2] === "error");
+          ].filter((row) => s.filter === "all" || row[2] !== "done");
           if (!rows.length) list.append(node("p", "inspect-note", "没有异常规则"));
           for (const [id, name, kind, text] of rows) {
             list.append(el("button", {
@@ -2441,26 +2470,27 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
             node("p", "inspect-note", selected === "format" ? "按日期和序号命名，未发现重复。" : "保留最近 30 天的快照，符合规则。")
           );
         } else {
+          const ready = phase === "ready";
           detail.append(
-            node("h3", "inspect-title", done ? "新快照将写入归档目录" : "两条规则都在改保存目录"),
+            node("h3", "inspect-title", done ? "新快照将写入归档目录" : ready ? "两条规则都在改保存目录" : "快照保存目录"),
             node("p", "inspect-note", done ? "旧快照仍保留在原位置。" : "只改后续快照的保存位置，已有文件不会移动。"),
             node("code", "inspect-file", sample.target),
-            done ? line("已生效", sample.after) : diff(sample)
+            done ? line("已生效", sample.after) : ready ? diff(sample) : line("目标目录", sample.after)
           );
-          if (phase === "ready") detail.append(button("应用 1 项变更", () => {
+          if (ready) detail.append(button("应用 1 项变更", () => {
             if (card) store2.select("directory");
             return store2.apply();
           }));
           if (phase === "unknown") {
-            detail.append(node("p", "inspect-note", "没有收到回执。请核对当前值，避免重复写入。"));
-            if (store2.canLookup) detail.append(button("核对结果", store2.lookup));
+            if (store2.canLookup) detail.append(node("p", "inspect-note", "只读取本次操作的结果，不会重复提交。"), button("核对结果", store2.lookup));
+            else detail.append(node("p", "inspect-note", "无法自动读取结果。请手动核对目录和操作编号，避免重复提交。"), line("操作编号", s.id));
           }
           if (phase === "applying" || phase === "verifying") detail.append(button(label, null, true));
-          if (phase === "conflict" || done) detail.append(button(done ? "再次检查" : "重新读取", store2.check, false, done ? "secondary" : "primary"));
+          if (refresh && showDirectory) detail.append(refresh);
           if (!card) {
             const trace = el("details", { open: !!traceOpen }, [el("summary", {}, "检查记录"), createExecutionTrace({ steps: [
               { state: "done", stateLabel: "已读取", title: "工作区规则", detail: sample.target },
-              { state, stateLabel: done ? "已核实" : "当前状态", title: label, detail: s.id || "尚未提交变更" }
+              { state, stateLabel: done ? "已核实" : "当前状态", title: label, detail: s.id ?? "尚未提交变更" }
             ] })]);
             detail.append(trace);
           }
@@ -2471,7 +2501,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
       wrap.querySelectorAll("button,summary").forEach((b, i) => b.setAttribute("data-focus", b.getAttribute("data-item") || b.getAttribute("role") + "-" + i));
       root.replaceChildren(wrap);
       if (active || root.dataset.restore === "true") {
-        const same = [...wrap.querySelectorAll("[data-focus]")].find((b) => b.getAttribute("data-focus") === key && !b.disabled);
+        const same = active?.getAttribute("role") === "radio" ? wrap.querySelector('[role="radio"][aria-checked="true"]') : [...wrap.querySelectorAll("[data-focus]")].find((b) => b.getAttribute("data-focus") === key && !b.disabled);
         const next = same || wrap.querySelector('.dui-btn--primary:enabled, .dui-inspect-detail .dui-btn:enabled, [aria-checked="true"], button:enabled');
         next?.focus({ preventScroll: true });
         root.dataset.restore = String(!next);
@@ -2516,7 +2546,8 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
           "lost",
           "conflict"
         ],
-        acceptance: "docs/inspector.case.json",
+        acceptance: "case.json",
+        demoOnly: "docs/inspector.case.json",
         requires: [
           "inspect",
           "apply(id,expected)",
@@ -3038,7 +3069,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
       {
         id: "main-workbench",
         slot: "main",
-        summary: "Editable split view of one rules review with sidebar entry",
+        summary: "在主面板对照旧目录和新目录，确认后修改示例数据",
         files: [
           "DESIGN.md",
           "client.js",
@@ -3053,7 +3084,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
       {
         id: "rightbar-inspector",
         slot: "sidebar.right.pane.tab",
-        summary: "Keyed pane body for an owner that dispatches its key",
+        summary: "在右侧窄栏筛选冲突并核对修改结果",
         files: [
           "DESIGN.md",
           "client.js",
@@ -3068,7 +3099,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
       {
         id: "action-card",
         slot: "actionCards",
-        summary: "Host skill and decision record with a matching client body",
+        summary: "在会话中记录检查决定，独立模板不会修改文件",
         files: [
           "DESIGN.md",
           "client.js",
@@ -3083,7 +3114,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
       {
         id: "settings-section",
         slot: "settings.section",
-        summary: "Persistent filter preference with save-failure recovery",
+        summary: "保存只看异常的偏好，保存失败时保留原设置",
         files: [
           "DESIGN.md",
           "client.js",
@@ -3141,18 +3172,23 @@ export function mountInspector(root,store,slot='main') {
       const done=phase==='done';
       const [state,label]=phases[phase];
       const banner=display(state,label);
-      if(!card) wrap.append(node('div','inspect-header',[heading,button('重新检查',store.check,!['ready','done','conflict'].includes(phase),'ghost')]));
+      const refresh=done?button('再次检查',store.check,false,'secondary'):
+        phase==='conflict'?button('重新读取',store.check):null;
+      const showDirectory=card||(s.selected==='directory'&&(!done||s.filter!=='error'));
+      if(!card) wrap.append(node('div','inspect-header',[heading,
+        phase==='ready'?button('重新检查',store.check,false,'ghost'):!showDirectory?refresh:null]));
       wrap.append(node('div','inspect-state',[banner,!card?node('span','inspect-note',s.checkedAt?'上次检查 '+s.checkedAt:'演示快照'):null]));
       const grid=node('div','inspect-grid',[]);
       const list=node('div','inspect-list',[]);
       const detail=node('section','inspect-detail',[]);
       if(!card) {
         list.append(createSegmentedControl({options:[{label:'全部',value:'all'},{label:'异常',value:'error'}],value:s.filter,ariaLabel:'筛选规则',onChange:store.filter}));
+        const directoryLabel={ready:'冲突',applying:'应用中',unknown:'待核对',verifying:'核对中',conflict:'待重查',done:'通过'};
         const rows=[
-          ['directory','快照保存目录',done?'done':'error',done?'通过':'冲突'],
+          ['directory','快照保存目录',state,directoryLabel[phase]],
           ['format','文件命名格式','done','通过'],
           ['retention','历史保留时长','done','通过'],
-        ].filter(row=>s.filter==='all'||row[2]==='error');
+        ].filter(row=>s.filter==='all'||row[2]!=='done');
         if(!rows.length) list.append(node('p','inspect-note','没有异常规则'));
         for(const [id,name,kind,text] of rows) {
           list.append(el('button',{type:'button',className:'dui-inspect-item','data-item':id,'aria-pressed':String(s.selected===id),
@@ -3165,21 +3201,22 @@ export function mountInspector(root,store,slot='main') {
         detail.append(node('h3','inspect-title',selected==='format'?'文件命名格式':'历史保留时长'),
           node('p','inspect-note',selected==='format'?'按日期和序号命名，未发现重复。':'保留最近 30 天的快照，符合规则。'));
       } else {
-        detail.append(node('h3','inspect-title',done?'新快照将写入归档目录':'两条规则都在改保存目录'),
+        const ready=phase==='ready';
+        detail.append(node('h3','inspect-title',done?'新快照将写入归档目录':ready?'两条规则都在改保存目录':'快照保存目录'),
           node('p','inspect-note',done?'旧快照仍保留在原位置。':'只改后续快照的保存位置，已有文件不会移动。'),
           node('code','inspect-file',sample.target),
-          done?line('已生效',sample.after):diff(sample));
-        if(phase==='ready') detail.append(button('应用 1 项变更',()=>{if(card) store.select('directory');return store.apply();}));
+          done?line('已生效',sample.after):ready?diff(sample):line('目标目录',sample.after));
+        if(ready) detail.append(button('应用 1 项变更',()=>{if(card) store.select('directory');return store.apply();}));
         if(phase==='unknown'){
-          detail.append(node('p','inspect-note','没有收到回执。请核对当前值，避免重复写入。'));
-          if(store.canLookup) detail.append(button('核对结果',store.lookup));
+          if(store.canLookup) detail.append(node('p','inspect-note','只读取本次操作的结果，不会重复提交。'),button('核对结果',store.lookup));
+          else detail.append(node('p','inspect-note','无法自动读取结果。请手动核对目录和操作编号，避免重复提交。'),line('操作编号',s.id));
         }
         if(phase==='applying'||phase==='verifying') detail.append(button(label,null,true));
-        if(phase==='conflict'||done) detail.append(button(done?'再次检查':'重新读取',store.check,false,done?'secondary':'primary'));
+        if(refresh && showDirectory) detail.append(refresh);
         if(!card){
           const trace=el('details',{open:!!traceOpen},[el('summary',{},'检查记录'),createExecutionTrace({steps:[
             {state:'done',stateLabel:'已读取',title:'工作区规则',detail:sample.target},
-            {state,stateLabel:done?'已核实':'当前状态',title:label,detail:s.id||'尚未提交变更'},
+            {state,stateLabel:done?'已核实':'当前状态',title:label,detail:s.id??'尚未提交变更'},
           ]})]);
           detail.append(trace);
         }
@@ -3190,7 +3227,10 @@ export function mountInspector(root,store,slot='main') {
     wrap.querySelectorAll('button,summary').forEach((b,i)=>b.setAttribute('data-focus',b.getAttribute('data-item')||b.getAttribute('role')+'-'+i));
     root.replaceChildren(wrap);
     if(active||root.dataset.restore==='true'){
-      const same=[...wrap.querySelectorAll('[data-focus]')].find(b=>b.getAttribute('data-focus')===key&&!b.disabled);
+      // The filter callback rerenders synchronously before the original button can receive focus.
+      const same=active?.getAttribute('role')==='radio'
+        ? wrap.querySelector('[role="radio"][aria-checked="true"]')
+        : [...wrap.querySelectorAll('[data-focus]')].find(b=>b.getAttribute('data-focus')===key&&!b.disabled);
       const next=same||wrap.querySelector('.dui-btn--primary:enabled, .dui-inspect-detail .dui-btn:enabled, [aria-checked="true"], button:enabled');
       next?.focus({preventScroll:true});
       root.dataset.restore=String(!next);
@@ -3209,6 +3249,7 @@ export function mountInspector(root,store,slot='main') {
   var slot = "main";
   var store;
   var cleanup;
+  var unsubscribe;
   var labels = ["主面板", "右侧栏", "行动卡", "设置"];
   $("#version").textContent = "v" + registry_default.version;
   var sample2 = $("#sample");
@@ -3230,8 +3271,24 @@ export function mountInspector(root,store,slot='main') {
   }
   $("#theme").onchange = theme;
   function hint() {
-    const fault = $("#fault").value;
-    $("#hint").textContent = slot === "actionCards" ? "这里演示同一任务在行动卡内的布局。独立模板会向宿主记录确认，不会写文件。" : { none: "试试选「异常」，再将模拟情况切到「写入后丢失回执」，应用变更并核对结果。", lost: "写入后将故意丢弃回执。可在等待时切换槽位，再核对结果。", offline: "重新检查，或在设置里切换偏好。恢复正常回执后可重试。", conflict: "应用时模拟来源变化。恢复正常回执后重新读取。" }[fault];
+    const { phase } = store.get(), fault = $("#fault").value;
+    const stages = {
+      idle: "点「检查规则」找出冲突。",
+      checking: "正在读取规则。",
+      failed: "读取失败，请恢复正常回执再重试。",
+      applying: "正在提交，请稍候。",
+      unknown: "点「核对结果」，只读回刚才的修改，避免重复提交。",
+      verifying: "正在核对这一次提交。",
+      done: "已核对，修改已生效。重置示例可再试一次。",
+      conflict: "来源有变化。恢复正常回执，重新读取后再决定。"
+    };
+    const tips = {
+      lost: "点「应用 1 项变更」，试试写入成功却没收到回执的情况。",
+      none: "点「应用 1 项变更」，查看正常回执。",
+      offline: "点「重新检查」模拟读取失败。",
+      conflict: "点「应用 1 项变更」，模拟来源在提交前发生变化。"
+    };
+    $("#hint").textContent = slot === "settings.section" ? fault === "offline" ? "切换「只看异常」模拟保存失败，检查原设置是否保留。" : "切换「只看异常」，再回到主面板查看筛选。" : stages[phase] || (slot === "actionCards" && fault === "offline" ? "切回主面板，点「重新检查」模拟读取失败。" : tips[fault]);
   }
   $("#fault").onchange = hint;
   function mount() {
@@ -3241,7 +3298,9 @@ export function mountInspector(root,store,slot='main') {
     theme();
   }
   function reset(preview) {
+    unsubscribe?.();
     store = createInspector(demoAdapter({ fault: () => $("#fault").value }), { preview });
+    unsubscribe = store.subscribe(hint);
     mount();
   }
   $("#reset").onclick = () => reset(false);
@@ -3263,19 +3322,28 @@ export function mountInspector(root,store,slot='main') {
   var snippet = (code) => createCodeSnippet({ code, language: "Shell" });
   function guide() {
     const template = registry_default.templates.find((t) => t.slot === slot);
-    const cmd = "node bin/dsh-ui.mjs template " + template.id + " ./example";
-    const notes = "为 DeepSeek Harness 制作" + labels[cfg.slots.indexOf(slot)] + "界面。先读 QUICK-UI.md 和 node bin/dsh-ui.mjs context inspector --slot " + slot + " 的结果。以 " + template.id + " 为起点。保留 Host React、作用域样式与清理。把模拟数据替换成真实业务适配器。先验证关键动作，再报告运行过的宿主和未验证项。";
+    const name = labels[cfg.slots.indexOf(slot)];
+    const cli = "npx --no-install dsh-ui";
+    const args = " template " + template.id + " ./example";
+    const cmd = cli + args;
+    const task = slot === "actionCards" ? "验证只记录一次确认，决策后隐藏按钮。" : slot === "settings.section" ? "验证开关与保存结果一致。" : "先筛选异常，模拟写入后丢失回执，核对新目录，确认只提交一次。";
+    const files = slot === "actionCards" ? "tasks/inspector/proposal.js" : "tasks/inspector/model.js 和 view.js";
+    const notes = "为 DeepSeek Harness 制作" + name + "。在空目录用 dsh-ui " + registry_default.version + " 生成 " + template.id + "。先读生成目录中的 DESIGN.md，编辑 " + files + "，保留宿主 React 和卸载清理。" + task + "审阅本地代码后，在生成目录运行 node prepare.mjs 和 npx --no-install dsh-ui audit case.json --trust。换成真实业务后变更用例并复跑，分别报告本地模拟和真实宿主的验证结果。";
     const body = $("#handoff");
     body.replaceChildren(
-      el2("h2", {}, template.id),
-      el2("p", {}, template.summary),
-      snippet(cmd + " --dry-run\n" + cmd),
+      el2("h2", {}, name + " · " + template.id),
+      el2("p", {}, template.summary + "。" + task),
       el2("h2", {}, "交给创造模式"),
       createCodeSnippet({ code: notes, language: "任务说明" }),
-      el2("h2", {}, "复跑演示用例"),
-      el2("p", {}, "需要已安装的开发依赖与隔离的 Chromium。仅运行你信任的样例。"),
-      snippet("node bin/dsh-ui.mjs audit docs/inspector.case.json --trust"),
-      el2("details", {}, [el2("summary", {}, "查看演示源码 · " + cfg.entry), createCodeSnippet({ language: "JavaScript", code: view_default })])
+      el2("h2", {}, "在自己的项目里生成"),
+      el2("p", {}, "在 npm 项目根目录运行。先将本版安装包放在该目录。若 npm 已提供 " + registry_default.version + "，也可用 npm install -D @oxmumu3/dsh-ui@" + registry_default.version + " 替换第一行。"),
+      snippet("npm install -D ./oxmumu3-dsh-ui-" + registry_default.version + ".tgz\n" + cli + " --version\n" + cmd + " --dry-run\n" + cmd),
+      el2("details", {}, [el2("summary", {}, "已下载 dsh-ui " + registry_default.version + " 源码"), snippet("node bin/dsh-ui.mjs" + args + " --dry-run\nnode bin/dsh-ui.mjs" + args)]),
+      el2("h2", {}, "验证刚生成的插件"),
+      el2("p", {}, "编辑 example 下的 " + files + "。先审阅本地代码，再在项目根目录构建并验证。预览使用模拟宿主，只测试本目录的 client.js。"),
+      snippet("npm install -D esbuild@0.28.2 react@19.3.1 react-dom@19.3.1 playwright@1.66.0\nnpx --no-install playwright install chromium --only-shell\nnode ./example/prepare.mjs\n" + cli + " audit ./example/case.json --trust"),
+      el2("p", {}, "源码仓将 npx --no-install dsh-ui 换成 node bin/dsh-ui.mjs。每次改动后重跑构建与验收。上线前还要在真实宿主核对权限、写入和重启结果。"),
+      el2("details", {}, [el2("summary", {}, "查看界面源码 · " + cfg.entry), createCodeSnippet({ language: "JavaScript", code: view_default })])
     );
   }
   function panel(id) {
@@ -3298,6 +3366,11 @@ export function mountInspector(root,store,slot='main') {
     const area = $("#live"), msg = el2("p", { role: "status" });
     const say = (text) => () => msg.textContent = text;
     const btn = (label, fn) => createButton({ label, onClick: fn });
+    const finish = (decision) => () => {
+      area.replaceChildren(createActionCard({ title: "检查保存目录", decision }), btn("重置示例", show), msg);
+      msg.textContent = "需要重新体验时，可重置示例。";
+      area.querySelector("button")?.focus();
+    };
     const demos = {
       "panel-shell": () => createPanelShell({ children: "工作区内容", topbar: createTopbar({ brand: "检查记录", draggable: false }) }),
       topbar: () => createTopbar({ brand: "本地快照", draggable: false, right: btn("检查", say("检查完成")) }),
@@ -3317,20 +3390,36 @@ export function mountInspector(root,store,slot='main') {
         return [btn("查看详情", (e) => dlg.openModal(e.currentTarget)), dlg];
       },
       feedback: () => createEmptyState({ title: "未找到异常", description: "请尝试调整筛选条件。", actionLabel: "查看全部", onAction: say("3 条检查记录") }),
-      "action-card": () => createActionCard({ title: "检查保存目录", summary: "只读检查工作区。", confirmLabel: "开始", onConfirm: say("示例检查完成"), onDismiss: say("已跳过") }),
+      "action-card": () => createActionCard({ title: "检查保存目录", scope: "只读检查示例工作区。", confirmLabel: "开始", onConfirm: finish("示例检查完成"), onDismiss: finish("已跳过") }),
       "execution-trace": () => createExecutionTrace({ steps: [{ title: "读取快照", state: "done", stateLabel: "完成", detail: "workspace/snapshots" }] }),
       "approval-banner": () => createApprovalBanner({ scope: "workspace.rules.json", onApprove: say("已确认示例"), onDeny: say("已拒绝") }),
-      "code-snippet": () => snippet("node bin/dsh-ui.mjs list"),
+      "code-snippet": () => snippet("npx --no-install dsh-ui list"),
       tooltip: () => createTooltip({ target: createKbd("⌘ K"), text: "打开搜索" })
     };
     area.replaceChildren(...[demos[spec.id]()].flat(), msg);
     $("#api").replaceChildren(
       el2("h2", {}, spec.title),
       el2("p", {}, spec.role),
-      snippet("node bin/dsh-ui.mjs add " + spec.id),
+      snippet("npx --no-install dsh-ui init --flavor dom\nnpx --no-install dsh-ui add " + spec.id),
       el2("p", {}, "Host React · " + spec.factories.react.join(", ")),
       el2("p", {}, "DOM · " + spec.factories.dom.join(", "))
     );
+    if (spec.id === "action-card") {
+      $("#api").append(
+        el2("p", {}, "让用户确认前，说明操作会影响什么。确认后传入 decision 收起按钮。未收到回执时先核对，避免重复提交。"),
+        createCodeSnippet({ language: "JavaScript", code: `import { createActionCard } from './src-ui/index.js';
+const target = document.querySelector('#card');
+function render(decision) {
+  target.replaceChildren(createActionCard({
+    title: '检查目录', scope: '只读示例数据', decision,
+    confirmLabel: '开始',
+    onConfirm: () => render('示例检查完成'),
+    onDismiss: () => render('已跳过')
+  }));
+}
+render();` })
+      );
+    }
     theme();
   }
   registry_default.primitives.forEach((p) => $("#primitive").add(new Option(p.title, p.id)));

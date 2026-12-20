@@ -22,6 +22,9 @@ try {
   page.on('pageerror', (err) => errors.push(err.message));
   page.setDefaultTimeout(6000);
   await page.goto(pathToFileURL(path.resolve('docs/playground.html')).href);
+  assert.equal(await page.inputValue('#fault'), 'lost');
+  assert((await page.locator('#fault').boundingBox()).y < 440);
+  assert.match(await page.innerText('#hint'), /应用/);
   await capture(page, '01-studio-light');
   const radio = (root, name) => page.locator(root).getByRole('radio', { name, exact: true });
   await page.selectOption('#theme', 'dark');
@@ -31,14 +34,25 @@ try {
   assert.equal(await page.locator('#sample').evaluate((e) => e.clientWidth), 320);
   assert.equal(await page.locator('[data-item]').count(), 1);
   await page.locator('summary').first().click();
-  await capture(page, '02-studio-dark');
+  await page.locator('#take').click();
+  const handoff = await page.innerText('#handoff');
+  assert.match(handoff, /npx --no-install dsh-ui template rightbar-inspector/);
+  assert.match(handoff, /node .\/example\/prepare.mjs/);
+  assert.match(handoff, /dsh-ui audit .\/example\/case.json --trust/);
+  assert.doesNotMatch(handoff, /audit docs\/inspector/);
+  await page.getByRole('button', { name: '任务演示' }).click();
   await page.selectOption('#fault', 'lost');
-  await page.getByText('应用 1 项变更').click();
+  await page.getByRole('button', {name:'应用 1 项变更',exact:true}).click();
+  await page.getByText('核对结果', { exact: true }).waitFor();
+  assert.match(await page.innerText('#hint'), /核对结果/);
+  await capture(page, '02-studio-dark');
   await radio('#slots', '行动卡').click();
   await page.getByText('核对结果', { exact: true }).click();
   await page.getByText('变更已生效', { exact: true }).waitFor();
   await radio('#slots', '主面板').click();
   assert.equal(await page.getByText('应用 1 项变更', { exact: true }).count(), 0);
+  assert.match(await page.innerText('#hint'), /已生效/);
+  await capture(page, '06-result');
   await radio('#slots', '设置').click();
   await page.selectOption('#fault', 'offline');
   await page.getByRole('switch').click();
@@ -50,6 +64,11 @@ try {
   for (const spec of registry.primitives) {
     await page.selectOption('#primitive', spec.id);
     assert(await page.locator('#live > :first-child').isVisible(), spec.id);
+    if (spec.id === 'action-card') {
+      await page.locator('#live').getByText('开始', {exact:true}).click();
+      assert.equal(await page.locator('#live').getByText('开始', {exact:true}).count(), 0);
+      assert.match(await page.innerText('#live'), /示例检查完成/);
+    }
     if (spec.id === 'dialog') {
       const btn = page.getByText('查看详情', { exact: true });
       await btn.click();
@@ -76,7 +95,7 @@ try {
         }),
       );
       await page.locator('#live button').click();
-      assert.equal(await page.evaluate(() => window.clip), 'node bin/dsh-ui.mjs list');
+      assert.equal(await page.evaluate(() => window.clip), 'npx --no-install dsh-ui list');
     }
   }
   await page.selectOption('#primitive', 'execution-trace');

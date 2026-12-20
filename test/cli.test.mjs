@@ -70,3 +70,11 @@ test('generated QUICK-UI.md stays strictly <= 10 KB', () => {
   const bytes = fs.statSync(path.join(ROOT, 'QUICK-UI.md')).size;
   assert.ok(bytes <= 10240, `QUICK-UI.md (${bytes}B) exceeds 10 KB Creator Mode budget`);
 });
+
+test('--version prints only the installed version so projects can gate 2.6 features', () => {
+  const result = spawnSync(process.execPath, [path.join(ROOT, 'bin/dsh-ui.mjs'), '--version'], {
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout.trim(), JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'))).version);
+});

@@ -51,8 +51,16 @@ export function createInspector(adapter=demoAdapter(),{preview=false,uid=()=>cry
     state=Object.freeze({...state,...patch});
     for(const notify of listeners) notify(state);
   }
+  // A snapshot can also recover a missing response, but only for the same operation.
+  const readReceipt=typeof adapter.lookup==='function' ? id=>adapter.lookup(id)
+    : typeof adapter.inspect==='function' ? ()=>adapter.inspect() : null;
+  function isApplied(receipt) {
+    const id=receipt?.id;
+    const validId=(typeof id==='string' && id.trim().length>0)||Number.isFinite(id);
+    return validId && receipt.status==='applied' && receipt.value===sample.after;
+  }
   function reconcile(receipt,id) {
-    if(receipt?.id===id && receipt?.status==='applied' && receipt.value===sample.after)
+    if(isApplied(receipt) && receipt.id===id)
       change({phase:'done',filter:'all',selected:'directory'});
     else change({phase:'unknown'});
   }
@@ -64,8 +72,9 @@ export function createInspector(adapter=demoAdapter(),{preview=false,uid=()=>cry
       change({phase:'checking'});
       try{
         const receipt=await adapter.inspect();
-        const done=receipt?.status==='applied'&&receipt.value===sample.after;
-        change({phase:done?'done':'ready',id:receipt?.id||null,checkedAt:new Date().toLocaleTimeString(),
+        const done=isApplied(receipt);
+        if(receipt!=null && !done) return change({phase:'failed'});
+        change({phase:done?'done':'ready',id:receipt?.id??null,checkedAt:new Date().toLocaleTimeString(),
           selected:'directory',filter:done?'all':state.filter});
       }catch{change({phase:'failed'});}
     },
@@ -81,14 +90,14 @@ export function createInspector(adapter=demoAdapter(),{preview=false,uid=()=>cry
       else reconcile(receipt,id);
     },
     async lookup(){
-      if(state.phase!=='unknown'||!adapter.lookup) return;
+      if(state.phase!=='unknown'||!readReceipt) return;
       const id=state.id;
       change({phase:'verifying'});
       let receipt;
-      try {receipt=await adapter.lookup(id);} catch {/* Preserve unknown. */}
+      try {receipt=await readReceipt(id);} catch {/* Preserve unknown. */}
       reconcile(receipt,id);
     },
-    canLookup:!!adapter.lookup,
+    canLookup:!!readReceipt,
     setPreference(value){
       try {adapter.save(value);change({preference:value,filter:value&&state.phase!=='done'?'error':'all',selected:'directory',notice:'偏好已保存'});}
       catch{change({notice:'保存失败，保留原设置'});}

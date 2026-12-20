@@ -11,6 +11,7 @@ export function countGraphemeUnits(text = '') {
 export function createActionCard({
   title = '',
   summary = '',
+  scope = '',
   confirmLabel = '执行建议',
   dismissLabel = '暂不需要',
   decision = null,
@@ -48,10 +49,10 @@ export function createActionCard({
       decision ? el('span', { className: 'dui-action-card-decision' }, decision) : null,
     ]),
     summary ? el('div', { className: 'dui-action-card-summary' }, [summaryNode, toggleBtn]) : null,
+    scope ? el('div', { className: 'dui-approval-scope' }, scope) : null,
     body,
     !decision
       ? el('div', { className: 'dui-action-card-actions' }, [
-          el('span', { className: 'dui-meta-num' }, '仅本轮操作，不改全局策略'),
           el('div', { className: 'dui-action-card-btns' }, [
             onDismiss
               ? el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--ghost', onClick: onDismiss }, dismissLabel)

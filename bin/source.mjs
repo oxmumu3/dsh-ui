@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { templateCase } from './template-case.mjs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -137,7 +138,25 @@ export function cmdTemplate(name, dest, flags = {}) {
   files['tokens/dsh-tokens.css'] = rewritePrefix(read(registry.tokensFile), cfg.prefix);
   files['tokens/dsh-ui.css'] = rewritePrefix(read(registry.stylesFile), cfg.prefix);
   files['LICENSE'] = read('LICENSE');
-  return { ...materialize(dir, { ...cfg, template: name }, prev, files, flags), outDir: dir };
+  files['THIRD_PARTY_NOTICES.md'] = read('THIRD_PARTY_NOTICES.md');
+  const copy = (from, to = from) => (files[to] = rewritePrefix(read(from), cfg.prefix));
+  for (const name of ['client.js', 'model.js', 'proposal.js', 'view.js', 'style.css'])
+    copy('tasks/inspector/' + name);
+  const ids = ['_dom', ...components(registry.tasks[0].primitives, 'dom')];
+  for (const id of ids) copy('registry/dom/' + id + '.js');
+  // Keep the canonical re-export order so a fresh rebuild matches the template byte for byte.
+  files['registry/dom/index.js'] =
+    read('registry/dom/index.js')
+      .split('\n')
+      .filter((line) => ids.some((id) => line.includes("from './" + id + ".js'")))
+      .join('\n') + '\n';
+  for (const name of ['preview.html', 'preview-host.js', 'prepare.mjs'])
+    copy('tasks/inspector/preview/' + name, name);
+  files['case.json'] = rewritePrefix(JSON.stringify(templateCase(spec.slot), null, 2) + '\n', cfg.prefix);
+  return {
+    ...materialize(dir, { ...cfg, template: name, slot: spec.slot }, prev, files, flags),
+    outDir: dir,
+  };
 }
 export function update(flags) {
   const dir = path.resolve(flags.dir || '.'),

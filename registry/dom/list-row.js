@@ -5,24 +5,26 @@ export function createList({ children = [], className = '' } = {}) {
 }
 
 export function createListRow({ leading = null, title = '', subtitle = '', meta = '', action = null, onClick } = {}) {
+  const activate = onClick ? {
+    role: 'button',
+    tabindex: '0',
+    onClick,
+    onKeydown(e) {
+      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        onClick(e);
+      }
+    },
+  } : {};
+  // A trailing action must not be nested in the row's button.
   return el(
     'div',
     {
       className: `dui-row${onClick ? ' dui-row--interactive' : ''}`,
-      role: onClick ? 'button' : undefined,
-      tabindex: onClick ? '0' : undefined,
-      onClick,
-      onKeydown: onClick
-        ? (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onClick(e);
-            }
-          }
-        : undefined,
+      ...(!action && activate),
     },
     [
-      el('div', { className: 'dui-row-main' }, [
+      el('div', { className: 'dui-row-main', ...(action && activate) }, [
         leading,
         el('div', { className: 'dui-row-copy' }, [
           el('div', { className: 'dui-row-title' }, title),

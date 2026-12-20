@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { replay } from '../bin/audit.mjs';
 const step = (action, id, value) => ({ action, selector: '[data-test="' + id + '"]', value });
 const click = (id) => step('click', id);
-const result = (value) => step('text', 'result', value);
+const result = (value) => ({ ...step('text', 'result', value), match: 'exact' });
 const count = (n) => step('count', 'item', n);
 const tasks = [
   [
@@ -45,7 +45,7 @@ const tasks = [
       result('未确认'),
       click('lookup'),
       result('已生效'),
-      step('text', 'writes', '1'),
+      { ...step('text', 'writes', '1'), match: 'exact' },
       step('absent', 'apply'),
     ],
   ],
@@ -64,18 +64,21 @@ const tasks = [
     '修改 value，cancel 恢复默认值 weekly。result 提示「已还原」。',
     [
       step('fill', 'value', 'daily'),
+      step('value', 'value', 'daily'),
       click('cancel'),
       result('已还原'),
-      { ...step('attr', 'value', 'weekly'), name: 'data-current' },
+      step('value', 'value', 'weekly'),
     ],
   ],
 ];
+const materialVersion =
+  'v' + JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const groups = {
   A: ['official'],
   B: ['official', 'v1'],
-  C: ['official', 'v2.5'],
+  C: ['official', materialVersion],
   D: ['official', 'finder', 'lessons'],
-  E: ['official', 'finder', 'lessons', 'v2.5'],
+  E: ['official', 'finder', 'lessons', materialVersion],
 };
 const plan = Object.keys(groups).flatMap((group) =>
   tasks.flatMap(([slot, prompt], i) =>
@@ -88,10 +91,14 @@ const plan = Object.keys(groups).flatMap((group) =>
       context: groups[group],
       prompt:
         prompt +
-        ' 提交自包含 index.html，控件用题中英文名作 data-test。输入框用 data-current 同步当前值。不要依赖网络。',
+        (prompt.includes('result') ? 'result 只显示要求的文件名或状态原文。' : '') +
+        (prompt.includes('writes') ? 'writes 只显示数字。' : '') +
+        (prompt.includes('value') ? '输入框按实际值验收。' : '') +
+        '提交自包含 index.html，控件用题中英文名作 data-test。不要依赖网络。',
     })),
   ),
 );
+// Keep the original shuffle seed independent of the material/scorer version.
 const key = (id) =>
   createHash('sha256')
     .update('dsh-ui-2.5/' + id)
@@ -182,7 +189,7 @@ if (process.argv.includes('--self-test')) {
   }
   console.log(
     JSON.stringify(
-      { scope: 'browser proxy, not host or model superiority', groups: score(rows), rows },
+      { schema: 'dsh-ui/bench/2', scope: 'local-browser-only', groups: score(rows), rows },
       null,
       2,
     ),

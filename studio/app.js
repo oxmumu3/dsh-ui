@@ -6,7 +6,7 @@ import source from '../tasks/inspector/view.js?raw';
 
 const $=selector=>document.querySelector(selector);
 const {el}=ui, cfg=registry.tasks[0];
-let slot='main',store,cleanup;
+let slot='main',store,cleanup,unsubscribe;
 const labels=['主面板','右侧栏','行动卡','设置'];
 $('#version').textContent='v'+registry.version;
 const sample=$('#sample');
@@ -26,9 +26,21 @@ function theme(){
 }
 $('#theme').onchange=theme;
 function hint(){
-  const fault=$('#fault').value;
-  $('#hint').textContent=slot==='actionCards'?'这里演示同一任务在行动卡内的布局。独立模板会向宿主记录确认，不会写文件。':
-    ({none:'试试选「异常」，再将模拟情况切到「写入后丢失回执」，应用变更并核对结果。',lost:'写入后将故意丢弃回执。可在等待时切换槽位，再核对结果。',offline:'重新检查，或在设置里切换偏好。恢复正常回执后可重试。',conflict:'应用时模拟来源变化。恢复正常回执后重新读取。'})[fault];
+  const {phase}=store.get(),fault=$('#fault').value;
+  const stages={
+    idle:'点「检查规则」找出冲突。',checking:'正在读取规则。',failed:'读取失败，请恢复正常回执再重试。',
+    applying:'正在提交，请稍候。',unknown:'点「核对结果」，只读回刚才的修改，避免重复提交。',
+    verifying:'正在核对这一次提交。',done:'已核对，修改已生效。重置示例可再试一次。',
+    conflict:'来源有变化。恢复正常回执，重新读取后再决定。',
+  };
+  const tips={
+    lost:'点「应用 1 项变更」，试试写入成功却没收到回执的情况。',
+    none:'点「应用 1 项变更」，查看正常回执。',
+    offline:'点「重新检查」模拟读取失败。',conflict:'点「应用 1 项变更」，模拟来源在提交前发生变化。',
+  };
+  $('#hint').textContent=slot==='settings.section'?
+    (fault==='offline'?'切换「只看异常」模拟保存失败，检查原设置是否保留。':'切换「只看异常」，再回到主面板查看筛选。'):
+    stages[phase]||(slot==='actionCards'&&fault==='offline'?'切回主面板，点「重新检查」模拟读取失败。':tips[fault]);
 }
 $('#fault').onchange=hint;
 function mount(){
@@ -37,7 +49,9 @@ function mount(){
   hint();theme();
 }
 function reset(preview){
+  unsubscribe?.();
   store=createInspector(demoAdapter({fault:()=>$('#fault').value}),{preview});
+  unsubscribe=store.subscribe(hint);
   mount();
 }
 $('#reset').onclick=()=>reset(false);
@@ -55,15 +69,26 @@ if(new URLSearchParams(location.search).has('fixture')){
 const snippet=code=>ui.createCodeSnippet({code,language:'Shell'});
 function guide() {
   const template=registry.templates.find(t=>t.slot===slot);
-  const cmd='node bin/dsh-ui.mjs template '+template.id+' ./example';
-  const notes='为 DeepSeek Harness 制作'+labels[cfg.slots.indexOf(slot)]+'界面。先读 QUICK-UI.md 和 node bin/dsh-ui.mjs context inspector --slot '+slot+' 的结果。'+
-    '以 '+template.id+' 为起点。保留 Host React、作用域样式与清理。把模拟数据替换成真实业务适配器。先验证关键动作，再报告运行过的宿主和未验证项。';
+  const name=labels[cfg.slots.indexOf(slot)];
+  const cli='npx --no-install dsh-ui';
+  const args=' template '+template.id+' ./example';
+  const cmd=cli+args;
+  const task=slot==='actionCards'?'验证只记录一次确认，决策后隐藏按钮。':
+    slot==='settings.section'?'验证开关与保存结果一致。':'先筛选异常，模拟写入后丢失回执，核对新目录，确认只提交一次。';
+  const files=slot==='actionCards'?'tasks/inspector/proposal.js':'tasks/inspector/model.js 和 view.js';
+  const notes='为 DeepSeek Harness 制作'+name+'。在空目录用 dsh-ui '+registry.version+' 生成 '+template.id+
+    '。先读生成目录中的 DESIGN.md，编辑 '+files+'，保留宿主 React 和卸载清理。'+task+
+    '审阅本地代码后，在生成目录运行 node prepare.mjs 和 npx --no-install dsh-ui audit case.json --trust。换成真实业务后变更用例并复跑，分别报告本地模拟和真实宿主的验证结果。';
   const body=$('#handoff');
-  body.replaceChildren(el('h2',{},template.id),el('p',{},template.summary),snippet(cmd+' --dry-run\n'+cmd),
+  body.replaceChildren(el('h2',{},name+' · '+template.id),el('p',{},template.summary+'。'+task),
     el('h2',{},'交给创造模式'),ui.createCodeSnippet({code:notes,language:'任务说明'}),
-    el('h2',{},'复跑演示用例'),el('p',{},'需要已安装的开发依赖与隔离的 Chromium。仅运行你信任的样例。'),
-    snippet('node bin/dsh-ui.mjs audit docs/inspector.case.json --trust'),
-    el('details',{},[el('summary',{},'查看演示源码 · '+cfg.entry),ui.createCodeSnippet({language:'JavaScript',code:source})]));
+    el('h2',{},'在自己的项目里生成'),el('p',{},'在 npm 项目根目录运行。先将本版安装包放在该目录。若 npm 已提供 '+registry.version+'，也可用 npm install -D @oxmumu3/dsh-ui@'+registry.version+' 替换第一行。'),
+    snippet('npm install -D ./oxmumu3-dsh-ui-'+registry.version+'.tgz\n'+cli+' --version\n'+cmd+' --dry-run\n'+cmd),
+    el('details',{},[el('summary',{},'已下载 dsh-ui '+registry.version+' 源码'),snippet('node bin/dsh-ui.mjs'+args+' --dry-run\nnode bin/dsh-ui.mjs'+args)]),
+    el('h2',{},'验证刚生成的插件'),el('p',{},'编辑 example 下的 '+files+'。先审阅本地代码，再在项目根目录构建并验证。预览使用模拟宿主，只测试本目录的 client.js。'),
+    snippet('npm install -D esbuild@0.28.2 react@19.3.1 react-dom@19.3.1 playwright@1.66.0\nnpx --no-install playwright install chromium --only-shell\nnode ./example/prepare.mjs\n'+cli+' audit ./example/case.json --trust'),
+    el('p',{},'源码仓将 npx --no-install dsh-ui 换成 node bin/dsh-ui.mjs。每次改动后重跑构建与验收。上线前还要在真实宿主核对权限、写入和重启结果。'),
+    el('details',{},[el('summary',{},'查看界面源码 · '+cfg.entry),ui.createCodeSnippet({language:'JavaScript',code:source})]));
 }
 function panel(id){
   for(const btn of document.querySelectorAll('.mast button')){
@@ -82,6 +107,11 @@ function show(){
   const area=$('#live'),msg=el('p',{role:'status'});
   const say=text=>()=>msg.textContent=text;
   const btn=(label,fn)=>ui.createButton({label,onClick:fn});
+  const finish=decision=>()=>{
+    area.replaceChildren(ui.createActionCard({title:'检查保存目录',decision}),btn('重置示例',show),msg);
+    msg.textContent='需要重新体验时，可重置示例。';
+    area.querySelector('button')?.focus();
+  };
   const demos={
     'panel-shell':()=>ui.createPanelShell({children:'工作区内容',topbar:ui.createTopbar({brand:'检查记录',draggable:false})}),
     topbar:()=>ui.createTopbar({brand:'本地快照',draggable:false,right:btn('检查',say('检查完成'))}),
@@ -101,15 +131,29 @@ function show(){
       return [btn('查看详情',e=>dlg.openModal(e.currentTarget)),dlg];
     },
     feedback:()=>ui.createEmptyState({title:'未找到异常',description:'请尝试调整筛选条件。',actionLabel:'查看全部',onAction:say('3 条检查记录')}),
-    'action-card':()=>ui.createActionCard({title:'检查保存目录',summary:'只读检查工作区。',confirmLabel:'开始',onConfirm:say('示例检查完成'),onDismiss:say('已跳过')}),
+    'action-card':()=>ui.createActionCard({title:'检查保存目录',scope:'只读检查示例工作区。',confirmLabel:'开始',onConfirm:finish('示例检查完成'),onDismiss:finish('已跳过')}),
     'execution-trace':()=>ui.createExecutionTrace({steps:[{title:'读取快照',state:'done',stateLabel:'完成',detail:'workspace/snapshots'}]}),
     'approval-banner':()=>ui.createApprovalBanner({scope:'workspace.rules.json',onApprove:say('已确认示例'),onDeny:say('已拒绝')}),
-    'code-snippet':()=>snippet('node bin/dsh-ui.mjs list'),
+    'code-snippet':()=>snippet('npx --no-install dsh-ui list'),
     tooltip:()=>ui.createTooltip({target:ui.createKbd('⌘ K'),text:'打开搜索'}),
   };
   area.replaceChildren(...[demos[spec.id]()].flat(),msg);
-  $('#api').replaceChildren(el('h2',{},spec.title),el('p',{},spec.role),snippet('node bin/dsh-ui.mjs add '+spec.id),
+  $('#api').replaceChildren(el('h2',{},spec.title),el('p',{},spec.role),snippet('npx --no-install dsh-ui init --flavor dom\nnpx --no-install dsh-ui add '+spec.id),
     el('p',{},'Host React · '+spec.factories.react.join(', ')),el('p',{},'DOM · '+spec.factories.dom.join(', ')));
+  if(spec.id==='action-card') {
+    $('#api').append(el('p',{},'让用户确认前，说明操作会影响什么。确认后传入 decision 收起按钮。未收到回执时先核对，避免重复提交。'),
+      ui.createCodeSnippet({language:'JavaScript',code:`import { createActionCard } from './src-ui/index.js';
+const target = document.querySelector('#card');
+function render(decision) {
+  target.replaceChildren(createActionCard({
+    title: '检查目录', scope: '只读示例数据', decision,
+    confirmLabel: '开始',
+    onConfirm: () => render('示例检查完成'),
+    onDismiss: () => render('已跳过')
+  }));
+}
+render();`}));
+  }
   theme();
 }
 registry.primitives.forEach(p=>$('#primitive').add(new Option(p.title,p.id)));

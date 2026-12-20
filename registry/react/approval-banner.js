@@ -28,7 +28,6 @@ export function createApprovalBanner(React) {
       h(
         'div',
         { className: 'dui-approval-foot' },
-        h('span', { className: 'dui-meta-num' }, '此授权仅由界面操作触发，不自动放开后续任务'),
         h(
           'div',
           { className: 'dui-action-card-btns' },

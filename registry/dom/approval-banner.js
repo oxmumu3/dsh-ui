@@ -19,7 +19,6 @@ export function createApprovalBanner({
     summary ? el('div', { className: 'dui-card-body' }, summary) : null,
     scope ? el('div', { className: 'dui-approval-scope' }, scope) : null,
     el('div', { className: 'dui-approval-foot' }, [
-      el('span', { className: 'dui-meta-num' }, '此授权仅由界面操作触发，不自动放开后续任务'),
       el('div', { className: 'dui-action-card-btns' }, [
         onDeny
           ? el('button', { type: 'button', className: 'dui-btn dui-btn--base dui-btn--ghost', onClick: onDeny }, denyLabel)

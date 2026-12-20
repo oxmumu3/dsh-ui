@@ -271,6 +271,7 @@
 .dui-btn.dui-btn--base:focus-visible,
 .dui-seg-item:focus-visible,
 .dui-tab:focus-visible,
+.dui-row-main[role="button"]:focus-visible,
 .dui-switch:focus-visible,
 .dui-input:focus-visible,
 .dui-textarea:focus-visible {
@@ -606,7 +607,13 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
   border-top: var(--dui-hairline) solid var(--dui-border-subtle);
 }
 
-.dui-row--interactive:hover {
+.dui-row--interactive[role="button"],
+.dui-row-main[role="button"] {
+  cursor: pointer;
+}
+
+.dui-row--interactive[role="button"]:hover,
+.dui-row--interactive:has(.dui-row-main[role="button"]:hover) {
   background: var(--dui-surface-hover);
 }
 
@@ -869,7 +876,7 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
 .dui-action-card-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--dui-space-2);
   flex-wrap: wrap;
 }
@@ -988,7 +995,7 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
 .dui-approval-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--dui-space-2);
   flex-wrap: wrap;
 }

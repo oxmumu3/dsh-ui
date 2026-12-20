@@ -18,7 +18,10 @@ const ver = execFileSync(
 const expectedVersion = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
 ).version;
-assert.match(ver, /^0\.3\.\d+(?:-rc\.\d+)?$/);
+const sdk = JSON.parse(
+  readFileSync(new URL('../registry.json', import.meta.url), 'utf8'),
+).hostContractVersion;
+assert.equal(ver, sdk, 'Run the matching signed desktop build for this SDK contract');
 const home = mkdtempSync(join(tmpdir(), 'dsh-ui-desktop-'));
 console.log({ home, ver, expectedVersion });
 const profile = join(home, 'dsh/profiles/desktop');
@@ -129,6 +132,12 @@ async function boot(n) {
     await sleep(3500);
     console.log('boot', n, (await page.locator('body').innerText()).slice(0, 280));
     await page.screenshot({ path: join(home, 'start-' + n + '.png') });
+    if (n === 3) {
+      assert.deepEqual(loaded, []);
+      assert.equal(await page.getByText('规则检查示例', { exact: true }).count(), 0);
+      console.log('No template clients or navigation entries after uninstall and cold start');
+      return;
+    }
     assert.deepEqual(loaded.sort(), names.slice().sort());
     const button = page
       .locator('button,[role=button],a')
@@ -147,28 +156,34 @@ async function boot(n) {
     assert.equal(await panel.getByText('应用 1 项变更').count(), 0);
     if (n === 2) await page.emulateMedia({ colorScheme: 'dark' });
     await page.screenshot({ path: join(home, 'verified-' + n + '.png') });
-    let settingsVerified = false;
-    if (n === 1) {
-      try {
-        const settingsBtn = page
-          .locator('button,[role=button],a')
-          .filter({ hasText: /^(设置|Settings)$/i })
-          .or(page.locator('[aria-label*="设置"],[aria-label*="Settings"]'))
-          .first();
-        if (await settingsBtn.isVisible({ timeout: 2500 })) {
-          await settingsBtn.click();
-          const sw = page.locator('[data-slot="settings.section"] [role="switch"]').first();
-          await sw.waitFor({ timeout: 5000 });
-          await sw.click();
-          await page.getByText('偏好已保存', { exact: false }).waitFor({ timeout: 4000 });
-          await page.screenshot({ path: join(home, 'settings-' + n + '.png') });
-          settingsVerified = true;
-        }
-      } catch (err) {
-        console.log('settings probe skipped/incomplete:', err.message.slice(0, 200));
-      }
+    const menu = page.getByText(/^(更多|More)$/i).last();
+    const settingsBtn = page.getByText(/^(设置|Settings)$/i).last();
+    if (!(await settingsBtn.isVisible())) await menu.click({ timeout: 5000 });
+    await settingsBtn.click({ timeout: 5000 });
+    const sw = page
+      .locator('.check-inspector[data-slot="settings.section"]')
+      .getByRole('switch', { name: '只看异常', exact: true });
+    if (!(await sw.isVisible())) {
+      await page.getByText('规则检查示例', { exact: true }).last().click({ timeout: 5000 });
     }
-    console.log('boot ' + n + ' verified', { settingsVerified });
+    await sw.waitFor({ timeout: 5000 });
+    assert.equal(await sw.getAttribute('aria-checked'), n === 1 ? 'false' : 'true');
+    if (n === 1) {
+      await sw.click();
+      await page.getByText('偏好已保存', { exact: true }).waitFor({ timeout: 4000 });
+      assert.equal(await sw.getAttribute('aria-checked'), 'true');
+    }
+    await page.screenshot({ path: join(home, 'settings-' + n + '.png') });
+    console.log('boot ' + n + ' verified', { settingsVerified: true });
+  } catch (err) {
+    if (browser) {
+      const p = browser
+        .contexts()[0]
+        .pages()
+        .find((p) => p.url().startsWith('dsh-app://app/'));
+      if (p) console.log('Last visible controls:', (await p.locator('body').innerText()).slice(-620));
+    }
+    throw err;
   } finally {
     writeFileSync(join(home, 'run-' + n + '.log'), log.replace(/token=[^\s]+/g, 'token=[redacted]'));
     console.log(
@@ -207,3 +222,4 @@ try {
   for (const name of names) assert(!read().dependencies?.[name]);
   console.log('isolated uninstall OK');
 }
+await boot(3);

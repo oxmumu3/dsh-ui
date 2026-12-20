@@ -28,7 +28,8 @@
         "lost",
         "conflict"
       ],
-      "acceptance": "docs/inspector.case.json",
+      "acceptance": "case.json",
+      "demoOnly": "docs/inspector.case.json",
       "requires": [
         "inspect",
         "apply(id,expected)",
@@ -550,7 +551,7 @@
     {
       "id": "main-workbench",
       "slot": "main",
-      "summary": "Editable split view of one rules review with sidebar entry",
+      "summary": "在主面板对照旧目录和新目录，确认后修改示例数据",
       "files": [
         "DESIGN.md",
         "client.js",
@@ -565,7 +566,7 @@
     {
       "id": "rightbar-inspector",
       "slot": "sidebar.right.pane.tab",
-      "summary": "Keyed pane body for an owner that dispatches its key",
+      "summary": "在右侧窄栏筛选冲突并核对修改结果",
       "files": [
         "DESIGN.md",
         "client.js",
@@ -580,7 +581,7 @@
     {
       "id": "action-card",
       "slot": "actionCards",
-      "summary": "Host skill and decision record with a matching client body",
+      "summary": "在会话中记录检查决定，独立模板不会修改文件",
       "files": [
         "DESIGN.md",
         "client.js",
@@ -595,7 +596,7 @@
     {
       "id": "settings-section",
       "slot": "settings.section",
-      "summary": "Persistent filter preference with save-failure recovery",
+      "summary": "保存只看异常的偏好，保存失败时保留原设置",
       "files": [
         "DESIGN.md",
         "client.js",

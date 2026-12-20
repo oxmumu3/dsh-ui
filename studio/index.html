@@ -12,7 +12,7 @@
 </header>
 <main>
 <section id="lab">
-  <div class="intro"><div><h1>规则与快照检查器</h1><p>切换槽位，跟踪同一次变更。所有操作仅使用本地示例数据。</p></div>
+  <div class="intro"><div><h1>点了「应用」却没收到回执，怎么办？</h1><p>用一次目录修改试试。四个视图共享示例数据，不会修改你的文件。</p></div>
     <button id="take" class="dui-btn dui-btn--base dui-btn--primary">带走示例 <span aria-hidden="true">↗</span></button>
   </div>
   <div class="workbench">
@@ -21,17 +21,18 @@
       <label>宽度<select id="size" aria-label="预览宽度"><option value="0">自适应</option></select></label>
       <label>字号<select id="font" aria-label="字号"><option>14</option><option>16</option><option>18</option><option>20</option></select></label>
     </div></div>
+    <div class="foot"><label>模拟情况<select id="fault"><option value="none">正常回执</option><option value="lost" selected>写入后丢失回执</option><option value="offline">读取或保存失败</option><option value="conflict">提交时来源变化</option></select></label>
+      <button id="reset">重置示例</button><p id="hint" aria-live="polite"></p><output id="width"></output></div>
     <div class="canvas"><div class="window">
       <div id="sample"></div>
     </div></div>
-    <div class="foot"><label>模拟情况<select id="fault"><option value="none">正常回执</option><option value="lost">写入后丢失回执</option><option value="offline">读取或保存失败</option><option value="conflict">提交时来源变化</option></select></label>
-      <button id="reset">重置示例</button><output id="width"></output></div>
+
   </div>
-  <p id="hint"></p>
+
 </section>
 <section id="gallery" hidden><div class="intro"><div><h1>组件库</h1><p>直接操作源码中的 DOM 组件。每组都提供 Host React 工厂。</p></div><label>选择组件 <select id="primitive"></select></label></div>
   <div class="gallery-body"><div id="live" class="dui-root"></div><div id="api"></div></div></section>
-<section id="guide" hidden><div class="intro"><div><h1>带走示例</h1><p>在 dsh-ui 源码根目录运行。生成前先预览写入清单。</p></div></div>
+<section id="guide" hidden><div class="intro"><div><h1>带走示例</h1><p>先看当前选中的模板，再把它放到自己的项目里。</p></div></div>
   <div id="handoff"></div>
 </section>
 </main>

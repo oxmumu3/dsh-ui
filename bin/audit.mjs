@@ -6,22 +6,29 @@ import { createHash } from 'node:crypto';
 const read = (file) => fs.readFileSync(file, 'utf8');
 const digest = (body) => createHash('sha256').update(body).digest('hex');
 const example = 'https://fixture.invalid/';
-const actions = ['click', 'press', 'select', 'fill', 'text', 'absent', 'count', 'focus', 'visible', 'attr'];
+const assertions = ['text', 'value', 'absent', 'count', 'focus', 'visible', 'attr'];
+const actions = ['click', 'press', 'select', 'fill', ...assertions];
 export function validate(spec) {
   if (
     !spec ||
     typeof spec.html !== 'string' ||
     !Array.isArray(spec.steps) ||
     !spec.steps.length ||
-    !spec.steps.some((s) => ['text', 'count', 'attr', 'focus', 'absent', 'visible'].includes(s.action))
+    !spec.steps.some((s) => assertions.includes(s?.action))
   )
     throw Error('Supply html and steps with at least one assertion');
   for (const step of spec.steps) {
-    if (!actions.includes(step.action) || typeof step.selector !== 'string' || !step.selector)
+    if (!actions.includes(step?.action) || typeof step.selector !== 'string' || !step.selector.trim())
       throw Error('Invalid audit step');
+    if (step.match !== undefined && (step.action !== 'text' || !['exact', 'contains'].includes(step.match)))
+      throw Error('Only text supports match: exact or contains');
+    if (['absent', 'visible', 'focus'].includes(step.action) && step.value !== undefined)
+      throw Error('Unexpected value on ' + step.action);
     if (
-      ['text', 'press', 'select', 'fill', 'attr'].includes(step.action) &&
-      (typeof step.value !== 'string' || !step.value)
+      ['text', 'value', 'press', 'select', 'fill', 'attr'].includes(step.action) &&
+      (typeof step.value !== 'string' ||
+        (step.action === 'text' && !step.value.trim()) ||
+        (step.action === 'press' && !step.value))
     )
       throw Error('Missing expected value');
     if (step.action === 'attr' && !step.name) throw Error('Missing attribute');
@@ -36,8 +43,36 @@ export function validate(spec) {
     throw Error('Supply viewport widths (240–4000)');
 }
 
+// Read visibility and the asserted value together, even when the UI replaces a
+// node between frames. "Visible" means rendered, not necessarily in the viewport.
+function readAssertion(nodes, { action, name }) {
+  const visible = nodes.filter((node) => {
+    if (!node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+    const { width, height } = node.getBoundingClientRect();
+    return width > 0 && height > 0;
+  });
+  if (action === 'count') return visible.length;
+  if (action === 'absent') return visible.length === 0;
+  if (visible.length !== 1) return { visible: visible.length, matched: nodes.length };
+  const node = visible[0];
+  const isField = node.matches('input,textarea,select');
+  switch (action) {
+    case 'visible':
+      return true;
+    case 'text':
+      return (isField ? node.value : node.innerText).trim();
+    case 'value':
+      if (!isField) throw Error('Expected input, textarea or select for action "value"');
+      return node.value;
+    case 'attr':
+      return node.getAttribute(name);
+    case 'focus':
+      return node === document.activeElement;
+  }
+}
+
 async function execute(page, step) {
-  const { action, selector, value, name } = step;
+  const { action, selector, value } = step;
   const target = page.locator(selector);
   switch (action) {
     case 'click':
@@ -48,26 +83,26 @@ async function execute(page, step) {
       return target.selectOption(value);
     case 'fill':
       return target.fill(value);
-    case 'visible':
-      return target.waitFor({ state: 'visible' });
-    case 'absent':
-      return target.waitFor({ state: 'hidden' });
     default: {
-      const deadline = Date.now() + 2200;
+      const expected = action === 'text' ? value.trim() : (value ?? true);
+      const deadline = Date.now() + (['visible', 'absent'].includes(action) ? 3200 : 2200);
       let actual;
       do {
-        if (action === 'count') actual = await target.count();
-        else if ((await target.count()) === 1 && (await target.isVisible())) {
-          if (action === 'text') actual = await target.innerText();
-          if (action === 'focus') actual = await target.evaluate((el) => el === document.activeElement);
-          if (action === 'attr') actual = await target.getAttribute(name);
-        } else actual = null;
-        if (action === 'text' ? actual?.includes(value) : actual === (action === 'focus' ? true : value))
+        actual = await target.evaluateAll(readAssertion, { action, name: step.name });
+        if (
+          step.match === 'contains'
+            ? typeof actual === 'string' && actual.includes(expected)
+            : actual === expected
+        )
           return;
         await page.waitForTimeout(40);
       } while (Date.now() < deadline);
       throw Error(
-        'Expected ' + JSON.stringify(value ?? true) + ', received ' + JSON.stringify(actual)?.slice(0, 240),
+        'Expected ' +
+          (step.match === 'contains' ? 'substring ' : '') +
+          JSON.stringify(expected) +
+          ', received ' +
+          JSON.stringify(actual)?.slice(0, 240),
       );
     }
   }
@@ -76,11 +111,15 @@ async function execute(page, step) {
 function resolveLocalFixture(filename) {
   const abs = path.resolve(filename);
   const base = fs.realpathSync(path.dirname(abs));
+  const bodies = new Map();
   function asset(rel) {
+    if (bodies.has(rel)) return bodies.get(rel);
     const file = fs.realpathSync(path.resolve(base, rel));
     if (file !== base && !file.startsWith(base + path.sep))
       throw Error('Keep the fixture inside the case directory');
-    return fs.readFileSync(file);
+    const body = fs.readFileSync(file);
+    bodies.set(rel, body);
+    return body;
   }
   return { abs, base, asset };
 }
@@ -94,7 +133,7 @@ async function openIsolatedPage(browser, asset, url, width) {
   page.setDefaultTimeout(3200);
   const errors = [];
   const consoleErrors = [];
-  const resources = {};
+  const resources = Object.create(null);
   page.on('pageerror', (err) => errors.push(err.message));
   page.on('console', (msg) => {
     if (msg.type() === 'error') consoleErrors.push(msg.text().slice(0, 400));
@@ -120,28 +159,60 @@ async function openIsolatedPage(browser, asset, url, width) {
           }[path.extname(rel)] || 'application/octet-stream',
       });
     } catch {
+      errors.push('Failed to load local resource ' + new URL(reqUrl).pathname.slice(1));
       await route.abort();
     }
   });
   return { page, errors, consoleErrors, resources };
 }
 
+// Generated projects must not validate an old bundle after a source edit.
+// Plain hand-written cases do not need a build manifest.
+function preparedClient(asset) {
+  try {
+    const manifest = JSON.parse(asset('.preview-manifest.json'));
+    for (const key of ['client.js', '.preview-host.js', 'tasks/inspector/client.js', 'preview.html'])
+      if (!manifest[key]) throw Error('Missing input ' + key);
+    for (const [file, expected] of Object.entries(manifest))
+      if (digest(asset(file)) !== expected) throw Error('Changed input ' + file);
+    return manifest['client.js'];
+  } catch (error) {
+    throw Error(
+      'Unverified or stale build. Run node prepare.mjs in the generated project. ' + error.message,
+    );
+  }
+}
+
 export async function replay(browser, filename, spec, options = {}) {
   validate(spec);
   const { asset } = resolveLocalFixture(filename);
+  const clientHash = spec.generatedClient ? preparedClient(asset) : null;
   const documentURL = new URL(spec.html, example);
   if (documentURL.origin !== new URL(example).origin) throw Error('Fixture must be local');
   const html = asset(decodeURIComponent(documentURL.pathname.slice(1)));
+  if (options.screenshots) fs.mkdirSync(options.screenshots, { recursive: true });
   const rows = [];
   for (const width of spec.widths) {
-    const { page, errors, resources } = await openIsolatedPage(browser, asset, documentURL.href, width);
+    const { page, errors, consoleErrors, resources } = await openIsolatedPage(
+      browser,
+      asset,
+      documentURL.href,
+      width,
+    );
     let at = -1;
     const row = { width, ok: false, resources, issues: [], review: [] };
+    function checkRuntime() {
+      if (errors.length || consoleErrors.length) throw Error([...errors, ...consoleErrors].join(' / '));
+    }
     try {
       await page.goto(documentURL.href);
+      checkRuntime();
+      if (clientHash && (resources['client.js'] !== clientHash || !resources['.preview-host.js']))
+        throw Error('Preview did not load the prepared local client');
       for (const step of spec.steps) {
         at++;
         await execute(page, step);
+        checkRuntime();
         if (step.inspect || at === spec.steps.length - 1) {
           const measurements = await page.evaluate(
             (selectors) => {
@@ -154,7 +225,9 @@ export async function replay(browser, filename, spec, options = {}) {
                 });
               for (const selector of selectors) {
                 const nodes = [...document.querySelectorAll(selector)].filter(
-                  (n) => n.getClientRects().length,
+                  (n) =>
+                    n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
+                    n.getClientRects().length,
                 );
                 if (!nodes.length) issues.push({ selector, kind: 'missing' });
                 nodes.forEach((node, index) => {
@@ -181,19 +254,22 @@ export async function replay(browser, filename, spec, options = {}) {
           );
           row.issues.push(...measurements.issues.map((i) => ({ ...i, at })));
           row.review.push(...measurements.review);
+          if (row.issues.length) throw Error(JSON.stringify(row.issues[0]));
         }
       }
-      if (errors.length || row.issues.length) throw Error(errors.join(' / ') || 'Layout failed');
+      checkRuntime();
       row.ok = true;
     } catch (error) {
-      const index = row.issues[0]?.at ?? at;
       row.failed = {
-        index,
-        step: spec.steps[index],
+        index: at,
+        step: spec.steps[at] ?? null,
         actual: error.message.slice(0, 450),
-        fix: row.issues.length
-          ? '检查容器最小宽度、对象换行和关键内容的可见性。'
-          : '检查事件是否更新业务状态，保留原断言并重跑。',
+        fix:
+          errors.length || consoleErrors.length
+            ? '检查页面脚本、依赖文件和控制台报错。'
+            : row.issues.length
+              ? '检查容器最小宽度、对象换行和关键内容的可见性。'
+              : '检查事件是否更新业务状态，保留原断言并重跑。',
       };
       if (options.screenshots)
         await page.screenshot({ path: path.join(options.screenshots, width + '.png') });
@@ -203,10 +279,12 @@ export async function replay(browser, filename, spec, options = {}) {
     rows.push(row);
   }
   return {
-    schema: 'dsh-ui/audit/1',
+    schema: 'dsh-ui/audit/2',
+    ...(clientHash ? { clientHash } : {}),
     ok: rows.every((r) => r.ok),
     engine: browser.version(),
     scope: 'local-browser-only',
+    source: documentURL.href.slice(example.length),
     caseHash: digest(JSON.stringify(spec)),
     htmlHash: digest(html),
     firstFailure: rows.find((r) => !r.ok)?.width ?? null,
@@ -216,10 +294,8 @@ export async function replay(browser, filename, spec, options = {}) {
 
 function parseWidths(raw) {
   if (!raw) return [300, 320, 480, 560, 1080];
-  const widths = (Array.isArray(raw) ? raw : String(raw).split(','))
-    .map((v) => Number(String(v).trim()))
-    .filter((n) => Number.isInteger(n));
-  if (!widths.length || widths.some((w) => w < 240 || w > 4000))
+  const widths = (Array.isArray(raw) ? raw : String(raw).split(',')).map((v) => Number(String(v).trim()));
+  if (!widths.length || widths.some((w) => !Number.isInteger(w) || w < 240 || w > 4000))
     throw Error('Supply viewport widths (240–4000)');
   return widths;
 }
@@ -242,7 +318,9 @@ function buildScanFixHints(rows) {
   if (kinds.has('missing-accessible-name'))
     hints.push('Add visible text, aria-label, or title to every interactive button, link, and switch.');
   if (kinds.has('low-contrast'))
-    hints.push('Map text colors to --dsw-alias-* or --dui-ink* tokens so both Light and Dark pass >= 4.5:1 (>= 3.0:1 large).');
+    hints.push(
+      'Map text colors to --dsw-alias-* or --dui-ink* tokens so both Light and Dark pass >= 4.5:1 (>= 3.0:1 large).',
+    );
   return hints;
 }
 
@@ -312,18 +390,23 @@ export async function scanHtml(browser, filename, options = {}) {
               if (!summary || !summary.contains(el)) return false;
             }
             const st = getComputedStyle(el);
-            if (st.visibility === 'hidden' || st.display === 'none' || Number(st.opacity) < 0.05) return false;
+            if (st.visibility === 'hidden' || st.display === 'none' || Number(st.opacity) < 0.05)
+              return false;
             const r = el.getBoundingClientRect();
             return r.width > 0.5 && r.height > 0.5;
           };
           const parseColor = (raw) => {
             if (!raw || raw === 'transparent') return null;
-            const m = raw.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,/\s]+([\d.]+))?\s*\)$/i);
+            const m = raw.match(
+              /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,/\s]+([\d.]+))?\s*\)$/i,
+            );
             if (m) {
               const a = m[4] === undefined ? 1 : Number(m[4]);
               return [Number(m[1]), Number(m[2]), Number(m[3]), a];
             }
-            const s = raw.match(/^color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)$/i);
+            const s = raw.match(
+              /^color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)$/i,
+            );
             if (s) {
               const a = s[4] === undefined ? 1 : Number(s[4]);
               return [Number(s[1]) * 255, Number(s[2]) * 255, Number(s[3]) * 255, a];
@@ -373,7 +456,9 @@ export async function scanHtml(browser, filename, options = {}) {
             });
           }
 
-          const interactive = [...document.querySelectorAll('button,[role="button"],a[href],[role="switch"]')];
+          const interactive = [
+            ...document.querySelectorAll('button,[role="button"],a[href],[role="switch"]'),
+          ];
           for (const el of interactive) {
             if (!isVisible(el)) continue;
             const labelledBy = (el.getAttribute('aria-labelledby') || '')
@@ -513,6 +598,7 @@ export async function scanHtml(browser, filename, options = {}) {
     ok: passed === rows.length,
     engine: browser.version(),
     scope: 'local-browser-only',
+    source: rel,
     htmlHash: digest(html),
     widths,
     themes,
@@ -567,7 +653,19 @@ export async function scan(filename, flags = {}) {
       screenshots: flags.screenshots,
       allScreenshots: !!flags['all-screenshots'],
     });
-    return { ...result, rerun: ['dsh-ui', 'scan', filename, '--trust'] };
+    return {
+      ...result,
+      rerun: [
+        'dsh-ui',
+        'scan',
+        filename,
+        '--trust',
+        '--widths',
+        result.widths.join(','),
+        '--themes',
+        result.themes.join(','),
+      ],
+    };
   } finally {
     await browser.close();
   }

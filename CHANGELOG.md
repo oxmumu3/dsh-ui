@@ -1,5 +1,8 @@
 # v2.6.0
 
+- **用例迁移**　`audit/2` 默认整段匹配文字。需要包含判断时显式添加 `"match": "contains"`。新增表单实时值断言、可见项计数、资源摘要和模板过期检查。
+- 四套模板附带可编辑源码、开发用预览和本地用例。修复行内动作误触、筛选焦点丢失、回执未知时的冲突提示和组件写死的授权保证。
+
 - 升级 DSH `0.3.x` 兼容（`>=0.3.0-rc.1 <0.4.0-0`）：四套模板与开发测试依赖对齐 `0.3.0-rc.4` SDK 与 React 19，同步升级 `verify-playground.mjs` 与 `verify-desktop.mjs`。
 - 新增零配置浏览器体检命令 `dsh-ui scan <index.html> --trust`（输出 `dsh-ui/scan/1` 结构化报告），无需手写 `case.json` 即可在 `300–1080px` × 明暗双主题下排查页面溢出、元素裁剪、省略号截断歧义、缺失无障碍名称、WCAG 对比度和运行时报错；顺手修掉 `scan` 首次跑自家 Playground 时发现的闭合 `<details>` 内部触发器可见性判定盲区。
 - 新增 GitHub Pages 在线 Playground 工作流与 `docs/index.html` 跳转入口，README 补齐公开 npm 安装命令与零门槛体验路径，并新增先导消融对照实测报告 `docs/BENCHMARK-PILOT.md`。

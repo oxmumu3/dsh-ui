@@ -40,18 +40,23 @@ export function mountInspector(root,store,slot='main') {
       const done=phase==='done';
       const [state,label]=phases[phase];
       const banner=display(state,label);
-      if(!card) wrap.append(node('div','inspect-header',[heading,button('重新检查',store.check,!['ready','done','conflict'].includes(phase),'ghost')]));
+      const refresh=done?button('再次检查',store.check,false,'secondary'):
+        phase==='conflict'?button('重新读取',store.check):null;
+      const showDirectory=card||(s.selected==='directory'&&(!done||s.filter!=='error'));
+      if(!card) wrap.append(node('div','inspect-header',[heading,
+        phase==='ready'?button('重新检查',store.check,false,'ghost'):!showDirectory?refresh:null]));
       wrap.append(node('div','inspect-state',[banner,!card?node('span','inspect-note',s.checkedAt?'上次检查 '+s.checkedAt:'演示快照'):null]));
       const grid=node('div','inspect-grid',[]);
       const list=node('div','inspect-list',[]);
       const detail=node('section','inspect-detail',[]);
       if(!card) {
         list.append(createSegmentedControl({options:[{label:'全部',value:'all'},{label:'异常',value:'error'}],value:s.filter,ariaLabel:'筛选规则',onChange:store.filter}));
+        const directoryLabel={ready:'冲突',applying:'应用中',unknown:'待核对',verifying:'核对中',conflict:'待重查',done:'通过'};
         const rows=[
-          ['directory','快照保存目录',done?'done':'error',done?'通过':'冲突'],
+          ['directory','快照保存目录',state,directoryLabel[phase]],
           ['format','文件命名格式','done','通过'],
           ['retention','历史保留时长','done','通过'],
-        ].filter(row=>s.filter==='all'||row[2]==='error');
+        ].filter(row=>s.filter==='all'||row[2]!=='done');
         if(!rows.length) list.append(node('p','inspect-note','没有异常规则'));
         for(const [id,name,kind,text] of rows) {
           list.append(el('button',{type:'button',className:'dui-inspect-item','data-item':id,'aria-pressed':String(s.selected===id),
@@ -64,21 +69,22 @@ export function mountInspector(root,store,slot='main') {
         detail.append(node('h3','inspect-title',selected==='format'?'文件命名格式':'历史保留时长'),
           node('p','inspect-note',selected==='format'?'按日期和序号命名，未发现重复。':'保留最近 30 天的快照，符合规则。'));
       } else {
-        detail.append(node('h3','inspect-title',done?'新快照将写入归档目录':'两条规则都在改保存目录'),
+        const ready=phase==='ready';
+        detail.append(node('h3','inspect-title',done?'新快照将写入归档目录':ready?'两条规则都在改保存目录':'快照保存目录'),
           node('p','inspect-note',done?'旧快照仍保留在原位置。':'只改后续快照的保存位置，已有文件不会移动。'),
           node('code','inspect-file',sample.target),
-          done?line('已生效',sample.after):diff(sample));
-        if(phase==='ready') detail.append(button('应用 1 项变更',()=>{if(card) store.select('directory');return store.apply();}));
+          done?line('已生效',sample.after):ready?diff(sample):line('目标目录',sample.after));
+        if(ready) detail.append(button('应用 1 项变更',()=>{if(card) store.select('directory');return store.apply();}));
         if(phase==='unknown'){
-          detail.append(node('p','inspect-note','没有收到回执。请核对当前值，避免重复写入。'));
-          if(store.canLookup) detail.append(button('核对结果',store.lookup));
+          if(store.canLookup) detail.append(node('p','inspect-note','只读取本次操作的结果，不会重复提交。'),button('核对结果',store.lookup));
+          else detail.append(node('p','inspect-note','无法自动读取结果。请手动核对目录和操作编号，避免重复提交。'),line('操作编号',s.id));
         }
         if(phase==='applying'||phase==='verifying') detail.append(button(label,null,true));
-        if(phase==='conflict'||done) detail.append(button(done?'再次检查':'重新读取',store.check,false,done?'secondary':'primary'));
+        if(refresh && showDirectory) detail.append(refresh);
         if(!card){
           const trace=el('details',{open:!!traceOpen},[el('summary',{},'检查记录'),createExecutionTrace({steps:[
             {state:'done',stateLabel:'已读取',title:'工作区规则',detail:sample.target},
-            {state,stateLabel:done?'已核实':'当前状态',title:label,detail:s.id||'尚未提交变更'},
+            {state,stateLabel:done?'已核实':'当前状态',title:label,detail:s.id??'尚未提交变更'},
           ]})]);
           detail.append(trace);
         }
@@ -89,7 +95,10 @@ export function mountInspector(root,store,slot='main') {
     wrap.querySelectorAll('button,summary').forEach((b,i)=>b.setAttribute('data-focus',b.getAttribute('data-item')||b.getAttribute('role')+'-'+i));
     root.replaceChildren(wrap);
     if(active||root.dataset.restore==='true'){
-      const same=[...wrap.querySelectorAll('[data-focus]')].find(b=>b.getAttribute('data-focus')===key&&!b.disabled);
+      // The filter callback rerenders synchronously before the original button can receive focus.
+      const same=active?.getAttribute('role')==='radio'
+        ? wrap.querySelector('[role="radio"][aria-checked="true"]')
+        : [...wrap.querySelectorAll('[data-focus]')].find(b=>b.getAttribute('data-focus')===key&&!b.disabled);
       const next=same||wrap.querySelector('.dui-btn--primary:enabled, .dui-inspect-detail .dui-btn:enabled, [aria-checked="true"], button:enabled');
       next?.focus({preventScroll:true});
       root.dataset.restore=String(!next);

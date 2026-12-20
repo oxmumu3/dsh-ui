@@ -22,6 +22,7 @@
   },
   "files": [
     "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
     "README.md",
     "DESIGN.md",
     "QUICK-UI.md",

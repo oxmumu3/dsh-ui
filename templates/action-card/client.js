@@ -57,8 +57,13 @@
       state = Object.freeze({ ...state, ...patch });
       for (let notify of listeners) notify(state);
     }
+    let readReceipt = typeof adapter.lookup == "function" ? (id) => adapter.lookup(id) : typeof adapter.inspect == "function" ? () => adapter.inspect() : null;
+    function isApplied(receipt) {
+      let id = receipt?.id;
+      return (typeof id == "string" && id.trim().length > 0 || Number.isFinite(id)) && receipt.status === "applied" && receipt.value === sample.after;
+    }
     function reconcile(receipt, id) {
-      receipt?.id === id && receipt?.status === "applied" && receipt.value === sample.after ? change({ phase: "done", filter: "all", selected: "directory" }) : change({ phase: "unknown" });
+      isApplied(receipt) && receipt.id === id ? change({ phase: "done", filter: "all", selected: "directory" }) : change({ phase: "unknown" });
     }
     return {
       get: () => state,
@@ -69,10 +74,11 @@
         if (["idle", "failed", "conflict", "ready", "done"].includes(state.phase)) {
           change({ phase: "checking" });
           try {
-            let receipt = await adapter.inspect(), done = receipt?.status === "applied" && receipt.value === sample.after;
+            let receipt = await adapter.inspect(), done = isApplied(receipt);
+            if (receipt != null && !done) return change({ phase: "failed" });
             change({
               phase: done ? "done" : "ready",
-              id: receipt?.id || null,
+              id: receipt?.id ?? null,
               checkedAt: (/* @__PURE__ */ new Date()).toLocaleTimeString(),
               selected: "directory",
               filter: done ? "all" : state.filter
@@ -100,17 +106,17 @@
         receipt?.status === "conflict" ? change({ phase: "conflict" }) : reconcile(receipt, id);
       },
       async lookup() {
-        if (state.phase !== "unknown" || !adapter.lookup) return;
+        if (state.phase !== "unknown" || !readReceipt) return;
         let id = state.id;
         change({ phase: "verifying" });
         let receipt;
         try {
-          receipt = await adapter.lookup(id);
+          receipt = await readReceipt(id);
         } catch {
         }
         reconcile(receipt, id);
       },
-      canLookup: !!adapter.lookup,
+      canLookup: !!readReceipt,
       setPreference(value) {
         try {
           adapter.save(value), change({ preference: value, filter: value && state.phase !== "done" ? "error" : "all", selected: "directory", notice: "偏好已保存" });
@@ -323,16 +329,19 @@
           button(phase === "checking" ? "检查中…" : phase === "failed" ? "重试" : "检查规则", store.check, phase === "checking")
         );
       else {
-        let done = phase === "done", [state, label] = phases[phase], banner = display(state, label);
-        card || wrap.append(node("div", "inspect-header", [heading, button("重新检查", store.check, !["ready", "done", "conflict"].includes(phase), "ghost")])), wrap.append(node("div", "inspect-state", [banner, card ? null : node("span", "inspect-note", s.checkedAt ? "上次检查 " + s.checkedAt : "演示快照")]));
+        let done = phase === "done", [state, label] = phases[phase], banner = display(state, label), refresh = done ? button("再次检查", store.check, !1, "secondary") : phase === "conflict" ? button("重新读取", store.check) : null, showDirectory = card || s.selected === "directory" && (!done || s.filter !== "error");
+        card || wrap.append(node("div", "inspect-header", [
+          heading,
+          phase === "ready" ? button("重新检查", store.check, !1, "ghost") : showDirectory ? null : refresh
+        ])), wrap.append(node("div", "inspect-state", [banner, card ? null : node("span", "inspect-note", s.checkedAt ? "上次检查 " + s.checkedAt : "演示快照")]));
         let grid = node("div", "inspect-grid", []), list = node("div", "inspect-list", []), detail = node("section", "inspect-detail", []);
         if (!card) {
           list.append(createSegmentedControl({ options: [{ label: "全部", value: "all" }, { label: "异常", value: "error" }], value: s.filter, ariaLabel: "筛选规则", onChange: store.filter }));
           let rows = [
-            ["directory", "快照保存目录", done ? "done" : "error", done ? "通过" : "冲突"],
+            ["directory", "快照保存目录", state, { ready: "冲突", applying: "应用中", unknown: "待核对", verifying: "核对中", conflict: "待重查", done: "通过" }[phase]],
             ["format", "文件命名格式", "done", "通过"],
             ["retention", "历史保留时长", "done", "通过"]
-          ].filter((row) => s.filter === "all" || row[2] === "error");
+          ].filter((row) => s.filter === "all" || row[2] !== "done");
           rows.length || list.append(node("p", "inspect-note", "没有异常规则"));
           for (let [id, name, kind, text] of rows)
             list.append(el("button", {
@@ -350,22 +359,25 @@
             node("h3", "inspect-title", selected === "format" ? "文件命名格式" : "历史保留时长"),
             node("p", "inspect-note", selected === "format" ? "按日期和序号命名，未发现重复。" : "保留最近 30 天的快照，符合规则。")
           );
-        else if (detail.append(
-          node("h3", "inspect-title", done ? "新快照将写入归档目录" : "两条规则都在改保存目录"),
-          node("p", "inspect-note", done ? "旧快照仍保留在原位置。" : "只改后续快照的保存位置，已有文件不会移动。"),
-          node("code", "inspect-file", sample.target),
-          done ? line("已生效", sample.after) : diff(sample)
-        ), phase === "ready" && detail.append(button("应用 1 项变更", () => (card && store.select("directory"), store.apply()))), phase === "unknown" && (detail.append(node("p", "inspect-note", "没有收到回执。请核对当前值，避免重复写入。")), store.canLookup && detail.append(button("核对结果", store.lookup))), (phase === "applying" || phase === "verifying") && detail.append(button(label, null, !0)), (phase === "conflict" || done) && detail.append(button(done ? "再次检查" : "重新读取", store.check, !1, done ? "secondary" : "primary")), !card) {
-          let trace = el("details", { open: !!traceOpen }, [el("summary", {}, "检查记录"), createExecutionTrace({ steps: [
-            { state: "done", stateLabel: "已读取", title: "工作区规则", detail: sample.target },
-            { state, stateLabel: done ? "已核实" : "当前状态", title: label, detail: s.id || "尚未提交变更" }
-          ] })]);
-          detail.append(trace);
+        else {
+          let ready = phase === "ready";
+          if (detail.append(
+            node("h3", "inspect-title", done ? "新快照将写入归档目录" : ready ? "两条规则都在改保存目录" : "快照保存目录"),
+            node("p", "inspect-note", done ? "旧快照仍保留在原位置。" : "只改后续快照的保存位置，已有文件不会移动。"),
+            node("code", "inspect-file", sample.target),
+            done ? line("已生效", sample.after) : ready ? diff(sample) : line("目标目录", sample.after)
+          ), ready && detail.append(button("应用 1 项变更", () => (card && store.select("directory"), store.apply()))), phase === "unknown" && (store.canLookup ? detail.append(node("p", "inspect-note", "只读取本次操作的结果，不会重复提交。"), button("核对结果", store.lookup)) : detail.append(node("p", "inspect-note", "无法自动读取结果。请手动核对目录和操作编号，避免重复提交。"), line("操作编号", s.id))), (phase === "applying" || phase === "verifying") && detail.append(button(label, null, !0)), refresh && showDirectory && detail.append(refresh), !card) {
+            let trace = el("details", { open: !!traceOpen }, [el("summary", {}, "检查记录"), createExecutionTrace({ steps: [
+              { state: "done", stateLabel: "已读取", title: "工作区规则", detail: sample.target },
+              { state, stateLabel: done ? "已核实" : "当前状态", title: label, detail: s.id ?? "尚未提交变更" }
+            ] })]);
+            detail.append(trace);
+          }
         }
         (card || s.filter !== "error" || !done) && grid.append(detail), wrap.append(grid);
       }
       if (wrap.querySelectorAll("button,summary").forEach((b, i) => b.setAttribute("data-focus", b.getAttribute("data-item") || b.getAttribute("role") + "-" + i)), root.replaceChildren(wrap), active || root.dataset.restore === "true") {
-        let next = [...wrap.querySelectorAll("[data-focus]")].find((b) => b.getAttribute("data-focus") === key && !b.disabled) || wrap.querySelector('.dui-btn--primary:enabled, .dui-inspect-detail .dui-btn:enabled, [aria-checked="true"], button:enabled');
+        let next = (active?.getAttribute("role") === "radio" ? wrap.querySelector('[role="radio"][aria-checked="true"]') : [...wrap.querySelectorAll("[data-focus]")].find((b) => b.getAttribute("data-focus") === key && !b.disabled)) || wrap.querySelector('.dui-btn--primary:enabled, .dui-inspect-detail .dui-btn:enabled, [aria-checked="true"], button:enabled');
         next?.focus({ preventScroll: !0 }), root.dataset.restore = String(!next);
       }
     }
@@ -897,6 +909,7 @@ body[data-ds-dark-theme] .dui-root[data-dui-skin="paper"],
 .dui-btn.dui-btn--base:focus-visible,
 .dui-seg-item:focus-visible,
 .dui-tab:focus-visible,
+.dui-row-main[role="button"]:focus-visible,
 .dui-switch:focus-visible,
 .dui-input:focus-visible,
 .dui-textarea:focus-visible {
@@ -1232,7 +1245,13 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
   border-top: var(--dui-hairline) solid var(--dui-border-subtle);
 }
 
-.dui-row--interactive:hover {
+.dui-row--interactive[role="button"],
+.dui-row-main[role="button"] {
+  cursor: pointer;
+}
+
+.dui-row--interactive[role="button"]:hover,
+.dui-row--interactive:has(.dui-row-main[role="button"]:hover) {
   background: var(--dui-surface-hover);
 }
 
@@ -1495,7 +1514,7 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
 .dui-action-card-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--dui-space-2);
   flex-wrap: wrap;
 }
@@ -1614,7 +1633,7 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
 .dui-approval-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--dui-space-2);
   flex-wrap: wrap;
 }

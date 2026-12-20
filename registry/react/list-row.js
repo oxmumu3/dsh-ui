@@ -7,25 +7,27 @@ export function createListRow(React) {
     return h('div', { className: `dui-list${className ? ` ${className}` : ''}` }, children);
   }
   function ListRow({ leading = null, title, subtitle = null, meta = null, action = null, onClick }) {
+    const activate = onClick ? {
+      role: 'button',
+      tabIndex: 0,
+      onClick,
+      onKeyDown(e) {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onClick(e);
+        }
+      },
+    } : {};
+    // A trailing action must not be nested in the row's button.
     return h(
       'div',
       {
         className: `dui-row${onClick ? ' dui-row--interactive' : ''}`,
-        onClick,
-        role: onClick ? 'button' : undefined,
-        tabIndex: onClick ? 0 : undefined,
-        onKeyDown: onClick
-          ? (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onClick(e);
-              }
-            }
-          : undefined,
+        ...(!action && activate),
       },
       h(
         'div',
-        { className: 'dui-row-main' },
+        { className: 'dui-row-main', ...(action && activate) },
         leading,
         h(
           'div',

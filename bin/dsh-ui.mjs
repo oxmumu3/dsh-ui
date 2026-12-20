@@ -223,6 +223,7 @@ async function main() {
     positional: [cmd = 'help', ...args],
     flags,
   } = parseFlags(process.argv.slice(2));
+  if (flags.version === true) return registry.version;
   const [id, dest] = args;
   switch (cmd) {
     case 'list':
@@ -245,7 +246,8 @@ async function main() {
         task,
         templates,
         primitives: registry.primitives.filter((p) => task.primitives.includes(p.id)),
-        verify: 'dsh-ui audit case.json --trust',
+        verify: 'node prepare.mjs && npx --no-install dsh-ui audit case.json --trust',
+        workingDirectory: 'Generated template root. Review DESIGN.md and local code first.',
         limits:
           'Browser fixture only. Host activation, permissions and writes require separate verification.',
       };
@@ -266,8 +268,6 @@ async function main() {
       return (await import('./audit.mjs')).scan(id, flags);
     case 'build-docs':
       return (await import('../scripts/build-docs.mjs')).buildDocs();
-    case '--version':
-      return registry.version;
     case 'help':
     case '--help':
       return [

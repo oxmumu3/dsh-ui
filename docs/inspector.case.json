@@ -5,10 +5,14 @@
    {"action":"select","selector":"#fault","value":"lost"},
    {"action":"click","selector":"#sample [role=radio]:last-child"},
    {"action":"count","selector":"#sample [data-item]","value":1,"inspect":["#sample .dui-compare-line code","#sample .dui-btn--primary"]},
+   {"action":"attr","selector":"#sample [data-item]","name":"data-item","value":"directory"},
+   {"action":"attr","selector":"#sample [data-item]","name":"aria-pressed","value":"true"},
    {"action":"click","selector":"#sample .dui-btn--primary"},
-   {"action":"text","selector":"#sample [role=status]","value":"暂时无法确认"},
+   {"action":"text","selector":"#sample [role=status]","match":"exact","value":"暂时无法确认是否生效"},
+   {"action":"text","selector":"#sample .dui-btn--primary","value":"核对结果"},
    {"action":"click","selector":"#sample .dui-btn--primary"},
-   {"action":"text","selector":"#sample [role=status]","value":"变更已生效"},
+   {"action":"text","selector":"#sample [role=status]","match":"exact","value":"变更已生效"},
+   {"action":"text","selector":"#sample .dui-compare-line code","value":"workspace/archive/snapshots"},
    {"action":"absent","selector":"#sample .dui-btn--primary"}
  ],
  "inspect":["#sample .dui-inspect-title","#sample .dui-compare-line code"]

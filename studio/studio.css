@@ -10,11 +10,11 @@ body.dui-root {margin:0;min-height:100vh;--studio-brand:var(--dui-accent);--stag
 .mast button,.foot button {border:none;background:none;font:inherit;font-weight:500;color:var(--dui-ink-2);padding:7px 12px;border-radius:8px;cursor:pointer}
 .mast nav {gap:3px}
 .mast button[aria-pressed=true],.mast button:hover,.foot button:hover {color:var(--dui-ink);background:var(--dui-surface-subtle)}
-main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
-.intro {margin-bottom:26px}
+main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
+.intro {margin-bottom:20px}
 .intro h1 {font-weight:640;letter-spacing:-.04em;font-size:clamp(24px,3vw,32px)}
 .intro p,#hint {color:var(--dui-ink-2);margin-top:7px;line-height:1.7}
-#hint {font-size:13px;margin-top:15px}
+#hint {font-size:13px;margin:0;flex:1 1 295px;overflow-wrap:anywhere}
 .workbench,.gallery-body {border:1px solid var(--dui-border-strong);border-radius:16px;overflow:hidden}
 .tools,.foot {padding:14px 19px;gap:12px}
 #slots .dui-seg {flex-wrap:wrap}
@@ -23,7 +23,7 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
 .window {max-width:100%;width:1080px;margin:auto;min-height:230px;background:var(--dui-bg);border-radius:12px;box-shadow:0 0 0 1px var(--dui-border),0 4px 12px -5px var(--dui-border-strong);overflow:hidden;}
 #sample {min-height:inherit}
 #width {margin-inline-start:auto}
-.foot{font-size:13px}
+.foot{font-size:13px;padding-top:0}
 .gallery-body {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,410px),1fr))}
 #live,#api {min-width:0;padding:clamp(12px,4vw,36px);overflow-wrap:anywhere}
 #live {container-type:inline-size;display:grid;align-content:center;min-height:260px}
@@ -42,7 +42,10 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
  main {width:calc(100% - 24px)}
  .canvas {padding:0}
  .window {border-radius:0;box-shadow:none}
- .tools,.foot {padding:10px}
+ .tools,.foot {padding:10px;gap:8px}
+ .foot {padding-top:0}
+ #hint {order:3}
+ #width{display:none}
  #slots .dui-seg-item {padding-inline:6px;font-size:12px}
  .theme span {display:none}
 }
@@ -51,4 +54,6 @@ main {max-width:1256px;width:92%;margin:auto;padding:clamp(24px,4vw,52px) 0}
 .fixture .canvas {padding:0}
 .fixture .workbench {border:0}
 .fixture .mast,.fixture .intro,.fixture .tools {display:none}
+.fixture .foot {padding:8px;gap:6px}
+.fixture #hint, .fixture #width {display:none}
 .fixture .window {box-shadow:none}

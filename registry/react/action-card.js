@@ -15,6 +15,7 @@ export function createActionCard(React) {
   return function ActionCard({
     title,
     summary = '',
+    scope = '',
     confirmLabel = '执行建议',
     dismissLabel = '暂不需要',
     decision = null,
@@ -53,12 +54,12 @@ export function createActionCard(React) {
               : null
           )
         : null,
+      scope ? h('div', { className: 'dui-approval-scope' }, scope) : null,
       children,
       !decision
         ? h(
             'div',
             { className: 'dui-action-card-actions' },
-            h('span', { className: 'dui-meta-num' }, '仅本轮操作，不改全局策略'),
             h(
               'div',
               { className: 'dui-action-card-btns' },
