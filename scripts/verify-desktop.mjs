@@ -163,10 +163,12 @@ async function boot(n) {
     const sw = page
       .locator('.check-inspector[data-slot="settings.section"]')
       .getByRole('switch', { name: '只看异常', exact: true });
-    if (!(await sw.isVisible())) {
+    try {
+      await sw.waitFor({ timeout: 2500 });
+    } catch {
       await page.getByText('规则检查示例', { exact: true }).last().click({ timeout: 5000 });
+      await sw.waitFor({ timeout: 5000 });
     }
-    await sw.waitFor({ timeout: 5000 });
     assert.equal(await sw.getAttribute('aria-checked'), n === 1 ? 'false' : 'true');
     if (n === 1) {
       await sw.click();
