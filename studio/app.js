@@ -16,39 +16,95 @@ const CREATOR_PROMPT =
 
 const LAYER_META = {
   all: { label: '全部' },
-  shell: { label: '布局壳层' },
-  controls: { label: '交互控件' },
-  surfaces: { label: '信息表面' },
-  'ai-workbench': { label: 'AI 工作台' },
-  journey: { label: '2.7 流程原语' },
+  'ai-workbench': { label: 'AI 对话与工作台' },
+  controls: { label: '常用交互控件' },
+  surfaces: { label: '列表、卡片与弹窗' },
+  journey: { label: '2.7 防翻车流程原语' },
+  shell: { label: '页面骨架与页脚' },
+};
+
+const PRIMITIVE_ORDER = [
+  'action-card',
+  'approval-banner',
+  'execution-trace',
+  'code-snippet',
+  'tooltip',
+  'button',
+  'segmented-control',
+  'switch',
+  'input',
+  'settings-row',
+  'tabs',
+  'list-row',
+  'dialog',
+  'status-indicator',
+  'card',
+  'feedback',
+  'transaction-gate',
+  'revision-controller',
+  'collection-focus',
+  'draft-store',
+  'session-handoff',
+  'topbar',
+  'section',
+  'panel-shell',
+  'colophon',
+];
+
+const PRIMITIVE_LABEL = {
+  'action-card': '对话决策行动卡',
+  'approval-banner': '风险操作确认条',
+  'execution-trace': '执行步骤轨迹',
+  'code-snippet': '一键复制代码块',
+  tooltip: '快捷键提示',
+  button: '按钮',
+  'segmented-control': '分段筛选',
+  switch: '开关',
+  input: '搜索输入框',
+  'settings-row': '设置项行',
+  tabs: '标签页',
+  'list-row': '列表行（防误触）',
+  dialog: '原生弹窗',
+  'status-indicator': '状态指示灯',
+  card: '信息卡片',
+  feedback: '空状态反馈',
+  'transaction-gate': '防丢回执重复提交',
+  'revision-controller': '防旧回复冲掉新改稿',
+  'collection-focus': '标已读焦点自动顺移',
+  'draft-store': '清草稿不误撤已生效版',
+  'session-handoff': '保护已有聊天草稿',
+  topbar: '页面顶部栏',
+  section: '分区标题',
+  'panel-shell': '页面滚动容器',
+  colophon: '版本页脚',
 };
 
 const PRIMITIVE_DESC = {
-  'panel-shell': '根弹性容器、独立滚动口与容器查询宿主（支持分屏与窄栏）。',
-  topbar: '单行顶部栏，自动预留宿主折叠侧栏窗口按钮避让净空。',
-  section: '直接语义 H2 标题区块与细线分隔符（无多余眉标）。',
-  colophon: '克制的插件版本号与开源仓库页脚说明。',
-  button: '两级主次按钮、图标圆钮与禁用/加载锁定态。',
-  'segmented-control': '互斥分段筛选器，支持方向键移动与焦点同步。',
-  tabs: 'ARIA 标签页，支持 Left/Right/Home/End 键盘切换。',
-  switch: '标准开关（role="switch"），支持失败回滚 setChecked。',
-  input: '带标签输入框、多行文本框与可清空搜索框（清空后焦点回归）。',
-  'settings-row': '设置行控件，<420px 窄栏自动纵向堆叠。',
-  card: '纯平单层卡片表面，避免多层边框套娃。',
-  'list-row': '可扫描列表行，行点击与行尾动作独立隔离不误触。',
-  'status-indicator': '5 态圆点与强制文字标签（仅 running 允许脉动）。',
-  dialog: '原生顶层 <dialog>，支持 Esc、背景点击守卫与焦点恢复。',
-  feedback: '空状态、轻提示 Toast 与骨架屏反馈原语。',
-  'action-card': '对话尾端决策卡，展示真实范围并在决策后收起按钮。',
-  'execution-trace': '可折叠的 Agent 与工具调用执行轨迹链。',
-  'approval-banner': '显式范围与可逆性确认横幅，防止无边界误操作。',
-  'code-snippet': '等宽代码块、一键复制（含拒绝兜底）与键值掩码展示。',
-  tooltip: '语义配色悬停/聚焦提示与快捷键键帽 Kbd。',
-  'revision-controller': '单对象递增版本与取消围栏：原地改稿后丢弃迟到的旧版本回执。',
-  'transaction-gate': '五态事务与失联核对门禁：丢回执时锁定写入，只允许只读核对。',
-  'collection-focus': '列表项移除前捕获索引：标为已读后焦点自动顺移到下一项或空态按钮。',
-  'draft-store': '已提交版与草稿隔离：清空失败草稿不误撤上一版，回退自动清除旧授权。',
-  'session-handoff': '宿主会话草稿交接与双通道错误隔离：保护既有草稿，轮询不擦除写报错。',
+  'action-card': '放在对话末尾的确认卡：先讲清会影响什么，用户点完自动收起按钮，不会重复执行。',
+  'approval-banner': '涉及重要改动时用来让用户明确点头或拒绝，避免没有边界的误操作。',
+  'execution-trace': '把 AI 干了哪几步、卡在哪一步折起来排成列表，需要排查时再点开看详情。',
+  'code-snippet': '等宽代码或命令展示框，点一下即可复制；没给剪贴板权限时会提醒手动复制。',
+  tooltip: '鼠标悬停或键盘选中快捷键键帽时，弹出简短中文说明。',
+  button: '区分主操作、次要操作、轻量操作和锁定态，一眼看出该点哪个。',
+  'segmented-control': '一排互斥筛选项（比如「全部 / 异常 / 已完成」），支持方向键左右切换。',
+  switch: '清晰展示开/关状态；后台保存失败时可以自动拨回原位，不会假装已保存。',
+  input: '带清晰标签和一键清空按钮的搜索框；点清空后光标会自动回到输入框里。',
+  'settings-row': '左边说明、右边开关的常用设置行；塞进 420px 窄边栏时自动改成上下排。',
+  tabs: '在同一块区域里切换「概览 / 记录 / 权限」等视图，支持键盘左右和首尾跳转。',
+  'list-row': '点整行打开详情、点行尾按钮只做那一个小动作，两边互不打架不误触。',
+  dialog: '系统原生弹窗，按 Esc 或点外面关闭后，光标会自动回到刚才点开的那个按钮上。',
+  'status-indicator': '圆点加中文文字双提示（运行中 / 等待 / 出错 / 完成 / 空闲），不会只靠颜色猜。',
+  card: '干净的单层平铺卡片，不套多层边框盒子，信息层级更好扫。',
+  feedback: '筛不到内容时给出明确原因和「查看全部」按钮，不留一片空白让人发愣。',
+  'transaction-gate': '提交后如果断网没收到回执，先锁死按钮不让重发，只允许点「只读核对结果」查清状态。',
+  'revision-controller': '用户在等慢回复时中途改了主意，第一版迟到返回的结果会被自动丢掉，不冲掉新版本。',
+  'collection-focus': '在待读列表按回车标已读、条目消失后，焦点自动落到下一条（或恢复按钮），不掉回页面顶部。',
+  'draft-store': '把「没提交的新草稿」和「已生效的旧版本」分开存，清空草稿不误撤，回退旧版自动清掉旧授权。',
+  'session-handoff': '往聊天框填草稿前先看用户是不是写了半句话；后台定时刷新成功也不会抹掉刚才的写失败报错。',
+  topbar: '单行标题栏，左边栏收起时自动留出空位，不撞软件顶部按钮。',
+  section: '直接了当的中文大标题加一条细分隔线，不堆没用的装饰小字。',
+  'panel-shell': '插件页面的外层滚动框架，分屏变窄时会自动通知内部组件换行。',
+  colophon: '放在插件最底部的低调页脚，显示版本号和开源说明。',
 };
 
 const SLOT_LABELS = ['主面板', '右侧栏', '行动卡', '设置'];
@@ -731,11 +787,18 @@ function buildGallery() {
     }),
   );
 
+  const orderedPrimitives = [...registry.primitives].sort((a, b) => {
+    const ia = PRIMITIVE_ORDER.indexOf(a.id);
+    const ib = PRIMITIVE_ORDER.indexOf(b.id);
+    return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+  });
+
   // Quick-jump dropdown
   const select = $('#primitive');
   select.add(new Option('全部组件（跳转）', ''));
-  for (const spec of registry.primitives) {
-    select.add(new Option(spec.title, spec.id));
+  for (const spec of orderedPrimitives) {
+    const zh = PRIMITIVE_LABEL[spec.id] || spec.title;
+    select.add(new Option(`${zh} · ${spec.title}`, spec.id));
   }
   select.onchange = () => {
     const id = select.value;
@@ -754,9 +817,10 @@ function buildGallery() {
     }
   };
 
-  for (const spec of registry.primitives) {
+  for (const spec of orderedPrimitives) {
     const isJourney = spec.layer === 'journey';
     const layerLabel = LAYER_META[spec.layer]?.label || spec.layer;
+    const zhTitle = PRIMITIVE_LABEL[spec.id] || spec.title;
     const installCmd = `npx --no-install dsh-ui init --flavor dom\nnpx --no-install dsh-ui add ${spec.id}`;
     const card = el(
       'article',
@@ -768,14 +832,17 @@ function buildGallery() {
       [
         el('div', { className: 'comp-head' }, [
           el('div', { className: 'comp-title-row' }, [
-            el('h2', {}, spec.title),
+            el('div', { className: 'comp-title-group' }, [
+              el('h2', {}, zhTitle),
+              el('span', { className: 'comp-en-id' }, spec.title),
+            ]),
             el('span', { className: 'comp-layer-tag' + (isJourney ? ' comp-layer-tag--journey' : '') }, layerLabel),
           ]),
           el('p', { className: 'comp-desc' }, PRIMITIVE_DESC[spec.id] || spec.role),
         ]),
         el('div', { className: 'comp-stage' }, [createLiveDemo(spec)]),
         el('details', { className: 'comp-code' }, [
-          el('summary', {}, '查看安装命令与工厂接口'),
+          el('summary', {}, '查看安装命令与开发者接口'),
           el('div', { className: 'comp-code-body' }, [
             snippet(installCmd),
             el('p', { className: 'comp-factory-meta' }, `Host React: ${spec.factories.react.join(', ')}\nDOM: ${spec.factories.dom.join(', ')}`),
