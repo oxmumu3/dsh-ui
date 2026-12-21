@@ -61,10 +61,11 @@ const script = await bundle('studio/app.js', {
     },
   ],
 });
+const playgroundCss = [css, read('tasks/reading-triage/style.css'), read('studio/studio.css')].join('\n');
 fs.writeFileSync(
   'docs/playground.html',
   read('studio/index.html')
-    .replace('/* CSS */', () => css + read('studio/studio.css'))
+    .replace('/* CSS */', () => playgroundCss)
     .replace('/* JS */', () => script.replace(/<\/script/gi, '<\\/script')),
 );
 fs.writeFileSync(
@@ -75,12 +76,12 @@ fs.writeFileSync(
     '<head>',
     '  <meta charset="utf-8" />',
     '  <meta name="viewport" content="width=device-width, initial-scale=1" />',
-    '  <title>dsh-ui · DeepSeek Harness 规则与快照检查器</title>',
+    '  <title>dsh-ui · DeepSeek Harness 插件组件库与自动体检工具</title>',
     '  <meta http-equiv="refresh" content="0; url=./playground.html" />',
     '  <script>location.replace("./playground.html");</script>',
     '</head>',
     '<body>',
-    '  <p><a href="./playground.html">打开 dsh-ui 规则与快照检查器在线演示</a></p>',
+    '  <p><a href="./playground.html">打开 dsh-ui 插件组件库与自动体检工具</a></p>',
     '</body>',
     '</html>',
     '',

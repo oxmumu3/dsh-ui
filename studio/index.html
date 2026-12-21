@@ -1,39 +1,233 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>dsh-ui · 插件设计实验室</title>
-<style>/* CSS */</style>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>dsh-ui · DeepSeek Harness 插件组件库与自动体检工具</title>
+  <style>/* CSS */</style>
+</head>
 <body class="dui-root">
-<header class="mast">
-  <div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-    <rect width="32" height="32" rx="9" fill="currentColor"/><path d="M7 9H25M7 14H14V23H7ZM19 14H25M19 19H25" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <strong>dsh-ui</strong><small id="version"></small></div>
-  <nav aria-label="展示内容"><button aria-pressed="true" data-panel="lab">任务演示</button><button data-panel="gallery">组件库</button><button data-panel="guide">接入指南</button></nav>
-  <label class="theme"><span>外观</span><select aria-label="外观" id="theme"><option value="light">浅色</option><option value="dark">深色</option><option value="paper">纸张</option><option value="paperDark">深色纸张</option></select></label>
-</header>
-<main>
-<section id="lab">
-  <div class="intro"><div><h1>点了「应用」却没收到回执，怎么办？</h1><p>用一次目录修改试试。四个视图共享示例数据，不会修改你的文件。</p></div>
-    <button id="take" class="dui-btn dui-btn--base dui-btn--primary">带走示例 <span aria-hidden="true">↗</span></button>
-  </div>
-  <div class="workbench">
-    <div class="tools"><div id="slots"></div>
-    <div class="controls">
-      <label>宽度<select id="size" aria-label="预览宽度"><option value="0">自适应</option></select></label>
-      <label>字号<select id="font" aria-label="字号"><option>14</option><option>16</option><option>18</option><option>20</option></select></label>
-    </div></div>
-    <div class="foot"><label>模拟情况<select id="fault"><option value="none">正常回执</option><option value="lost" selected>写入后丢失回执</option><option value="offline">读取或保存失败</option><option value="conflict">提交时来源变化</option></select></label>
-      <button id="reset">重置示例</button><p id="hint" aria-live="polite"></p><output id="width"></output></div>
-    <div class="canvas"><div class="window">
-      <div id="sample"></div>
-    </div></div>
+  <header class="mast">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="currentColor" />
+        <path d="M7 9H25M7 14H14V23H7ZM19 14H25M19 19H25" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <strong>dsh-ui</strong>
+      <small id="version"></small>
+      <span class="badge-mit">MIT</span>
+    </div>
+    <nav aria-label="展示内容">
+      <button type="button" aria-pressed="true" data-panel="gallery">组件库</button>
+      <button type="button" aria-pressed="false" data-panel="lab">槽位示例</button>
+      <button type="button" aria-pressed="false" data-panel="guide">实测与接入</button>
+    </nav>
+    <div class="mast-right">
+      <label class="theme">
+        <span>外观</span>
+        <select aria-label="外观" id="theme">
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+          <option value="paper">纸张</option>
+          <option value="paperDark">深色纸张</option>
+        </select>
+      </label>
+      <button type="button" id="copy-prompt" class="dui-btn dui-btn--base dui-btn--primary dui-btn--sm">复制创造模式口令</button>
+      <a class="mast-link" href="https://github.com/oxmumu3/dsh-ui" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </header>
 
-  </div>
+  <main>
+    <section id="gallery">
+      <div class="hero">
+        <div class="hero-copy">
+          <h1>DeepSeek Harness 插件组件库与自动体检工具</h1>
+          <p>25 组可直接复制进插件源码的原生风格组件与流程原语（Host React + 原生 DOM，零第三方依赖），配套本地真浏览器自动体检。</p>
+        </div>
+        <div class="hero-stats" aria-label="组件库概览">
+          <span class="stat-pill"><strong>27</strong> 宿主语义色</span>
+          <span class="stat-pill"><strong>20</strong> 界面组件</span>
+          <span class="stat-pill"><strong>5</strong> 流程原语</span>
+          <span class="stat-pill"><strong>4</strong> 槽位模板</span>
+        </div>
+        <div class="prompt-strip">
+          <div class="prompt-meta">
+            <span class="prompt-label">创造模式一步用法</span>
+            <span id="hero-copy-status" class="copy-status" role="status" aria-live="polite"></span>
+          </div>
+          <div class="prompt-row">
+            <code id="hero-prompt-text"></code>
+            <button type="button" id="hero-copy-btn" class="dui-btn dui-btn--base dui-btn--secondary dui-btn--sm">复制口令</button>
+          </div>
+        </div>
+      </div>
 
-</section>
-<section id="gallery" hidden><div class="intro"><div><h1>组件库</h1><p>直接操作源码中的 DOM 组件。每组都提供 Host React 工厂。</p></div><label>选择组件 <select id="primitive"></select></label></div>
-  <div class="gallery-body"><div id="live" class="dui-root"></div><div id="api"></div></div></section>
-<section id="guide" hidden><div class="intro"><div><h1>带走示例</h1><p>先看当前选中的模板，再把它放到自己的项目里。</p></div></div>
-  <div id="handoff"></div>
-</section>
-</main>
-<script>/* JS */</script></body></html>
+      <div class="gallery-toolbar">
+        <div id="layer-filters" class="layer-filters" role="group" aria-label="按分类筛选组件"></div>
+        <div class="toolbar-controls">
+          <label>定位组件
+            <select id="primitive" aria-label="选择组件"></select>
+          </label>
+          <div id="gallery-width" class="width-switch" role="group" aria-label="预览宽度模式"></div>
+          <label>字号
+            <select id="font" aria-label="字号">
+              <option value="14">14</option>
+              <option value="16">16</option>
+              <option value="18">18</option>
+              <option value="20">20</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div id="gallery-grid" class="gallery-grid"></div>
+    </section>
+
+    <section id="lab" hidden>
+      <div class="intro">
+        <div>
+          <h1>槽位参考示例</h1>
+          <p>两套真实可运行模板源码直接渲染。数据仅留在当前浏览器内存，不会修改你的文件。</p>
+        </div>
+        <button type="button" id="take" class="dui-btn dui-btn--base dui-btn--primary dui-btn--sm">查看接入命令 ↗</button>
+      </div>
+      <div class="lab-task-bar">
+        <div id="task-switch"></div>
+      </div>
+
+      <div id="inspector-workbench" class="workbench">
+        <div class="tools">
+          <div id="slots"></div>
+          <div class="controls">
+            <label>宽度
+              <select id="size" aria-label="预览宽度">
+                <option value="0">自适应</option>
+              </select>
+            </label>
+            <label>字号
+              <select id="lab-font" aria-label="示例字号">
+                <option value="14">14</option>
+                <option value="16">16</option>
+                <option value="18">18</option>
+                <option value="20">20</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="foot">
+          <label>模拟情况
+            <select id="fault">
+              <option value="none">正常回执</option>
+              <option value="lost" selected>写入后丢失回执</option>
+              <option value="offline">读取或保存失败</option>
+              <option value="conflict">提交时来源变化</option>
+            </select>
+          </label>
+          <button type="button" id="reset" class="dui-btn dui-btn--base dui-btn--ghost dui-btn--sm">重置示例</button>
+          <p id="hint" aria-live="polite"></p>
+          <output id="width"></output>
+        </div>
+        <div class="canvas">
+          <div class="window">
+            <div id="sample"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="triage-workbench" class="workbench" hidden>
+        <div class="foot foot--top">
+          <label>模拟情况
+            <select id="triage-fault" aria-label="阅读清单模拟情况">
+              <option value="none">正常保存</option>
+              <option value="write-error">模拟写入失败</option>
+            </select>
+          </label>
+          <button type="button" id="triage-reset" class="dui-btn dui-btn--base dui-btn--ghost dui-btn--sm">重置示例</button>
+          <p id="triage-hint" aria-live="polite">按回车或点击「标为已读」，焦点自动顺移到下一条（不会掉回页面顶部）。</p>
+        </div>
+        <div class="canvas">
+          <div class="window window--rightbar">
+            <div id="triage-stage"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="guide" hidden>
+      <div class="intro">
+        <div>
+          <h1>实测数据与接入指南</h1>
+          <p>写代码的是 AI，检验插件好不好用的是第一次点开想把事办完的普通人。全部数据来自公开文档，零手写假对比。</p>
+        </div>
+      </div>
+
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h2>一、创作者一步用法（无需敲命令）</h2>
+          <p>打开 DeepSeek Harness 新建会话，将顶部「标准模式」切为「创造模式」，复制下方口令连同你的插件想法发给 Agent：</p>
+          <div id="guide-prompt"></div>
+          <p class="guide-note">提示：dsh-ui 为牛村木木山（oxmumu3）维护的 MIT 个人开源项目，与 DeepSeek 官方无隶属关系。</p>
+        </div>
+
+        <div class="guide-card">
+          <h2>二、开发者本地工程与模板生成</h2>
+          <div id="guide-slots"></div>
+          <div id="handoff"></div>
+        </div>
+
+        <div class="guide-card">
+          <h2>三、真实单模型 48 份首稿先导实验（2026-12-17）</h2>
+          <p>配置：<code>gemini-3.8-flash</code>（<code>thinking_level=low</code>，<code>max_output_tokens=8192</code>），独立无状态 HTML 首稿 + 最多 1 轮返修，8 道题覆盖 4 类槽位（每组各 16 份，合计 48 份首稿、43 次返修）。以下数据逐字取自 <code>docs/BENCHMARK-PILOT.md</code>：</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>组别与反馈方式</th>
+                  <th>操作回放</th>
+                  <th>页面扫描</th>
+                  <th>两项均过</th>
+                  <th>通过率</th>
+                  <th>单份均耗</th>
+                  <th>分摊过关耗时 / Token</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>A 组</strong>（基础宿主约束 + 通用失败提示）</td>
+                  <td>9 → 8</td>
+                  <td>4 → 8</td>
+                  <td>3 → 5</td>
+                  <td>31.3%</td>
+                  <td>34.19s / 8,978</td>
+                  <td>109.40s / 28,729</td>
+                </tr>
+                <tr>
+                  <td><strong>D 组</strong>（+ 流程与经验摘录 + 通用失败提示）</td>
+                  <td>9 → 9</td>
+                  <td>3 → 8</td>
+                  <td>1 → 4</td>
+                  <td>25.0%</td>
+                  <td>50.40s / 15,453</td>
+                  <td>201.59s / 61,812</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>E 组</strong>（+ dsh-ui 材料 + 结构化精确诊断）</td>
+                  <td>7 → 12</td>
+                  <td>4 → 14</td>
+                  <td>1 → <strong>11</strong></td>
+                  <td><strong>68.8%</strong></td>
+                  <td>65.30s / 22,355</td>
+                  <td><strong>94.99s / 32,517</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="guide-note"><strong>诚实边界与未通过样本：</strong>E 组剩余 5/16 未过分别为：2 份弹窗题 HTML 中途截断（未走到 Escape）、2 份超长路径题未通过（<code>E-3-1</code>、<code>E-3-2</code>）、1 份设置页（<code>E-7-1</code>）消除 300px 下 34px 溢出后深色对比度从 2.14 升至 4.1（仍低于 4.5 阈值）。该实验为单模型独立网页先导测试，不含桌面安装与人工联调时间，无法单独拆分材料与反馈各自的贡献，也不外推至其他模型或外部作者成功率。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>/* JS */</script>
+</body>
+</html>

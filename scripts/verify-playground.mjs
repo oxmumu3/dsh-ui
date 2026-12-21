@@ -5,9 +5,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { replay } from '../bin/audit.mjs';
+
 const read = (name) => fs.readFileSync(name, 'utf8');
-const spec = JSON.parse(read('docs/inspector.case.json')),
-  registry = JSON.parse(read('registry.json'));
+const spec = JSON.parse(read('docs/inspector.case.json'));
+const registry = JSON.parse(read('registry.json'));
 const tokens = JSON.parse(read(registry.tokensFile.replace('dsh-tokens.css', 'tokens.json')));
 const browser = await chromium.launch();
 const results = { browser: browser.version(), sdk: registry.hostContractVersion };
@@ -16,43 +17,137 @@ if (screenshots) fs.mkdirSync(screenshots, { recursive: true });
 async function capture(page, name) {
   if (screenshots) await page.screenshot({ path: path.join(screenshots, name + '.png'), fullPage: true });
 }
+
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 980 }, reducedMotion: 'reduce' });
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
   page.setDefaultTimeout(6000);
   await page.goto(pathToFileURL(path.resolve('docs/playground.html')).href);
-  assert.equal(await page.inputValue('#fault'), 'lost');
-  assert((await page.locator('#fault').boundingBox()).y < 440);
-  assert.match(await page.innerText('#hint'), /应用/);
-  await capture(page, '01-studio-light');
-  const radio = (root, name) => page.locator(root).getByRole('radio', { name, exact: true });
+
+  // 1. Default landing view MUST be Component Library (#gallery) with all 25 interactive cards visible
+  assert.equal(await page.locator('#gallery').isVisible(), true);
+  assert.equal(await page.locator('[data-primitive-card]').count(), registry.primitives.length);
+  await capture(page, '01-gallery-light');
+
+  // Layer filter + narrow 320px toggle
+  await page.locator('[data-layer-filter="journey"]').click();
+  assert.equal(await page.locator('[data-primitive-card]:visible').count(), 5);
+  await page.locator('[data-layer-filter="all"]').click();
+  assert.equal(await page.locator('[data-primitive-card]:visible').count(), 25);
+
+  await page.locator('#gallery-width').getByRole('radio', { name: '320px 右栏窄屏', exact: true }).click();
+  assert.equal(await page.locator('#gallery-grid').evaluate((el) => el.classList.contains('is-narrow')), true);
+  await page.locator('#gallery-width').getByRole('radio', { name: '自适应', exact: true }).click();
+
+  // Exercise core visual primitive interactions directly in #gallery
+  const actionCard = page.locator('[data-primitive-card="action-card"]');
+  await actionCard.getByRole('button', { name: '开始', exact: true }).click();
+  assert.equal(await actionCard.getByRole('button', { name: '开始', exact: true }).count(), 0);
+  assert.match(await actionCard.innerText(), /示例检查完成/);
+
+  const approvalCard = page.locator('[data-primitive-card="approval-banner"]');
+  await approvalCard.getByRole('button').first().click();
+  assert.match(await approvalCard.innerText(), /重置示例/);
+
+  const dialogCard = page.locator('[data-primitive-card="dialog"]');
+  const dialogBtn = dialogCard.getByRole('button', { name: '查看详情', exact: true });
+  await dialogBtn.click();
+  assert(await page.locator('dialog:modal').count());
+  await page.keyboard.press('Escape');
+  assert(await dialogBtn.evaluate((el) => document.activeElement === el));
+
+  const snippetCard = page.locator('[data-primitive-card="code-snippet"]');
+  await snippetCard.locator('details summary').click();
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async () => {
+          throw Error('denied');
+        },
+      },
+      configurable: true,
+    }),
+  );
+  await snippetCard.locator('.comp-stage button').click();
+  await snippetCard.getByText('请手动复制').waitFor();
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (v) => (window.clip = v) },
+      configurable: true,
+    }),
+  );
+  await snippetCard.locator('.comp-stage button').click();
+  assert.equal(await page.evaluate(() => window.clip), 'npx --no-install dsh-ui list');
+
+  // Exercise all 5 REAL 2.7 headless journey primitives inside #gallery
+  // (a) revision-controller: amend to v2 fences delayed v1 receipt
+  const revCard = page.locator('[data-primitive-card="revision-controller"]');
+  await revCard.getByRole('button', { name: '发出 v1 请求', exact: true }).click();
+  await revCard.getByRole('button', { name: '原地改到 v2', exact: true }).click();
+  await revCard.getByRole('button', { name: '放行迟到回执', exact: true }).click();
+  assert.match(await revCard.innerText(), /stale: true/);
+  assert.match(await revCard.innerText(), /JSON/);
+
+  // (b) transaction-gate: lost-receipt locks writes === 1 and reconciles read-only
+  const txCard = page.locator('[data-primitive-card="transaction-gate"]');
+  await txCard.getByRole('button', { name: '提交（模拟丢回执）', exact: true }).click();
+  assert.match(await txCard.innerText(), /unknown/);
+  await txCard.getByRole('button', { name: '尝试重复提交（已锁）', exact: true }).click();
+  assert.match(await txCard.innerText(), /skipped: true/);
+  assert.match(await txCard.innerText(), /写入 1 次/);
+  await txCard.getByRole('button', { name: '只读核对结果', exact: true }).click();
+  assert.match(await txCard.innerText(), /已核对生效/);
+  assert.match(await txCard.innerText(), /写入 1 次/);
+
+  // (c) collection-focus: removing row moves real DOM focus to next row, never body
+  const colCard = page.locator('[data-primitive-card="collection-focus"]');
+  const firstReadBtn = colCard.locator('[data-demo-read="c1"]');
+  await firstReadBtn.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await colCard.evaluate(() => document.activeElement?.getAttribute('data-demo-read')), 'c2');
+
+  // (d) draft-store: discardDraft preserves committed rev; rollback clears approval
+  const draftCard = page.locator('[data-primitive-card="draft-store"]');
+  await draftCard.locator('#gallery-draft-input').fill('v2 · 导出 JSON');
+  await draftCard.getByRole('button', { name: '清空草稿', exact: true }).click();
+  assert.equal(await draftCard.locator('#gallery-draft-input').inputValue(), '默认方案（v1）');
+  await draftCard.locator('#gallery-draft-input').fill('v2 · 导出 JSON');
+  await draftCard.getByRole('button', { name: '提交草稿', exact: true }).click();
+  await draftCard.getByRole('button', { name: '批准当前版', exact: true }).click();
+  assert.match(await draftCard.innerText(), /授权版：v2/);
+  await draftCard.getByRole('button', { name: '回退已提交版', exact: true }).click();
+  assert.match(await draftCard.innerText(), /授权版：未授权/);
+
+  // (e) session-handoff: protects existing draft & isolates poll from mutation error
+  const handoffCard = page.locator('[data-primitive-card="session-handoff"]');
+  await handoffCard.getByRole('button', { name: '预填草稿（保护已有输入）', exact: true }).click();
+  assert.match(await handoffCard.innerText(), /blocked-existing-draft/);
+  await handoffCard.getByRole('button', { name: '模拟写失败', exact: true }).click();
+  await handoffCard.getByRole('button', { name: '触发后台轮询', exact: true }).click();
+  assert.match(await handoffCard.innerText(), /上次发送失败：通道暂不可达/);
+
   await page.selectOption('#theme', 'dark');
-  await page.selectOption('#font', '20');
+  await capture(page, '02-gallery-dark');
+
+  // 2. Slot Reference Lab (#lab) — all 4 inspector slots + reading-triage
+  const radio = (root, name) => page.locator(root).getByRole('radio', { name, exact: true });
+  await page.getByRole('button', { name: '槽位示例', exact: true }).click();
+  assert.equal(await page.inputValue('#fault'), 'lost');
+  await page.selectOption('#lab-font', '20');
   await radio('#slots', '右侧栏').click();
   await radio('#sample', '异常').click();
   assert.equal(await page.locator('#sample').evaluate((e) => e.clientWidth), 320);
   assert.equal(await page.locator('[data-item]').count(), 1);
-  await page.locator('summary').first().click();
-  await page.locator('#take').click();
-  const handoff = await page.innerText('#handoff');
-  assert.match(handoff, /npx --no-install dsh-ui template rightbar-inspector/);
-  assert.match(handoff, /node .\/example\/prepare.mjs/);
-  assert.match(handoff, /dsh-ui audit .\/example\/case.json --trust/);
-  assert.doesNotMatch(handoff, /audit docs\/inspector/);
-  await page.getByRole('button', { name: '任务演示' }).click();
-  await page.selectOption('#fault', 'lost');
-  await page.getByRole('button', {name:'应用 1 项变更',exact:true}).click();
+  await page.getByRole('button', { name: '应用 1 项变更', exact: true }).click();
   await page.getByText('核对结果', { exact: true }).waitFor();
   assert.match(await page.innerText('#hint'), /核对结果/);
-  await capture(page, '02-studio-dark');
   await radio('#slots', '行动卡').click();
   await page.getByText('核对结果', { exact: true }).click();
   await page.getByText('变更已生效', { exact: true }).waitFor();
   await radio('#slots', '主面板').click();
   assert.equal(await page.getByText('应用 1 项变更', { exact: true }).count(), 0);
   assert.match(await page.innerText('#hint'), /已生效/);
-  await capture(page, '06-result');
   await radio('#slots', '设置').click();
   await page.selectOption('#fault', 'offline');
   await page.getByRole('switch').click();
@@ -60,50 +155,31 @@ try {
   await page.selectOption('#fault', 'none');
   await page.getByRole('switch').click();
   assert.match(await page.locator('#sample').innerText(), /偏好已保存/);
-  await page.getByRole('button', { name: '组件库', exact: true }).click();
-  for (const spec of registry.primitives) {
-    await page.selectOption('#primitive', spec.id);
-    assert(await page.locator('#live > :first-child').isVisible(), spec.id);
-    if (spec.id === 'action-card') {
-      await page.locator('#live').getByText('开始', {exact:true}).click();
-      assert.equal(await page.locator('#live').getByText('开始', {exact:true}).count(), 0);
-      assert.match(await page.innerText('#live'), /示例检查完成/);
-    }
-    if (spec.id === 'dialog') {
-      const btn = page.getByText('查看详情', { exact: true });
-      await btn.click();
-      assert(await page.locator('dialog:modal').count());
-      await page.keyboard.press('Escape');
-      assert(await btn.evaluate((el) => document.activeElement === el));
-    }
-    if (spec.id === 'code-snippet') {
-      await page.evaluate(() =>
-        Object.defineProperty(navigator, 'clipboard', {
-          value: {
-            writeText: async () => {
-              throw Error('denied');
-            },
-          },
-          configurable: true,
-        }),
-      );
-      await page.locator('#live button').click();
-      await page.getByText('请手动复制').waitFor();
-      await page.evaluate(() =>
-        Object.defineProperty(navigator, 'clipboard', {
-          value: { writeText: async (v) => (window.clip = v) },
-        }),
-      );
-      await page.locator('#live button').click();
-      assert.equal(await page.evaluate(() => window.clip), 'npx --no-install dsh-ui list');
-    }
-  }
-  await page.selectOption('#primitive', 'execution-trace');
-  await capture(page, '04-primitives-gallery');
-  await page.getByText('接入指南', { exact: true }).click();
-  assert.match(await page.locator('#handoff').innerText(), /settings-section/);
+
+  // Switch to 2.7 reading-triage inside #lab
+  await radio('#task-switch', '右栏阅读快筛（2.7 零弹窗）').click();
+  const triageBtn = page.locator('#triage-stage [data-mark-read="item-1"]');
+  await triageBtn.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#triage-stage').evaluate(() => document.activeElement?.getAttribute('data-mark-read')), 'item-2');
+  await capture(page, '03-lab-triage-dark');
+
+  // 3. Real Data & Guide Tab (#guide)
+  await page.getByRole('button', { name: '实测与接入', exact: true }).click();
+  const guideText = await page.locator('#guide').innerText();
+  assert.match(guideText, /@oxmumu3\/dsh-ui@latest/);
+  assert.match(guideText, /npx --no-install dsh-ui template settings-section/);
+  assert.match(guideText, /node \.\/example\/prepare\.mjs/);
+  assert.match(guideText, /dsh-ui audit \.\/example\/case\.json --trust/);
+  assert.match(guideText, /61,812/);
+  assert.match(guideText, /32,517/);
+  assert.doesNotMatch(guideText, /audit docs\/inspector/);
+  await capture(page, '04-guide-dark');
+
   assert.deepEqual(errors, []);
   results.gallery = registry.primitives.length;
+
+  // 4. Token contrast verification across 4 themes (36 checks)
   await page.goto(pathToFileURL(path.resolve('docs/playground.html')).href);
   await page.addStyleTag({
     content: read('node_modules/@deepseek-ai/dsh-client-ui-theme/src/styles/design-platform.css'),
@@ -113,7 +189,7 @@ try {
     await page.selectOption('#theme', theme);
     const pairs = await page.evaluate(({ tokens, contrastPairs }) => {
       const chip = document.createElement('span');
-      document.querySelector('#sample').append(chip);
+      document.body.append(chip);
       function lum(rgb) {
         const c = rgb.match(/\d+(\.\d+)?/g).map(Number);
         if (c.length !== 3) throw Error('Expected opaque color: ' + rgb);
@@ -122,24 +198,39 @@ try {
           .map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
       }
-      const pairs = contrastPairs.map(({ fg, bg, minRatio }) => {
+      const out = contrastPairs.map(({ fg, bg, minRatio }) => {
         chip.style.color = 'var(' + tokens[fg].cssVar + ')';
         chip.style.backgroundColor = 'var(' + tokens[bg].cssVar + ')';
         const css = getComputedStyle(chip);
-        const a = lum(css.color),
-          b = lum(css.backgroundColor);
+        const a = lum(css.color);
+        const b = lum(css.backgroundColor);
         return { fg, bg, minRatio, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
       });
       chip.remove();
-      return pairs;
+      return out;
     }, tokens);
     results.contrast[theme] = pairs;
     for (const item of pairs) assert(item.ratio >= item.minRatio, theme + ' ' + JSON.stringify(item));
   }
+
+  // 5. Multi-width zero-overflow check on BOTH #gallery and #lab
   results.widths = [];
   for (const width of [...spec.widths, 390, 680, 760, 1440]) {
     await page.setViewportSize({ width, height: 950 });
     await page.selectOption('#font', '20');
+    for (const theme of ['light', 'dark']) {
+      await page.selectOption('#theme', theme);
+      const galOverflow = await page.evaluate(() =>
+        document.documentElement.scrollWidth > window.innerWidth + 1 ? ['document-gallery'] : [],
+      );
+      assert.deepEqual(galOverflow, [], 'gallery ' + theme + ' viewport ' + width);
+    }
+    results.widths.push(width);
+  }
+  await page.getByRole('button', { name: '槽位示例', exact: true }).click();
+  for (const width of [...spec.widths, 390, 680, 760, 1440]) {
+    await page.setViewportSize({ width, height: 950 });
+    await page.selectOption('#lab-font', '20');
     for (const theme of ['light', 'dark']) {
       await page.selectOption('#theme', theme);
       if (width === 760 && theme === 'light') await capture(page, '05-narrow-760');
@@ -152,17 +243,17 @@ try {
         [
           document.documentElement,
           ...document.querySelectorAll(
-            '#sample, #sample .dui-inspect-body, #sample .dui-compare-line code,#sample button',
+            '#sample, #sample .dui-inspect-body, #sample .dui-compare-line code, #sample button',
           ),
         ]
           .filter((e) => e.scrollWidth > e.clientWidth + 1)
           .map((e) => e.className || e.tagName),
       );
-      assert.deepEqual(overflow, [], theme + ' viewport ' + width + ': ' + overflow);
+      assert.deepEqual(overflow, [], 'lab ' + theme + ' viewport ' + width + ': ' + overflow);
     }
-    results.widths.push(width);
   }
-  // Both samples run with real React in the test process only.
+
+  // 6. A/B regression check (real React in test process only)
   const reactIife = (
     await esbuild({
       stdin: {
@@ -217,8 +308,11 @@ try {
     results.ab.map((x) => x.ok),
     [false, true],
   );
+
+  // 7. Automated replay of docs/inspector.case.json (?fixture mode)
   results.audit = await replay(browser, 'docs/inspector.case.json', spec);
   assert(results.audit.ok, JSON.stringify(results.audit.rows.find((r) => !r.ok)));
+
   if (process.env.DUI_REPORT)
     fs.writeFileSync(process.env.DUI_REPORT, JSON.stringify(results, null, 2) + '\n');
   console.log(

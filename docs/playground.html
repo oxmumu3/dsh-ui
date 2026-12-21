@@ -1,7 +1,10 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>dsh-ui · 插件设计实验室</title>
-<style>/**
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>dsh-ui · DeepSeek Harness 插件组件库与自动体检工具</title>
+  <style>/**
  * dsh-ui tokens (v2.7.0)
  * Tier 1: Host bridge (--dsw-alias-*, --dsh-content-font-size, --dsh-hairline-width, --dsh-frame-*)
  * Tier 2: Semantic plugin surface tokens (--dui-*) with standalone Light & Dark WCAG AA fallbacks
@@ -1431,101 +1434,1122 @@ html[data-input-modality="pointer"] .dui-root :focus-visible:not(:read-write) {
 }
 .dui-host-panel {height:100%;overflow:auto;min-height:0}
 .dui-host-panel > small {display:block;padding:14px 16px 0;color:var(--dui-ink-2)}
-body.dui-root {margin:0;min-height:100vh;--studio-brand:var(--dui-accent);--stage:var(--dui-surface-subtle);background:var(--dui-bg)}
-.mast, .intro, .tools, .foot, .brand, .controls, .mast nav {display:flex; align-items:center; gap:16px; flex-wrap:wrap}
-.mast, .intro, .tools {justify-content:space-between}
-.mast {padding:16px max(4vw,16px);border-bottom:1px solid var(--dui-border)}
-.brand {gap:10px;font-size:21px;letter-spacing:-.7px}
-.brand svg {color:var(--studio-brand)}
-.brand small,#width {color:var(--dui-ink-2);letter-spacing:0;font:12px var(--dui-font-code)}
-.mast label,main label {display:inline-flex;align-items:center;gap:8px;color:var(--dui-ink-2);font-size:13px;flex-wrap:wrap}
-.mast select, main select {max-width:100%;background:var(--dui-bg);font:inherit;color:var(--dui-ink);border:1px solid var(--dui-border);border-radius:7px;padding:6px 8px;cursor:pointer}
-.mast button,.foot button {border:none;background:none;font:inherit;font-weight:500;color:var(--dui-ink-2);padding:7px 12px;border-radius:8px;cursor:pointer}
-.mast nav {gap:3px}
-.mast button[aria-pressed=true],.mast button:hover,.foot button:hover {color:var(--dui-ink);background:var(--dui-surface-subtle)}
-main {max-width:1256px;width:92%;margin:auto;padding:clamp(20px,3vw,36px) 0}
-.intro {margin-bottom:20px}
-.intro h1 {font-weight:640;letter-spacing:-.04em;font-size:clamp(24px,3vw,32px)}
-.intro p,#hint {color:var(--dui-ink-2);margin-top:7px;line-height:1.7}
-#hint {font-size:13px;margin:0;flex:1 1 295px;overflow-wrap:anywhere}
-.workbench,.gallery-body {border:1px solid var(--dui-border-strong);border-radius:16px;overflow:hidden}
-.tools,.foot {padding:14px 19px;gap:12px}
-#slots .dui-seg {flex-wrap:wrap}
-.controls {gap:12px}
-.canvas {padding:clamp(8px,3vw,36px);background:radial-gradient(var(--dui-border) .7px,transparent .8px) 0 0/14px 14px,var(--stage);border-block:1px solid var(--dui-border);overflow:auto}
-.window {max-width:100%;width:1080px;margin:auto;min-height:230px;background:var(--dui-bg);border-radius:12px;box-shadow:0 0 0 1px var(--dui-border),0 4px 12px -5px var(--dui-border-strong);overflow:hidden;}
-#sample {min-height:inherit}
-#width {margin-inline-start:auto}
-.foot{font-size:13px;padding-top:0}
-.gallery-body {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,410px),1fr))}
-#live,#api {min-width:0;padding:clamp(12px,4vw,36px);overflow-wrap:anywhere}
-#live {container-type:inline-size;display:grid;align-content:center;min-height:260px}
-#live > * {min-width:0}
-#live .dui-toast {position:relative;inset:auto;transform:none}
-#api {background:var(--stage)}
-#api h2, #handoff h2 {font-size:17px}
-#api p,#handoff p {color:var(--dui-ink-2);margin:12px 0}
-#handoff {max-width:860px}
-#handoff .dui-code-box {margin-bottom:24px}
-#handoff pre,#api pre {white-space:pre-wrap;overflow-wrap:anywhere}
-@media (width < 690px) {
- .mast nav {width:100%;order:3}
- .mast {gap:10px}
- .intro {margin-bottom:18px}
- main {width:calc(100% - 24px)}
- .canvas {padding:0}
- .window {border-radius:0;box-shadow:none}
- .tools,.foot {padding:10px;gap:8px}
- .foot {padding-top:0}
- #hint {order:3}
- #width{display:none}
- #slots .dui-seg-item {padding-inline:6px;font-size:12px}
- .theme span {display:none}
+
+.dui-triage {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  color: var(--dui-ink);
 }
 
-.fixture main,.fixture .window {width:100%;max-width:none}
-.fixture .canvas {padding:0}
-.fixture .workbench {border:0}
-.fixture .mast,.fixture .intro,.fixture .tools {display:none}
-.fixture .foot {padding:8px;gap:6px}
-.fixture #hint, .fixture #width {display:none}
-.fixture .window {box-shadow:none}
+.dui-triage-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dui-triage-title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--dui-ink);
+}
+
+.dui-triage-status {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--dui-ink-2);
+}
+
+.dui-triage-error {
+  padding: 8px 10px;
+  border-radius: var(--dui-r-md);
+  border: 1px solid var(--dui-danger);
+  background: var(--dui-danger-soft);
+  color: var(--dui-ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.dui-triage [data-reading-item] .dui-row-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.dui-triage-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+@container (max-width: 420px) {
+  .dui-triage {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .dui-triage [data-reading-item] {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+/* dsh-ui Playground & Component Docs — 100% --dui-* tokens, zero raw colors */
+
+body.dui-root {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--dui-bg);
+  color: var(--dui-ink);
+}
+
+.mast {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  padding: 12px max(4vw, 16px);
+  background: color-mix(in srgb, var(--dui-bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: var(--dui-hairline) solid var(--dui-border);
+}
+
+.brand,
+.mast nav,
+.mast-right,
+.intro,
+.tools,
+.foot,
+.controls,
+.toolbar-controls,
+.hero-stats,
+.prompt-row,
+.prompt-meta,
+.layer-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  gap: 8px;
+  font-size: 19px;
+  letter-spacing: -0.03em;
+}
+
+.brand svg {
+  color: var(--dui-accent);
+  flex-shrink: 0;
+}
+
+.brand small,
+#width {
+  color: var(--dui-ink-2);
+  letter-spacing: 0;
+  font: 12px var(--dui-font-code);
+}
+
+.badge-mit {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  corner-shape: round;
+  border: var(--dui-hairline) solid var(--dui-border-strong);
+  background: var(--dui-surface-subtle);
+  color: var(--dui-ink-2);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.mast nav {
+  gap: 4px;
+}
+
+.mast nav button {
+  border: var(--dui-hairline) solid transparent;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--dui-ink-2);
+  padding: 6px 12px;
+  border-radius: var(--dui-radius-sm);
+  cursor: pointer;
+  transition: background-color var(--dui-dur-fast) var(--dui-ease), color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.mast nav button:hover {
+  color: var(--dui-ink);
+  background: var(--dui-interactive-hover);
+}
+
+.mast nav button[aria-pressed='true'] {
+  color: var(--dui-ink);
+  background: var(--dui-surface-subtle);
+  border-color: var(--dui-border);
+}
+
+.mast nav button:focus-visible,
+.filter-chip:focus-visible,
+.mast-link:focus-visible,
+.comp-code summary:focus-visible {
+  outline: var(--dui-focus-width) solid var(--dui-focus-ring);
+  outline-offset: 2px;
+}
+
+.mast-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--dui-ink-2);
+  text-decoration: none;
+  padding: 6px 8px;
+  border-radius: var(--dui-radius-sm);
+}
+
+.mast-link:hover {
+  color: var(--dui-ink);
+  background: var(--dui-interactive-hover);
+}
+
+.mast label,
+main label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dui-ink-2);
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+.mast select,
+main select {
+  max-width: 100%;
+  background: var(--dui-bg);
+  font: inherit;
+  font-size: 13px;
+  color: var(--dui-ink);
+  border: var(--dui-hairline) solid var(--dui-border-strong);
+  border-radius: var(--dui-radius-sm);
+  padding: 5px 8px;
+  cursor: pointer;
+}
+
+main {
+  max-width: 1320px;
+  width: min(94%, 1320px);
+  margin: 0 auto;
+  padding: clamp(20px, 3vw, 32px) 0 48px;
+}
+
+/* Hero */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: var(--dui-hairline) solid var(--dui-border);
+}
+
+.hero-copy h1 {
+  margin: 0;
+  font-size: clamp(22px, 2.8vw, 30px);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  font-weight: 650;
+  color: var(--dui-ink);
+}
+
+.hero-copy p {
+  margin: 8px 0 0;
+  color: var(--dui-ink-2);
+  font-size: 14.5px;
+  line-height: 1.65;
+  max-width: 78ch;
+}
+
+.hero-stats {
+  gap: 8px;
+}
+
+.stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  corner-shape: round;
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-surface);
+  color: var(--dui-ink-2);
+  font-size: 12.5px;
+}
+
+.stat-pill strong {
+  color: var(--dui-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.prompt-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--dui-radius-md);
+  border: var(--dui-hairline) solid var(--dui-border-strong);
+  background: var(--dui-surface);
+}
+
+.prompt-meta {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.prompt-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--dui-ink);
+}
+
+.copy-status {
+  font-size: 12.5px;
+  color: var(--dui-success);
+}
+
+.prompt-row {
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.prompt-row code {
+  flex: 1 1 240px;
+  min-width: 0;
+  font-family: var(--dui-font-code);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--dui-ink);
+  background: var(--dui-code-bg);
+  border: var(--dui-hairline) solid var(--dui-border);
+  border-radius: var(--dui-radius-sm);
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Gallery toolbar & multi-card grid */
+.gallery-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.layer-filters {
+  gap: 6px;
+}
+
+.filter-chip {
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-bg);
+  color: var(--dui-ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: 999px;
+  corner-shape: round;
+  cursor: pointer;
+  transition: background-color var(--dui-dur-fast) var(--dui-ease), border-color var(--dui-dur-fast) var(--dui-ease), color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.filter-chip:hover {
+  color: var(--dui-ink);
+  background: var(--dui-surface-hover);
+}
+
+.filter-chip[aria-pressed='true'] {
+  color: var(--dui-on-primary);
+  background: var(--dui-primary);
+  border-color: var(--dui-primary);
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.comp-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border: var(--dui-hairline) solid var(--dui-border-strong);
+  border-radius: var(--dui-radius-md);
+  background: var(--dui-bg);
+  scroll-margin-top: 84px;
+  transition: border-color var(--dui-dur-fast) var(--dui-ease);
+}
+
+.comp-card[hidden] {
+  display: none;
+}
+
+.comp-card.is-highlighted {
+  border-color: var(--dui-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dui-accent) 28%, transparent);
+}
+
+.comp-head {
+  padding: 14px 16px 12px;
+  border-bottom: var(--dui-hairline) solid var(--dui-border-subtle);
+}
+
+.comp-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.comp-title-row h2 {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--dui-ink);
+}
+
+.comp-layer-tag {
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  corner-shape: round;
+  border: var(--dui-hairline) solid var(--dui-border);
+  background: var(--dui-surface-subtle);
+  color: var(--dui-ink-2);
+  white-space: nowrap;
+}
+
+.comp-layer-tag--journey {
+  border-color: color-mix(in srgb, var(--dui-accent) 36%, transparent);
+  background: var(--dui-accent-soft);
+  color: var(--dui-accent);
+}
+
+.comp-desc {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--dui-ink-2);
+  overflow-wrap: anywhere;
+}
+
+.comp-stage {
+  container-type: inline-size;
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: 16px;
+  background: radial-gradient(var(--dui-border) 0.7px, transparent 0.8px) 0 0 / 14px 14px, var(--dui-surface-subtle);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.comp-stage-inner {
+  container-type: inline-size;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gallery-grid.is-narrow .comp-stage-inner {
+  max-width: 320px;
+  margin-inline: auto;
+  padding: 10px;
+  border-radius: var(--dui-radius-sm);
+  border: var(--dui-hairline) dashed var(--dui-border-strong);
+  background: var(--dui-bg);
+}
+
+.comp-stage-inner .dui-toast {
+  position: relative;
+  inset: auto;
+  transform: none;
+  max-width: 100%;
+}
+
+.demo-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.demo-status {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--dui-ink-2);
+  overflow-wrap: anywhere;
+}
+
+.demo-status--ok {
+  color: var(--dui-success);
+}
+
+.demo-status--warn {
+  color: var(--dui-warn);
+}
+
+.demo-status--danger {
+  color: var(--dui-danger);
+}
+
+.journey-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--dui-radius-sm);
+  border: var(--dui-hairline) solid var(--dui-border-strong);
+  background: var(--dui-bg);
+}
+
+.journey-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--dui-ink-2);
+}
+
+.journey-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--dui-ink);
+  overflow-wrap: anywhere;
+}
+
+.journey-kv code {
+  font-family: var(--dui-font-code);
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: var(--dui-radius-xs);
+  background: var(--dui-code-inline-bg);
+  color: var(--dui-ink);
+  overflow-wrap: anywhere;
+}
+
+.journey-input-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.journey-note {
+  padding: 7px 10px;
+  border-radius: var(--dui-radius-xs);
+  background: var(--dui-surface);
+  border: var(--dui-hairline) solid var(--dui-border);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--dui-ink);
+  overflow-wrap: anywhere;
+}
+
+.journey-note--warn {
+  background: var(--dui-warn-soft);
+  border-color: color-mix(in srgb, var(--dui-warn) 40%, transparent);
+}
+
+.journey-note--danger {
+  background: var(--dui-danger-soft);
+  border-color: color-mix(in srgb, var(--dui-danger) 40%, transparent);
+}
+
+.journey-note--ok {
+  background: var(--dui-success-soft);
+  border-color: color-mix(in srgb, var(--dui-success) 40%, transparent);
+}
+
+.comp-code {
+  border-top: var(--dui-hairline) solid var(--dui-border-subtle);
+  background: var(--dui-surface);
+  border-bottom-left-radius: var(--dui-radius-md);
+  border-bottom-right-radius: var(--dui-radius-md);
+}
+
+.comp-code summary {
+  padding: 10px 16px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--dui-ink-2);
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.comp-code summary:hover {
+  color: var(--dui-ink);
+}
+
+.comp-code-body {
+  padding: 0 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.comp-factory-meta {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dui-ink-2);
+  font-family: var(--dui-font-code);
+  overflow-wrap: anywhere;
+}
+
+/* Slot Sandbox Tab (#lab) */
+.intro {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.intro h1 {
+  margin: 0;
+  font-weight: 640;
+  letter-spacing: -0.03em;
+  font-size: clamp(22px, 2.6vw, 28px);
+}
+
+.intro p,
+#hint,
+#triage-hint {
+  color: var(--dui-ink-2);
+  margin: 6px 0 0;
+  line-height: 1.65;
+}
+
+#hint,
+#triage-hint {
+  font-size: 13px;
+  margin: 0;
+  flex: 1 1 240px;
+  overflow-wrap: anywhere;
+}
+
+.lab-task-bar {
+  margin-bottom: 14px;
+}
+
+.workbench {
+  border: var(--dui-hairline) solid var(--dui-border-strong);
+  border-radius: var(--dui-radius-lg);
+  background: var(--dui-bg);
+}
+
+.tools,
+.foot {
+  padding: 12px 16px;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.foot {
+  font-size: 13px;
+  padding-top: 0;
+  justify-content: flex-start;
+}
+
+.foot--top {
+  padding-top: 12px;
+}
+
+#slots .dui-seg {
+  flex-wrap: wrap;
+}
+
+.canvas {
+  padding: clamp(10px, 3vw, 28px);
+  background: radial-gradient(var(--dui-border) 0.7px, transparent 0.8px) 0 0 / 14px 14px, var(--dui-surface-subtle);
+  border-top: var(--dui-hairline) solid var(--dui-border);
+  border-bottom-left-radius: var(--dui-radius-lg);
+  border-bottom-right-radius: var(--dui-radius-lg);
+  overflow-x: auto;
+}
+
+.window {
+  max-width: 100%;
+  width: 1080px;
+  margin: 0 auto;
+  min-height: 220px;
+  background: var(--dui-bg);
+  border-radius: var(--dui-radius-md);
+  box-shadow: 0 0 0 1px var(--dui-border), 0 4px 12px -5px var(--dui-border-strong);
+}
+
+.window--rightbar {
+  width: 360px;
+}
+
+#sample,
+#triage-stage {
+  min-height: inherit;
+}
+
+#width {
+  margin-inline-start: auto;
+}
+
+/* Guide & Real Benchmark Tab (#guide) */
+.guide-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.guide-card {
+  padding: 20px;
+  border-radius: var(--dui-radius-md);
+  border: var(--dui-hairline) solid var(--dui-border-strong);
+  background: var(--dui-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.guide-card h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--dui-ink);
+}
+
+.guide-card h3 {
+  margin: 6px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--dui-ink);
+}
+
+.guide-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--dui-ink-2);
+  overflow-wrap: anywhere;
+}
+
+.guide-note {
+  font-size: 13px;
+  padding: 10px 12px;
+  border-radius: var(--dui-radius-sm);
+  background: var(--dui-surface);
+  border: var(--dui-hairline) solid var(--dui-border);
+  color: var(--dui-ink-2);
+}
+
+#handoff {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 920px;
+}
+
+#handoff pre,
+.comp-code-body pre,
+#guide-prompt pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: var(--dui-hairline) solid var(--dui-border);
+  border-radius: var(--dui-radius-sm);
+}
+
+.data-table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: var(--dui-hairline) solid var(--dui-border-subtle);
+  color: var(--dui-ink);
+  line-height: 1.45;
+}
+
+.data-table th {
+  background: var(--dui-surface);
+  color: var(--dui-ink-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-table tr.row-highlight td {
+  background: var(--dui-accent-soft);
+}
+
+/* Narrow viewport layout */
+@media (width < 880px) {
+  .gallery-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 680px) {
+  main {
+    width: calc(100% - 20px);
+    padding-top: 16px;
+  }
+  .mast {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .mast nav {
+    order: 3;
+    width: 100%;
+  }
+  .mast-right {
+    gap: 6px;
+  }
+  .theme span,
+  #width {
+    display: none;
+  }
+  .canvas {
+    padding: 6px;
+  }
+  .window {
+    box-shadow: none;
+    border: var(--dui-hairline) solid var(--dui-border);
+  }
+  .tools,
+  .foot {
+    padding: 10px;
+    gap: 8px;
+  }
+  .foot {
+    padding-top: 0;
+  }
+  .foot--top {
+    padding-top: 10px;
+  }
+  #hint,
+  #triage-hint {
+    order: 3;
+  }
+  .comp-stage {
+    padding: 12px;
+  }
+  .guide-card {
+    padding: 14px;
+  }
+  #slots .dui-seg-item {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+
+/* Fixture mode for docs/inspector.case.json automated replay */
+.fixture main,
+.fixture .window {
+  width: 100%;
+  max-width: none;
+}
+.fixture main {
+  padding: 0;
+}
+.fixture .canvas {
+  padding: 0;
+  border-top: 0;
+}
+.fixture .workbench {
+  border: 0;
+}
+.fixture .mast,
+.fixture .intro,
+.fixture .lab-task-bar,
+.fixture .tools,
+.fixture #triage-workbench {
+  display: none;
+}
+.fixture .foot {
+  padding: 8px;
+  gap: 6px;
+}
+.fixture #hint,
+.fixture #width {
+  display: none;
+}
+.fixture .window {
+  box-shadow: none;
+  border: 0;
+}
 </style>
+</head>
 <body class="dui-root">
-<header class="mast">
-  <div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-    <rect width="32" height="32" rx="9" fill="currentColor"/><path d="M7 9H25M7 14H14V23H7ZM19 14H25M19 19H25" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <strong>dsh-ui</strong><small id="version"></small></div>
-  <nav aria-label="展示内容"><button aria-pressed="true" data-panel="lab">任务演示</button><button data-panel="gallery">组件库</button><button data-panel="guide">接入指南</button></nav>
-  <label class="theme"><span>外观</span><select aria-label="外观" id="theme"><option value="light">浅色</option><option value="dark">深色</option><option value="paper">纸张</option><option value="paperDark">深色纸张</option></select></label>
-</header>
-<main>
-<section id="lab">
-  <div class="intro"><div><h1>点了「应用」却没收到回执，怎么办？</h1><p>用一次目录修改试试。四个视图共享示例数据，不会修改你的文件。</p></div>
-    <button id="take" class="dui-btn dui-btn--base dui-btn--primary">带走示例 <span aria-hidden="true">↗</span></button>
-  </div>
-  <div class="workbench">
-    <div class="tools"><div id="slots"></div>
-    <div class="controls">
-      <label>宽度<select id="size" aria-label="预览宽度"><option value="0">自适应</option></select></label>
-      <label>字号<select id="font" aria-label="字号"><option>14</option><option>16</option><option>18</option><option>20</option></select></label>
-    </div></div>
-    <div class="foot"><label>模拟情况<select id="fault"><option value="none">正常回执</option><option value="lost" selected>写入后丢失回执</option><option value="offline">读取或保存失败</option><option value="conflict">提交时来源变化</option></select></label>
-      <button id="reset">重置示例</button><p id="hint" aria-live="polite"></p><output id="width"></output></div>
-    <div class="canvas"><div class="window">
-      <div id="sample"></div>
-    </div></div>
+  <header class="mast">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="currentColor" />
+        <path d="M7 9H25M7 14H14V23H7ZM19 14H25M19 19H25" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <strong>dsh-ui</strong>
+      <small id="version"></small>
+      <span class="badge-mit">MIT</span>
+    </div>
+    <nav aria-label="展示内容">
+      <button type="button" aria-pressed="true" data-panel="gallery">组件库</button>
+      <button type="button" aria-pressed="false" data-panel="lab">槽位示例</button>
+      <button type="button" aria-pressed="false" data-panel="guide">实测与接入</button>
+    </nav>
+    <div class="mast-right">
+      <label class="theme">
+        <span>外观</span>
+        <select aria-label="外观" id="theme">
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+          <option value="paper">纸张</option>
+          <option value="paperDark">深色纸张</option>
+        </select>
+      </label>
+      <button type="button" id="copy-prompt" class="dui-btn dui-btn--base dui-btn--primary dui-btn--sm">复制创造模式口令</button>
+      <a class="mast-link" href="https://github.com/oxmumu3/dsh-ui" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </header>
 
-  </div>
+  <main>
+    <section id="gallery">
+      <div class="hero">
+        <div class="hero-copy">
+          <h1>DeepSeek Harness 插件组件库与自动体检工具</h1>
+          <p>25 组可直接复制进插件源码的原生风格组件与流程原语（Host React + 原生 DOM，零第三方依赖），配套本地真浏览器自动体检。</p>
+        </div>
+        <div class="hero-stats" aria-label="组件库概览">
+          <span class="stat-pill"><strong>27</strong> 宿主语义色</span>
+          <span class="stat-pill"><strong>20</strong> 界面组件</span>
+          <span class="stat-pill"><strong>5</strong> 流程原语</span>
+          <span class="stat-pill"><strong>4</strong> 槽位模板</span>
+        </div>
+        <div class="prompt-strip">
+          <div class="prompt-meta">
+            <span class="prompt-label">创造模式一步用法</span>
+            <span id="hero-copy-status" class="copy-status" role="status" aria-live="polite"></span>
+          </div>
+          <div class="prompt-row">
+            <code id="hero-prompt-text"></code>
+            <button type="button" id="hero-copy-btn" class="dui-btn dui-btn--base dui-btn--secondary dui-btn--sm">复制口令</button>
+          </div>
+        </div>
+      </div>
 
-</section>
-<section id="gallery" hidden><div class="intro"><div><h1>组件库</h1><p>直接操作源码中的 DOM 组件。每组都提供 Host React 工厂。</p></div><label>选择组件 <select id="primitive"></select></label></div>
-  <div class="gallery-body"><div id="live" class="dui-root"></div><div id="api"></div></div></section>
-<section id="guide" hidden><div class="intro"><div><h1>带走示例</h1><p>先看当前选中的模板，再把它放到自己的项目里。</p></div></div>
-  <div id="handoff"></div>
-</section>
-</main>
-<script>(() => {
+      <div class="gallery-toolbar">
+        <div id="layer-filters" class="layer-filters" role="group" aria-label="按分类筛选组件"></div>
+        <div class="toolbar-controls">
+          <label>定位组件
+            <select id="primitive" aria-label="选择组件"></select>
+          </label>
+          <div id="gallery-width" class="width-switch" role="group" aria-label="预览宽度模式"></div>
+          <label>字号
+            <select id="font" aria-label="字号">
+              <option value="14">14</option>
+              <option value="16">16</option>
+              <option value="18">18</option>
+              <option value="20">20</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div id="gallery-grid" class="gallery-grid"></div>
+    </section>
+
+    <section id="lab" hidden>
+      <div class="intro">
+        <div>
+          <h1>槽位参考示例</h1>
+          <p>两套真实可运行模板源码直接渲染。数据仅留在当前浏览器内存，不会修改你的文件。</p>
+        </div>
+        <button type="button" id="take" class="dui-btn dui-btn--base dui-btn--primary dui-btn--sm">查看接入命令 ↗</button>
+      </div>
+      <div class="lab-task-bar">
+        <div id="task-switch"></div>
+      </div>
+
+      <div id="inspector-workbench" class="workbench">
+        <div class="tools">
+          <div id="slots"></div>
+          <div class="controls">
+            <label>宽度
+              <select id="size" aria-label="预览宽度">
+                <option value="0">自适应</option>
+              </select>
+            </label>
+            <label>字号
+              <select id="lab-font" aria-label="示例字号">
+                <option value="14">14</option>
+                <option value="16">16</option>
+                <option value="18">18</option>
+                <option value="20">20</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="foot">
+          <label>模拟情况
+            <select id="fault">
+              <option value="none">正常回执</option>
+              <option value="lost" selected>写入后丢失回执</option>
+              <option value="offline">读取或保存失败</option>
+              <option value="conflict">提交时来源变化</option>
+            </select>
+          </label>
+          <button type="button" id="reset" class="dui-btn dui-btn--base dui-btn--ghost dui-btn--sm">重置示例</button>
+          <p id="hint" aria-live="polite"></p>
+          <output id="width"></output>
+        </div>
+        <div class="canvas">
+          <div class="window">
+            <div id="sample"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="triage-workbench" class="workbench" hidden>
+        <div class="foot foot--top">
+          <label>模拟情况
+            <select id="triage-fault" aria-label="阅读清单模拟情况">
+              <option value="none">正常保存</option>
+              <option value="write-error">模拟写入失败</option>
+            </select>
+          </label>
+          <button type="button" id="triage-reset" class="dui-btn dui-btn--base dui-btn--ghost dui-btn--sm">重置示例</button>
+          <p id="triage-hint" aria-live="polite">按回车或点击「标为已读」，焦点自动顺移到下一条（不会掉回页面顶部）。</p>
+        </div>
+        <div class="canvas">
+          <div class="window window--rightbar">
+            <div id="triage-stage"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="guide" hidden>
+      <div class="intro">
+        <div>
+          <h1>实测数据与接入指南</h1>
+          <p>写代码的是 AI，检验插件好不好用的是第一次点开想把事办完的普通人。全部数据来自公开文档，零手写假对比。</p>
+        </div>
+      </div>
+
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h2>一、创作者一步用法（无需敲命令）</h2>
+          <p>打开 DeepSeek Harness 新建会话，将顶部「标准模式」切为「创造模式」，复制下方口令连同你的插件想法发给 Agent：</p>
+          <div id="guide-prompt"></div>
+          <p class="guide-note">提示：dsh-ui 为牛村木木山（oxmumu3）维护的 MIT 个人开源项目，与 DeepSeek 官方无隶属关系。</p>
+        </div>
+
+        <div class="guide-card">
+          <h2>二、开发者本地工程与模板生成</h2>
+          <div id="guide-slots"></div>
+          <div id="handoff"></div>
+        </div>
+
+        <div class="guide-card">
+          <h2>三、真实单模型 48 份首稿先导实验（2026-12-17）</h2>
+          <p>配置：<code>gemini-3.8-flash</code>（<code>thinking_level=low</code>，<code>max_output_tokens=8192</code>），独立无状态 HTML 首稿 + 最多 1 轮返修，8 道题覆盖 4 类槽位（每组各 16 份，合计 48 份首稿、43 次返修）。以下数据逐字取自 <code>docs/BENCHMARK-PILOT.md</code>：</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>组别与反馈方式</th>
+                  <th>操作回放</th>
+                  <th>页面扫描</th>
+                  <th>两项均过</th>
+                  <th>通过率</th>
+                  <th>单份均耗</th>
+                  <th>分摊过关耗时 / Token</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>A 组</strong>（基础宿主约束 + 通用失败提示）</td>
+                  <td>9 → 8</td>
+                  <td>4 → 8</td>
+                  <td>3 → 5</td>
+                  <td>31.3%</td>
+                  <td>34.19s / 8,978</td>
+                  <td>109.40s / 28,729</td>
+                </tr>
+                <tr>
+                  <td><strong>D 组</strong>（+ 流程与经验摘录 + 通用失败提示）</td>
+                  <td>9 → 9</td>
+                  <td>3 → 8</td>
+                  <td>1 → 4</td>
+                  <td>25.0%</td>
+                  <td>50.40s / 15,453</td>
+                  <td>201.59s / 61,812</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>E 组</strong>（+ dsh-ui 材料 + 结构化精确诊断）</td>
+                  <td>7 → 12</td>
+                  <td>4 → 14</td>
+                  <td>1 → <strong>11</strong></td>
+                  <td><strong>68.8%</strong></td>
+                  <td>65.30s / 22,355</td>
+                  <td><strong>94.99s / 32,517</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="guide-note"><strong>诚实边界与未通过样本：</strong>E 组剩余 5/16 未过分别为：2 份弹窗题 HTML 中途截断（未走到 Escape）、2 份超长路径题未通过（<code>E-3-1</code>、<code>E-3-2</code>）、1 份设置页（<code>E-7-1</code>）消除 300px 下 34px 溢出后深色对比度从 2.14 升至 4.1（仍低于 4.5 阈值）。该实验为单模型独立网页先导测试，不含桌面安装与人工联调时间，无法单独拆分材料与反馈各自的贡献，也不外推至其他模型或外部作者成功率。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>(() => {
   var __defProp = Object.defineProperty;
   var __export = (target, all) => {
     for (var name in all)
@@ -3155,6 +4179,344 @@ ${clean}` : clean;
     };
   }
 
+  // tasks/reading-triage/model.js
+  var sampleItems = Object.freeze([
+    {
+      id: "item-1",
+      title: "01 · Cordis 插槽契约与窄栏滚动边界核对",
+      meta: "架构周报 · 4 分钟"
+    },
+    {
+      id: "item-2",
+      title: "02 · 异步回执丢失时的只读核对与幂等恢复",
+      meta: "工程复盘 · 3 分钟"
+    },
+    {
+      id: "item-3",
+      title: "03 · 宿主语义令牌与明暗主题对比度基线",
+      meta: "设计规范 · 2 分钟"
+    }
+  ]);
+  function resolveBridgeStore(explicitStore) {
+    if (explicitStore) return explicitStore;
+    const g = typeof globalThis !== "undefined" ? globalThis : {};
+    return g.__DSH_PREVIEW_HOST__?.hostStore || g.__DSH_PREVIEW_HOST__?.storage || g.__DSH_PREVIEW_HOST__?.store || g.dshPreviewHost?.hostStore || g.dshPreviewHost?.store || null;
+  }
+  function activeFaultMode(faultFn) {
+    const local = typeof faultFn === "function" ? faultFn() : "none";
+    if (local && local !== "none") return local;
+    const host = typeof globalThis !== "undefined" ? globalThis.__DSH_PREVIEW_HOST__ : null;
+    if (!host) return "none";
+    if (typeof host.getFault === "function") return host.getFault() || "none";
+    return host.fault || "none";
+  }
+  function readingAdapter({
+    store: store2,
+    key = "dsh-ui.reading-triage.v1",
+    fault = () => "none"
+  } = {}) {
+    const filterKey = `${key}.filter`;
+    const memory = /* @__PURE__ */ new Map([
+      [key, JSON.stringify(["item-3"])],
+      [filterKey, "unread"]
+    ]);
+    function readRaw() {
+      const target = resolveBridgeStore(store2);
+      const raw = target ? typeof target.get === "function" ? target.get(key) : typeof target.getItem === "function" ? target.getItem(key) : void 0 : memory.get(key);
+      if (raw === void 0 || raw === null) return ["item-3"];
+      if (Array.isArray(raw)) return [...raw];
+      if (typeof raw === "string") {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        } catch {
+          return ["item-3"];
+        }
+      }
+      if (Array.isArray(raw?.readIds)) return [...raw.readIds];
+      return ["item-3"];
+    }
+    function writeRaw(ids) {
+      if (activeFaultMode(fault) === "write-error") {
+        throw new Error("保存已读状态失败");
+      }
+      const clean = [...new Set(ids.filter((id) => typeof id === "string" && id))];
+      const serialized = JSON.stringify(clean);
+      const target = resolveBridgeStore(store2);
+      if (target) {
+        if (typeof target.set === "function") {
+          target.set(key, serialized);
+        } else if (typeof target.setItem === "function") {
+          target.setItem(key, serialized);
+        }
+        const verified = readRaw();
+        if (!Array.isArray(verified) || verified.length !== clean.length || clean.some((id) => !verified.includes(id))) {
+          throw new Error("未能读回已保存的阅读状态");
+        }
+        return verified;
+      }
+      memory.set(key, serialized);
+      return [...clean];
+    }
+    function readFilter() {
+      const target = resolveBridgeStore(store2);
+      const raw = target ? typeof target.get === "function" ? target.get(filterKey) : typeof target.getItem === "function" ? target.getItem(filterKey) : void 0 : memory.get(filterKey);
+      return raw === "all" ? "all" : "unread";
+    }
+    function writeFilter(nextFilter) {
+      const normalized = nextFilter === "all" ? "all" : "unread";
+      if (activeFaultMode(fault) === "write-error") {
+        throw new Error("保存筛选状态失败");
+      }
+      const target = resolveBridgeStore(store2);
+      if (target) {
+        if (typeof target.set === "function") {
+          target.set(filterKey, normalized);
+        } else if (typeof target.setItem === "function") {
+          target.setItem(filterKey, normalized);
+        }
+        return normalized;
+      }
+      memory.set(filterKey, normalized);
+      return normalized;
+    }
+    return {
+      items: () => sampleItems,
+      readIds: () => readRaw(),
+      saveReadIds: (ids) => writeRaw(ids),
+      readFilter: () => readFilter(),
+      saveFilter: (nextFilter) => writeFilter(nextFilter)
+    };
+  }
+  function createReadingTriage(adapter = readingAdapter()) {
+    const listeners = /* @__PURE__ */ new Set();
+    const items = adapter.items();
+    const validIds = new Set(items.map((item) => item.id));
+    let initialRead = ["item-3"];
+    let initialFilter = "unread";
+    let initialError = "";
+    try {
+      initialRead = (adapter.readIds() || []).filter((id) => validIds.has(id));
+      if (typeof adapter.readFilter === "function") {
+        initialFilter = adapter.readFilter() === "all" ? "all" : "unread";
+      }
+    } catch {
+      initialError = "读取阅读记录失败，当前显示默认列表。";
+    }
+    let state = Object.freeze({
+      filter: initialFilter,
+      items,
+      readIds: Object.freeze([...new Set(initialRead)]),
+      lastActionReadCount: Math.max(0, initialRead.filter((id) => id !== "item-3").length),
+      error: initialError
+    });
+    function publish(patch) {
+      state = Object.freeze({ ...state, ...patch });
+      for (const fn of listeners) fn(state);
+    }
+    return {
+      get: () => state,
+      subscribe(fn) {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+      setFilter(filter) {
+        if (filter !== "unread" && filter !== "all") return;
+        try {
+          if (typeof adapter.saveFilter === "function") adapter.saveFilter(filter);
+        } catch {
+        }
+        publish({ filter, error: "" });
+      },
+      markRead(id) {
+        if (!validIds.has(id) || state.readIds.includes(id)) return true;
+        const next = [...state.readIds, id];
+        try {
+          const verified = adapter.saveReadIds(next).filter((x) => validIds.has(x));
+          publish({
+            readIds: Object.freeze([...new Set(verified)]),
+            lastActionReadCount: verified.filter((x) => x !== "item-3").length,
+            error: ""
+          });
+          return true;
+        } catch {
+          publish({ error: "保存失败，仍保留在待读清单。" });
+          return false;
+        }
+      },
+      markUnread(id) {
+        if (!validIds.has(id) || !state.readIds.includes(id)) return true;
+        const next = state.readIds.filter((x) => x !== id);
+        try {
+          const verified = adapter.saveReadIds(next).filter((x) => validIds.has(x));
+          publish({
+            readIds: Object.freeze([...new Set(verified)]),
+            lastActionReadCount: verified.filter((x) => x !== "item-3").length,
+            error: ""
+          });
+          return true;
+        } catch {
+          publish({ error: "保存失败，仍保留原状态。" });
+          return false;
+        }
+      },
+      visibleItems() {
+        return state.filter === "unread" ? state.items.filter((item) => !state.readIds.includes(item.id)) : state.items;
+      }
+    };
+  }
+
+  // tasks/reading-triage/view.js
+  function mountReadingTriage(root, store2) {
+    const { el: el3 } = dom_exports;
+    const focusManager = typeof createCollectionFocus === "function" ? createCollectionFocus({
+      getVisibleIds: () => store2.visibleItems().map((item) => item.id),
+      itemSelector: (id) => `[data-mark-read="${id}"], [data-toggle-read="${id}"]`,
+      emptyFallbackSelector: "[data-empty-reset]"
+    }) : null;
+    function focusAfterTransition(exitedId, prevVisibleIds) {
+      const nextVisible = store2.visibleItems().map((item) => item.id);
+      if (nextVisible.includes(exitedId)) {
+        const sameBtn = root.querySelector(
+          `[data-mark-read="${exitedId}"], [data-toggle-read="${exitedId}"]`
+        );
+        sameBtn?.focus({ preventScroll: true });
+        return;
+      }
+      if (nextVisible.length > 0) {
+        const prevIdx = Math.max(0, prevVisibleIds.indexOf(exitedId));
+        const nextId = nextVisible[Math.min(prevIdx, nextVisible.length - 1)];
+        const nextBtn = root.querySelector(
+          `[data-mark-read="${nextId}"], [data-toggle-read="${nextId}"]`
+        );
+        nextBtn?.focus({ preventScroll: true });
+        return;
+      }
+      const emptyReset = root.querySelector("[data-empty-reset]");
+      if (emptyReset) {
+        emptyReset.focus({ preventScroll: true });
+        return;
+      }
+      root.querySelector('[role="radio"][aria-checked="true"]')?.focus({ preventScroll: true });
+    }
+    async function handleToggle(item, isRead) {
+      const prevVisibleIds = store2.visibleItems().map((x) => x.id);
+      const mutate = () => isRead ? store2.markUnread(item.id) : store2.markRead(item.id);
+      if (focusManager && typeof focusManager.actAndAdvance === "function") {
+        await focusManager.actAndAdvance(item.id, mutate, root);
+      } else {
+        mutate();
+      }
+      if (!document.activeElement || document.activeElement === document.body || !root.contains(document.activeElement)) {
+        focusAfterTransition(item.id, prevVisibleIds);
+      }
+    }
+    function render() {
+      const state = store2.get();
+      const unreadCount = state.items.filter((item) => !state.readIds.includes(item.id)).length;
+      const readCount = state.readIds.length;
+      const visible = store2.visibleItems();
+      const filterBar = createSegmentedControl({
+        ariaLabel: "阅读筛选",
+        value: state.filter,
+        options: [
+          { value: "unread", label: `待读 (${unreadCount})` },
+          { value: "all", label: `全部 (${state.items.length})` }
+        ],
+        onChange: (next) => {
+          store2.setFilter(next);
+          const activeRadio = [...root.querySelectorAll('[role="radio"]')].find(
+            (node2) => node2.getAttribute("aria-checked") === "true"
+          );
+          activeRadio?.focus({ preventScroll: true });
+        }
+      });
+      const statusText = state.lastActionReadCount > 0 || state.filter === "all" ? `已读 ${readCount} 篇 · 待读 ${unreadCount} 篇` : `待读 ${unreadCount} 篇`;
+      const statusNode = el3(
+        "p",
+        {
+          className: "dui-triage-status",
+          role: "status",
+          "data-triage-status": state.filter
+        },
+        statusText
+      );
+      const errorNode = state.error ? el3(
+        "div",
+        {
+          className: "dui-triage-error",
+          role: "alert",
+          "data-triage-error": "true"
+        },
+        state.error
+      ) : null;
+      let bodyNode;
+      if (visible.length === 0) {
+        const empty = createEmptyState({
+          title: "待读已清空",
+          description: "本次待读条目均已处理，可切回全部列表核对或撤回。",
+          actionLabel: "查看全部",
+          onAction: () => {
+            store2.setFilter("all");
+            root.querySelector("[data-toggle-read]")?.focus({ preventScroll: true });
+          }
+        });
+        const resetBtn = empty.querySelector("button");
+        if (resetBtn) resetBtn.setAttribute("data-empty-reset", "true");
+        bodyNode = empty;
+      } else {
+        const rows = visible.map((item) => {
+          const isRead = state.readIds.includes(item.id);
+          const actionBtn = isRead ? createButton({
+            label: "改为待读",
+            size: "sm",
+            variant: "ghost",
+            onClick: () => handleToggle(item, true)
+          }) : createButton({
+            label: "标为已读",
+            size: "sm",
+            onClick: () => handleToggle(item, false)
+          });
+          actionBtn.setAttribute(isRead ? "data-toggle-read" : "data-mark-read", item.id);
+          actionBtn.setAttribute(
+            "aria-label",
+            `${isRead ? "改为待读" : "标为已读"}：${item.title}`
+          );
+          const trailing = isRead ? el3("span", { className: "dui-triage-actions" }, [
+            createStatusIndicator({ state: "done", label: "已读" }),
+            actionBtn
+          ]) : actionBtn;
+          const row = createListRow({
+            title: item.title,
+            subtitle: item.meta,
+            action: trailing
+          });
+          row.setAttribute("data-reading-item", item.id);
+          row.setAttribute("data-read-state", isRead ? "read" : "unread");
+          return row;
+        });
+        bodyNode = createList({ children: rows });
+      }
+      root.replaceChildren(
+        el3("section", { className: "dui-triage", "aria-label": "阅读分拣清单" }, [
+          el3("header", { className: "dui-triage-head" }, [
+            el3("h2", { className: "dui-triage-title" }, "阅读清单"),
+            statusNode
+          ]),
+          filterBar,
+          errorNode,
+          bodyNode
+        ])
+      );
+    }
+    const unsubscribe2 = store2.subscribe(render);
+    render();
+    return () => {
+      unsubscribe2();
+      root.replaceChildren();
+    };
+  }
+
   // registry.json
   var registry_default = {
     name: "@oxmumu3/dsh-ui",
@@ -4167,32 +5529,726 @@ export function mountInspector(root,store,slot='main') {
   var $ = (selector) => document.querySelector(selector);
   var { el: el2 } = dom_exports;
   var cfg = registry_default.tasks[0];
+  var isFixture = new URLSearchParams(location.search).has("fixture");
+  var CREATOR_PROMPT = "写这个插件界面时，请直接用 npm 官方源的 @oxmumu3/dsh-ui@latest：先按我的需求做写前减法，取用里面的官方同款零件和流程原语，写完跑通 dsh-ui 自动体检和全流程验收再交给我。";
+  var LAYER_META = {
+    all: { label: "全部" },
+    shell: { label: "布局壳层" },
+    controls: { label: "交互控件" },
+    surfaces: { label: "信息表面" },
+    "ai-workbench": { label: "AI 工作台" },
+    journey: { label: "2.7 流程原语" }
+  };
+  var PRIMITIVE_DESC = {
+    "panel-shell": "根弹性容器、独立滚动口与容器查询宿主（支持分屏与窄栏）。",
+    topbar: "单行顶部栏，自动预留宿主折叠侧栏窗口按钮避让净空。",
+    section: "直接语义 H2 标题区块与细线分隔符（无多余眉标）。",
+    colophon: "克制的插件版本号与开源仓库页脚说明。",
+    button: "两级主次按钮、图标圆钮与禁用/加载锁定态。",
+    "segmented-control": "互斥分段筛选器，支持方向键移动与焦点同步。",
+    tabs: "ARIA 标签页，支持 Left/Right/Home/End 键盘切换。",
+    switch: '标准开关（role="switch"），支持失败回滚 setChecked。',
+    input: "带标签输入框、多行文本框与可清空搜索框（清空后焦点回归）。",
+    "settings-row": "设置行控件，<420px 窄栏自动纵向堆叠。",
+    card: "纯平单层卡片表面，避免多层边框套娃。",
+    "list-row": "可扫描列表行，行点击与行尾动作独立隔离不误触。",
+    "status-indicator": "5 态圆点与强制文字标签（仅 running 允许脉动）。",
+    dialog: "原生顶层 <dialog>，支持 Esc、背景点击守卫与焦点恢复。",
+    feedback: "空状态、轻提示 Toast 与骨架屏反馈原语。",
+    "action-card": "对话尾端决策卡，展示真实范围并在决策后收起按钮。",
+    "execution-trace": "可折叠的 Agent 与工具调用执行轨迹链。",
+    "approval-banner": "显式范围与可逆性确认横幅，防止无边界误操作。",
+    "code-snippet": "等宽代码块、一键复制（含拒绝兜底）与键值掩码展示。",
+    tooltip: "语义配色悬停/聚焦提示与快捷键键帽 Kbd。",
+    "revision-controller": "单对象递增版本与取消围栏：原地改稿后丢弃迟到的旧版本回执。",
+    "transaction-gate": "五态事务与失联核对门禁：丢回执时锁定写入，只允许只读核对。",
+    "collection-focus": "列表项移除前捕获索引：标为已读后焦点自动顺移到下一项或空态按钮。",
+    "draft-store": "已提交版与草稿隔离：清空失败草稿不误撤上一版，回退自动清除旧授权。",
+    "session-handoff": "宿主会话草稿交接与双通道错误隔离：保护既有草稿，轮询不擦除写报错。"
+  };
+  var SLOT_LABELS = ["主面板", "右侧栏", "行动卡", "设置"];
+  var activePanel = "gallery";
+  var activeLayer = "all";
+  var activeTask = "inspector";
   var slot = "main";
   var store;
   var cleanup;
   var unsubscribe;
-  var labels = ["主面板", "右侧栏", "行动卡", "设置"];
+  var triageCleanup;
   $("#version").textContent = "v" + registry_default.version;
+  $("#hero-prompt-text").textContent = CREATOR_PROMPT;
+  function setFontSize(px) {
+    const val = String(px || 14);
+    if ($("#font").value !== val) $("#font").value = val;
+    if ($("#lab-font").value !== val) $("#lab-font").value = val;
+    document.documentElement.style.setProperty("--dsh-content-font-size", val + "px");
+    $("#sample").style.setProperty("--dsh-content-font-size", val + "px");
+    $("#triage-stage").style.setProperty("--dsh-content-font-size", val + "px");
+  }
+  $("#font").onchange = () => setFontSize($("#font").value);
+  $("#lab-font").onchange = () => setFontSize($("#lab-font").value);
+  function applyTheme() {
+    const name = $("#theme").value;
+    const isDark = /dark/i.test(name);
+    document.body.dataset.theme = isDark ? "dark" : "light";
+    document.body.toggleAttribute("data-ds-dark-theme", isDark);
+    const skin = name.startsWith("paper") ? "paper" : "native";
+    document.querySelectorAll(".dui-root").forEach((node2) => {
+      node2.setAttribute("data-dui-skin", skin);
+    });
+  }
+  $("#theme").onchange = applyTheme;
+  async function copyPrompt(btn, statusNode) {
+    const orig = btn.textContent;
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+        throw new Error("unavailable");
+      }
+      await navigator.clipboard.writeText(CREATOR_PROMPT);
+      btn.textContent = "已复制口令";
+      if (statusNode) statusNode.textContent = "已复制，直接贴到 DeepSeek Harness 创造模式即可。";
+      setTimeout(() => {
+        btn.textContent = orig;
+      }, 1800);
+    } catch {
+      btn.textContent = "请手动复制";
+      if (statusNode) statusNode.textContent = "当前环境未授予剪贴板权限，请选中上方口令手动复制。";
+      const range = document.createRange();
+      const target = $("#hero-prompt-text");
+      if (target) {
+        range.selectNodeContents(target);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      }
+    }
+  }
+  $("#copy-prompt").onclick = () => copyPrompt($("#copy-prompt"), $("#hero-copy-status"));
+  $("#hero-copy-btn").onclick = () => copyPrompt($("#hero-copy-btn"), $("#hero-copy-status"));
+  var snippet = (code, language = "Shell") => createCodeSnippet({ code, language });
+  function createLiveDemo(spec) {
+    const wrap = el2("div", { className: "comp-stage-inner" });
+    const msg = el2("p", { className: "demo-status", role: "status" });
+    const say = (text, tone = "") => () => {
+      msg.textContent = text;
+      msg.className = "demo-status" + (tone ? " demo-status--" + tone : "");
+    };
+    const btn = (label, fn, opts = {}) => createButton({ label, size: "sm", onClick: fn, ...opts });
+    const renderCardNodes = (nodes) => {
+      wrap.replaceChildren(...[nodes].flat().filter(Boolean), msg);
+      applyTheme();
+    };
+    if (spec.id === "action-card") {
+      const reset2 = () => {
+        msg.textContent = "";
+        renderCardNodes(
+          createActionCard({
+            title: "检查保存目录",
+            scope: "只读检查示例工作区，不写入文件。",
+            confirmLabel: "开始",
+            onConfirm: () => {
+              renderCardNodes([
+                createActionCard({ title: "检查保存目录", decision: "示例检查完成" }),
+                btn("重置示例", reset2)
+              ]);
+              say("决策后已收起确认按钮，避免重复执行。", "ok")();
+              wrap.querySelector("button")?.focus();
+            },
+            onDismiss: () => {
+              renderCardNodes([
+                createActionCard({ title: "检查保存目录", decision: "已跳过" }),
+                btn("重置示例", reset2)
+              ]);
+              say("已跳过本次操作。")();
+              wrap.querySelector("button")?.focus();
+            }
+          })
+        );
+      };
+      reset2();
+      return wrap;
+    }
+    if (spec.id === "approval-banner") {
+      const reset2 = () => {
+        msg.textContent = "";
+        renderCardNodes(
+          createApprovalBanner({
+            scope: "workspace.rules.json",
+            onApprove: () => {
+              renderCardNodes([
+                createCard({
+                  title: "workspace.rules.json",
+                  body: el2("div", {}, [createStatusIndicator({ state: "done", label: "已确认示例授权" })])
+                }),
+                btn("重置示例", reset2)
+              ]);
+              say("已确认示例授权 · 可重置再次体验。", "ok")();
+              wrap.querySelector("button")?.focus();
+            },
+            onDeny: () => {
+              renderCardNodes([
+                createCard({
+                  title: "workspace.rules.json",
+                  body: el2("div", {}, [createStatusIndicator({ state: "wait", label: "已拒绝示例授权" })])
+                }),
+                btn("重置示例", reset2)
+              ]);
+              say("已拒绝示例授权 · 可重置再次体验。", "warn")();
+              wrap.querySelector("button")?.focus();
+            }
+          })
+        );
+      };
+      reset2();
+      return wrap;
+    }
+    if (spec.id === "dialog") {
+      const dlg = createDialog({
+        title: "检查详情",
+        body: "快照保存目录存在规则冲突。按 Escape 或点遮罩关闭后，焦点会回到触发按钮。"
+      });
+      renderCardNodes([btn("查看详情", (e) => dlg.openModal(e.currentTarget)), dlg]);
+      return wrap;
+    }
+    if (spec.id === "code-snippet") {
+      renderCardNodes(snippet("npx --no-install dsh-ui list"));
+      return wrap;
+    }
+    if (spec.id === "revision-controller") {
+      const ctrl = createRevisionController({
+        objectId: "plan-draft",
+        initial: "导出格式：Markdown（v1）"
+      });
+      let heldTicket = null;
+      let lastEvent = "先点「发出 v1 请求」模拟慢网络请求在途。";
+      let lastTone = "";
+      const draw = () => {
+        const s = ctrl.get();
+        const statusBadge = createStatusIndicator({
+          state: s.status === "running" ? "running" : s.status === "stopped" ? "wait" : "idle",
+          label: s.status === "running" ? "请求在途" : s.status === "stopped" ? "已停止" : "空闲"
+        });
+        const box = el2("div", { className: "journey-box" }, [
+          el2("div", { className: "journey-meta" }, [
+            el2("span", {}, ["当前版本：", el2("strong", {}, "v" + s.rev), " · epoch ", el2("strong", {}, String(s.epoch))]),
+            statusBadge
+          ]),
+          el2("div", { className: "journey-kv" }, [
+            el2("span", {}, s.value)
+          ]),
+          el2("div", { className: "demo-inline-row" }, [
+            btn("发出 v1 请求", () => {
+              heldTicket = ctrl.begin();
+              lastEvent = "已发出 v" + heldTicket.rev + " 请求（挂起未返回）。现在可点击「原地改到 v2」或「停止」。";
+              lastTone = "";
+              draw();
+            }, { disabled: Boolean(heldTicket && ctrl.isCurrent(heldTicket)) }),
+            btn("原地改到 v2", () => {
+              ctrl.amend((prev) => prev.includes("v1") ? "导出格式：JSON（已改稿）" : "导出格式：CSV（已继续改稿）");
+              lastEvent = "已升至 v" + ctrl.get().rev + " 并取消在途旧请求。点「放行迟到 v1 回执」验证拦截。";
+              lastTone = "ok";
+              draw();
+            }),
+            btn("放行迟到回执", () => {
+              if (!heldTicket) {
+                lastEvent = "当前没有挂起的旧请求，请先点「发出 v1 请求」。";
+                lastTone = "warn";
+                draw();
+                return;
+              }
+              const ticket = heldTicket;
+              heldTicket = null;
+              const res = ctrl.guard(ticket, () => "旧请求尝试覆盖为：过期结果");
+              lastEvent = res.stale ? "已拦截并丢弃迟到的 v" + ticket.rev + " 回执（accepted: false, stale: true），当前新版本未受影响。" : "当前版本匹配，回执已采纳（accepted: true）。";
+              lastTone = res.stale ? "ok" : "";
+              draw();
+            }, { disabled: !heldTicket }),
+            btn("停止", () => {
+              ctrl.stop();
+              lastEvent = "已发送停止信号并递增围栏 epoch，晚到响应无法改写状态。";
+              lastTone = "warn";
+              draw();
+            })
+          ]),
+          el2("div", { className: "journey-note" + (lastTone ? " journey-note--" + lastTone : "") }, lastEvent)
+        ]);
+        wrap.replaceChildren(box, msg);
+        applyTheme();
+      };
+      draw();
+      return wrap;
+    }
+    if (spec.id === "transaction-gate") {
+      let writes = 0;
+      let lookups = 0;
+      let receiptBook = /* @__PURE__ */ new Map();
+      const gate = createTransactionGate({
+        uid: () => "op-" + String(writes + 1).padStart(2, "0"),
+        execute: async (opId) => {
+          writes += 1;
+          receiptBook.set(opId, { ok: true, opId, rev: 1 });
+          const err = new Error("网络中断，未收到回执");
+          err.effect = "unknown";
+          throw err;
+        },
+        lookup: async (opId) => {
+          lookups += 1;
+          const found = receiptBook.get(opId);
+          return found || { status: "not_found", effect: "none" };
+        },
+        verifyReceipt: (res, ctx) => Boolean(res && res.ok === true && res.opId === ctx.opId && res.rev === ctx.rev)
+      });
+      let note = "点击提交模拟「写入已到达后端，但回执丢失」，观察防重锁。";
+      let noteTone = "";
+      const draw = () => {
+        const s = gate.get();
+        const mapState = {
+          idle: { st: "idle", label: "空闲" },
+          running: { st: "running", label: "提交中" },
+          unknown: { st: "wait", label: "待核对（写入已锁定）" },
+          confirmed: { st: "done", label: "已核对生效" },
+          failed: { st: "error", label: "未生效" }
+        }[s.phase] || { st: "idle", label: s.phase };
+        const box = el2("div", { className: "journey-box" }, [
+          el2("div", { className: "journey-meta" }, [
+            createStatusIndicator({ state: mapState.st, label: mapState.label }),
+            el2("span", {}, ["写入 ", el2("strong", {}, String(writes)), " 次 · 只读核对 ", el2("strong", {}, String(lookups)), " 次"])
+          ]),
+          el2("div", { className: "demo-inline-row" }, [
+            btn(s.phase === "unknown" ? "尝试重复提交（已锁）" : "提交（模拟丢回执）", async () => {
+              const res = await gate.submit({ action: "sync" }, { rev: 1 });
+              if (res.skipped) {
+                note = '被单飞门禁拦截（skipped: true, reason: "' + res.reason + '"），写入次数仍为 ' + writes + " 次。";
+                noteTone = "ok";
+              } else if (res.state.phase === "unknown") {
+                note = "回执丢失（" + res.state.opId + "），进入 unknown 冻结态。请先点「只读核对结果」。";
+                noteTone = "warn";
+              }
+              draw();
+            }, { variant: s.phase === "confirmed" ? "ghost" : "primary", disabled: s.phase === "confirmed" }),
+            btn("只读核对结果", async () => {
+              await gate.reconcile();
+              note = "已通过 lookup(" + (s.opId || "-") + ") 确认生效，总写入严格为 " + writes + " 次。";
+              noteTone = "ok";
+              draw();
+            }, { disabled: s.phase !== "unknown" }),
+            btn("重置", () => {
+              writes = 0;
+              lookups = 0;
+              receiptBook = /* @__PURE__ */ new Map();
+              gate.reset({ force: true });
+              note = "已重置，可再次测试丢回执与防重发。";
+              noteTone = "";
+              draw();
+            })
+          ]),
+          el2("div", { className: "journey-note" + (noteTone ? " journey-note--" + noteTone : "") }, note)
+        ]);
+        wrap.replaceChildren(box, msg);
+        applyTheme();
+      };
+      draw();
+      return wrap;
+    }
+    if (spec.id === "collection-focus") {
+      const allItems = [
+        { id: "c1", label: "01 · 窄栏滚动边界核对" },
+        { id: "c2", label: "02 · 丢失回执只读恢复" },
+        { id: "c3", label: "03 · 暗色对比度基线" }
+      ];
+      let unread = allItems.map((x) => x.id);
+      let lastFocusLabel = "尚未操作";
+      const focusCtl = createCollectionFocus({
+        getVisibleIds: () => unread,
+        itemSelector: (id) => `[data-demo-read="${id}"]`,
+        emptyFallbackSelector: "[data-demo-empty-reset]"
+      });
+      const box = el2("div", { className: "journey-box" });
+      const draw = () => {
+        const visible = allItems.filter((x) => unread.includes(x.id));
+        const rows = visible.length ? createList({
+          children: visible.map((item) => {
+            const markBtn = btn("标为已读", () => {
+              focusCtl.actAndAdvance(
+                item.id,
+                () => {
+                  unread = unread.filter((id) => id !== item.id);
+                  draw();
+                },
+                box
+              ).then(({ focused }) => {
+                lastFocusLabel = focused ? focused.getAttribute("aria-label") || focused.textContent || focused.tagName : "none";
+                const readout = box.querySelector("[data-focus-readout]");
+                if (readout) readout.textContent = "当前真实焦点：" + lastFocusLabel;
+              });
+            });
+            markBtn.setAttribute("data-demo-read", item.id);
+            markBtn.setAttribute("aria-label", "标为已读：" + item.label);
+            return createListRow({ title: item.label, action: markBtn });
+          })
+        }) : el2("div", { className: "journey-note journey-note--ok" }, [
+          "待读已清空。",
+          (() => {
+            const resetBtn = btn("恢复列表", () => {
+              unread = allItems.map((x) => x.id);
+              lastFocusLabel = "01 · 窄栏滚动边界核对";
+              draw();
+              box.querySelector('[data-demo-read="c1"]')?.focus({ preventScroll: true });
+            });
+            resetBtn.setAttribute("data-demo-empty-reset", "true");
+            resetBtn.style.marginInlineStart = "8px";
+            return resetBtn;
+          })()
+        ]);
+        box.replaceChildren(
+          el2("div", { className: "journey-meta" }, [
+            el2("span", {}, ["剩余未读：", el2("strong", {}, String(visible.length))]),
+            el2("span", { "data-focus-readout": "true" }, "当前真实焦点：" + lastFocusLabel)
+          ]),
+          rows
+        );
+        applyTheme();
+      };
+      draw();
+      wrap.replaceChildren(box, msg);
+      return wrap;
+    }
+    if (spec.id === "draft-store") {
+      let persisted = "默认方案（v1）";
+      const dStore = createDraftStore({
+        initial: persisted,
+        mode: "staged",
+        read: async () => persisted,
+        write: async (val) => {
+          persisted = val;
+        }
+      });
+      let note = "可先「提交 v2」，再点「批准当前版」，体会清空草稿与回退已提交版的边界。";
+      let noteTone = "";
+      const draw = () => {
+        const s = dStore.get();
+        const input = createInput({
+          id: "gallery-draft-input",
+          ariaLabel: "草稿内容",
+          value: s.draft || "",
+          onChange: (val) => {
+            dStore.edit(val);
+            const dirtyTag = wrap.querySelector("[data-draft-dirty]");
+            if (dirtyTag) dirtyTag.textContent = dStore.get().isDirty ? "有未提交草稿" : "与已提交一致";
+          }
+        });
+        const box = el2("div", { className: "journey-box" }, [
+          el2("div", { className: "journey-meta" }, [
+            el2("span", {}, ["已提交 v", el2("strong", {}, String(s.rev)), " · 授权版：", el2("strong", {}, s.approvedRev ? "v" + s.approvedRev : "未授权")]),
+            el2("span", { "data-draft-dirty": "true" }, s.isDirty ? "有未提交草稿" : "与已提交一致")
+          ]),
+          el2("div", { className: "journey-kv" }, [
+            el2("span", {}, ["已生效内容：", el2("code", {}, String(s.committed))])
+          ]),
+          el2("div", { className: "journey-input-row" }, [
+            el2("label", { for: "gallery-draft-input" }, "编辑新草稿"),
+            input
+          ]),
+          el2("div", { className: "demo-inline-row" }, [
+            btn("提交草稿", async () => {
+              const res = await dStore.commit();
+              note = res.ok ? "已保存并读回核实（v" + dStore.get().rev + "），旧执行授权已自动清空。" : "保存失败：" + res.error;
+              noteTone = res.ok ? "ok" : "danger";
+              draw();
+            }, { variant: "primary" }),
+            btn("批准当前版", () => {
+              dStore.approve();
+              note = dStore.get().approvedRev ? "已批准 v" + dStore.get().approvedRev + " 执行许可。" : "存在未提交草稿时拒绝批准，请先提交或清空草稿。";
+              noteTone = dStore.get().approvedRev ? "ok" : "warn";
+              draw();
+            }),
+            btn("清空草稿", () => {
+              dStore.discardDraft();
+              note = "仅清空未提交草稿，已生效 v" + dStore.get().rev + " 未被撤回。";
+              noteTone = "ok";
+              draw();
+            }),
+            btn("回退已提交版", async () => {
+              const res = await dStore.rollbackCommitted();
+              note = res.ok ? "已回退至历史内容，且旧执行授权已清零（approvedRev: null）。" : "尚无历史版本可回退，请先修改并提交一次。";
+              noteTone = res.ok ? "warn" : "";
+              draw();
+            }, { disabled: s.history.length === 0 })
+          ]),
+          el2("div", { className: "journey-note" + (noteTone ? " journey-note--" + noteTone : "") }, note)
+        ]);
+        wrap.replaceChildren(box, msg);
+        applyTheme();
+      };
+      draw();
+      return wrap;
+    }
+    if (spec.id === "session-handoff") {
+      let hostDraft = "我刚写到一半的提问……";
+      const handoff = createSessionHandoff({
+        readSessionDraft: async () => hostDraft,
+        prefillSession: async ({ text }) => {
+          hostDraft = text;
+        }
+      });
+      let note = "模拟宿主输入框已有未发文本；预填不会覆盖对方输入，且后台轮询不会擦除写报错。";
+      let noteTone = "";
+      const draw = () => {
+        const s = handoff.get();
+        const box = el2("div", { className: "journey-box" }, [
+          el2("div", { className: "journey-kv" }, [
+            el2("span", {}, ["宿主现有草稿：", el2("code", {}, hostDraft || "（空）")]),
+            el2("span", {}, [
+              "交接状态：",
+              el2("code", {}, s.phase),
+              " · 后台轮询：",
+              el2("code", {}, s.readStatus + (s.lastSyncedAt ? " @ " + new Date(s.lastSyncedAt).toLocaleTimeString("zh-CN", { hour12: false }) : ""))
+            ])
+          ]),
+          s.mutationError ? el2("div", { className: "journey-note journey-note--danger", role: "alert" }, "写通道报错（独立保留）：" + s.mutationError) : null,
+          el2("div", { className: "demo-inline-row" }, [
+            btn("预填草稿（保护已有输入）", async () => {
+              const res = await handoff.handoff({ sessionId: "main-1", text: "来自插件的摘要草稿", policy: "protect" });
+              if (res.blocked) {
+                note = "检测到宿主已有草稿，已拦下覆盖（blocked-existing-draft）。";
+                noteTone = "warn";
+              } else if (res.ok) {
+                note = "已填入待发送（submitted: false），绝不谎报「已执行」。";
+                noteTone = "ok";
+              }
+              draw();
+            }, { variant: "primary" }),
+            btn("模拟写失败", () => {
+              handoff.setMutationError("上次发送失败：通道暂不可达");
+              note = "现在点「触发后台轮询」，观察上面的红色报错不会被轮询成功抹掉。";
+              noteTone = "";
+              draw();
+            }),
+            btn("触发后台轮询", () => {
+              handoff.recordPoll({ ok: true });
+              note = s.mutationError ? "轮询成功已更新时间，但写通道报错依然独立保留！" : "后台轮询正常更新读状态。";
+              noteTone = "ok";
+              draw();
+            }),
+            btn("清空宿主草稿", () => {
+              hostDraft = "";
+              handoff.clearMutationError();
+              note = "已清空宿主草稿，现在再点预填可进入 prefilled-awaiting-send。";
+              noteTone = "";
+              draw();
+            })
+          ]),
+          el2("div", { className: "journey-note" + (noteTone ? " journey-note--" + noteTone : "") }, note)
+        ]);
+        wrap.replaceChildren(box, msg);
+        applyTheme();
+      };
+      draw();
+      return wrap;
+    }
+    const staticDemos = {
+      "panel-shell": () => createPanelShell({
+        children: el2("p", { style: "margin:0;padding:8px 0;font-size:13px;color:var(--dui-ink-2)" }, "主内容独立滚动区域，自带 @container 断点。"),
+        topbar: createTopbar({ brand: "检查记录", draggable: false })
+      }),
+      topbar: () => createTopbar({
+        brand: "本地快照",
+        draggable: false,
+        right: btn("检查", say("已触发检查", "ok"))
+      }),
+      section: () => createSection({
+        title: "通知",
+        description: "仅在发现冲突时提示。",
+        children: createSwitch({ ariaLabel: "冲突通知", onChange: (v) => say(v ? "已开启冲突通知" : "已关闭冲突通知")() })
+      }),
+      colophon: () => el2("div", { className: "demo-inline-row", style: "flex-direction:column;align-items:stretch;gap:8px" }, [
+        el2("p", { className: "demo-status", style: "padding:0 2px" }, "插件主面板底部信息区："),
+        createColophon({ name: "dsh-ui", version: registry_default.version })
+      ]),
+      button: () => el2("div", { className: "demo-inline-row" }, [
+        btn("主要动作", say("点击了主要按钮", "ok"), { variant: "primary" }),
+        btn("次要动作", say("点击了次要按钮")),
+        btn("轻量按钮", say("点击了轻量按钮"), { variant: "ghost" }),
+        btn("已锁定", () => {
+        }, { disabled: true })
+      ]),
+      "segmented-control": () => createSegmentedControl({
+        options: ["全部", "异常", "已完成"].map((value) => ({ value, label: value })),
+        value: "全部",
+        ariaLabel: "示例筛选分段",
+        onChange: (v) => say("当前筛选：" + v)()
+      }),
+      tabs: () => createTabs({
+        items: ["概览", "记录", "权限"].map((id) => ({ id, label: id })),
+        activeId: "概览",
+        ariaLabel: "示例标签页",
+        onChange: (id) => say("切换到标签：" + id)()
+      }),
+      switch: () => el2("div", { className: "demo-inline-row" }, [
+        createSwitch({ ariaLabel: "自动检查开关", onChange: (v) => say(v ? "自动检查：已开启" : "自动检查：已关闭")() }),
+        el2("span", { className: "demo-status" }, "点击或按空格切换")
+      ]),
+      input: () => createSearchField({
+        label: "搜索规则",
+        id: "gallery-search-field",
+        placeholder: "输入关键字…",
+        onChange: (q) => say(q ? "正在筛选：" + q : "显示全部规则")()
+      }),
+      "settings-row": () => createSettingsRow({
+        title: "仅显示异常",
+        description: "窄于 420px 自动改为上下堆叠。",
+        control: createSwitch({ ariaLabel: "示例仅显示异常", onChange: (v) => say(v ? "已设为仅显示异常" : "已恢复显示全部")() })
+      }),
+      card: () => createCard({ title: "工作区概览", body: "3 条规则 · 1 处冲突 · 最后检查 刚刚" }),
+      "list-row": () => createList({
+        children: [
+          createListRow({
+            title: "快照保存目录",
+            meta: "今天",
+            onClick: say("打开整行：快照保存目录"),
+            action: btn("移除", say("仅触发行尾动作：移除（未误触整行）", "warn"))
+          }),
+          createListRow({
+            title: "文件命名格式",
+            meta: "昨天",
+            onClick: say("打开整行：文件命名格式")
+          })
+        ]
+      }),
+      "status-indicator": () => el2(
+        "div",
+        { className: "demo-inline-row" },
+        ["running", "wait", "error", "done", "idle"].map((state) => createStatusIndicator({ state }))
+      ),
+      feedback: () => createEmptyState({
+        title: "未找到异常",
+        description: "请尝试调整筛选条件。",
+        actionLabel: "查看全部",
+        onAction: say("已重置为全部 3 条记录", "ok")
+      }),
+      "execution-trace": () => createExecutionTrace({
+        steps: [
+          { title: "读取规则快照", state: "done", stateLabel: "完成", detail: "workspace/snapshots" },
+          { title: "核对冲突目标", state: "running", stateLabel: "执行中", detail: "等待只读校验回执" }
+        ]
+      }),
+      tooltip: () => el2("div", { className: "demo-inline-row" }, [
+        createTooltip({ target: createKbd("⌘ K"), text: "打开快速搜索" }),
+        el2("span", { className: "demo-status" }, "悬停或聚焦查看提示")
+      ])
+    };
+    renderCardNodes((staticDemos[spec.id] || (() => createCard({ title: spec.title, body: spec.role })))());
+    return wrap;
+  }
+  function buildGallery() {
+    const grid = $("#gallery-grid");
+    const filterHost = $("#layer-filters");
+    const counts = { all: registry_default.primitives.length };
+    for (const p of registry_default.primitives) counts[p.layer] = (counts[p.layer] || 0) + 1;
+    for (const [key, meta] of Object.entries(LAYER_META)) {
+      if (!counts[key]) continue;
+      const chip = el2(
+        "button",
+        {
+          type: "button",
+          className: "filter-chip",
+          "data-layer-filter": key,
+          "aria-pressed": String(key === activeLayer),
+          onClick: () => {
+            activeLayer = key;
+            filterHost.querySelectorAll("button").forEach((b) => {
+              b.setAttribute("aria-pressed", String(b.dataset.layerFilter === activeLayer));
+            });
+            grid.querySelectorAll("[data-primitive-card]").forEach((card) => {
+              card.hidden = activeLayer !== "all" && card.dataset.layer !== activeLayer;
+            });
+          }
+        },
+        `${meta.label} (${counts[key]})`
+      );
+      filterHost.append(chip);
+    }
+    $("#gallery-width").append(
+      createSegmentedControl({
+        ariaLabel: "组件预览宽度模式",
+        value: "fluid",
+        options: [
+          { value: "fluid", label: "自适应" },
+          { value: "narrow", label: "320px 右栏窄屏" }
+        ],
+        onChange: (val) => {
+          grid.classList.toggle("is-narrow", val === "narrow");
+        }
+      })
+    );
+    const select = $("#primitive");
+    select.add(new Option("全部组件（跳转）", ""));
+    for (const spec of registry_default.primitives) {
+      select.add(new Option(spec.title, spec.id));
+    }
+    select.onchange = () => {
+      const id = select.value;
+      if (!id) return;
+      if (activeLayer !== "all") {
+        filterHost.querySelector('[data-layer-filter="all"]')?.click();
+      }
+      const card = grid.querySelector(`[data-primitive-card="${id}"]`);
+      if (card) {
+        grid.querySelectorAll(".is-highlighted").forEach((n) => n.classList.remove("is-highlighted"));
+        card.classList.add("is-highlighted");
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.querySelector("h2")?.setAttribute("tabindex", "-1");
+        card.querySelector("h2")?.focus({ preventScroll: true });
+        setTimeout(() => card.classList.remove("is-highlighted"), 2200);
+      }
+    };
+    for (const spec of registry_default.primitives) {
+      const isJourney = spec.layer === "journey";
+      const layerLabel = LAYER_META[spec.layer]?.label || spec.layer;
+      const installCmd = `npx --no-install dsh-ui init --flavor dom
+npx --no-install dsh-ui add ${spec.id}`;
+      const card = el2(
+        "article",
+        {
+          className: "comp-card",
+          "data-primitive-card": spec.id,
+          "data-layer": spec.layer
+        },
+        [
+          el2("div", { className: "comp-head" }, [
+            el2("div", { className: "comp-title-row" }, [
+              el2("h2", {}, spec.title),
+              el2("span", { className: "comp-layer-tag" + (isJourney ? " comp-layer-tag--journey" : "") }, layerLabel)
+            ]),
+            el2("p", { className: "comp-desc" }, PRIMITIVE_DESC[spec.id] || spec.role)
+          ]),
+          el2("div", { className: "comp-stage" }, [createLiveDemo(spec)]),
+          el2("details", { className: "comp-code" }, [
+            el2("summary", {}, "查看安装命令与工厂接口"),
+            el2("div", { className: "comp-code-body" }, [
+              snippet(installCmd),
+              el2("p", { className: "comp-factory-meta" }, `Host React: ${spec.factories.react.join(", ")}
+DOM: ${spec.factories.dom.join(", ")}`)
+            ])
+          ])
+        ]
+      );
+      grid.append(card);
+    }
+  }
   var sample2 = $("#sample");
   function resize() {
     const width = Number($("#size").value);
-    $(".window").style.width = (width || 1080) + "px";
+    $("#inspector-workbench .window").style.width = (width || 1080) + "px";
   }
   for (const width of cfg.widths) $("#size").add(new Option(width + " px", width));
   $("#size").onchange = resize;
-  $("#font").onchange = () => sample2.style.setProperty("--dsh-content-font-size", $("#font").value + "px");
   new ResizeObserver(() => {
     $("#width").value = "实际宽度 " + sample2.clientWidth + " px";
   }).observe(sample2);
-  function theme() {
-    const name = $("#theme").value;
-    document.body.dataset.theme = /dark/i.test(name) ? "dark" : "light";
-    document.body.toggleAttribute("data-ds-dark-theme", /dark/i.test(name));
-    document.querySelectorAll(".dui-root").forEach((node2) => node2.setAttribute("data-dui-skin", name.startsWith("paper") ? "paper" : "native"));
-  }
-  $("#theme").onchange = theme;
   function hint() {
-    const { phase } = store.get(), fault = $("#fault").value;
+    const { phase } = store.get();
+    const fault = $("#fault").value;
     const stages = {
       idle: "点「检查规则」找出冲突。",
       checking: "正在读取规则。",
@@ -4216,7 +6272,7 @@ export function mountInspector(root,store,slot='main') {
     cleanup?.();
     cleanup = mountInspector(sample2, store, slot);
     hint();
-    theme();
+    applyTheme();
   }
   function reset(preview) {
     unsubscribe?.();
@@ -4225,158 +6281,131 @@ export function mountInspector(root,store,slot='main') {
     mount();
   }
   $("#reset").onclick = () => reset(false);
-  $("#slots").append(createSegmentedControl({
-    options: registry_default.templates.map((t, i) => ({ value: t.slot, label: labels[i] })),
-    value: slot,
-    ariaLabel: "插件槽位",
-    onChange: (value) => {
-      slot = value;
-      $("#size").value = String({ "sidebar.right.pane.tab": 320, actionCards: 480, "settings.section": 560 }[slot] || 0);
-      resize();
-      mount();
-    }
-  }));
-  reset(true);
-  if (new URLSearchParams(location.search).has("fixture")) {
-    document.body.classList.add("fixture");
+  $("#slots").append(
+    createSegmentedControl({
+      options: registry_default.templates.map((t, i) => ({ value: t.slot, label: SLOT_LABELS[i] })),
+      value: slot,
+      ariaLabel: "插件槽位",
+      onChange: (value) => {
+        slot = value;
+        $("#size").value = String({ "sidebar.right.pane.tab": 320, actionCards: 480, "settings.section": 560 }[slot] || 0);
+        resize();
+        mount();
+      }
+    })
+  );
+  function mountTriage() {
+    triageCleanup?.();
+    const tStore = createReadingTriage(readingAdapter({ fault: () => $("#triage-fault").value }));
+    triageCleanup = mountReadingTriage($("#triage-stage"), tStore);
+    applyTheme();
   }
-  var snippet = (code) => createCodeSnippet({ code, language: "Shell" });
-  function guide() {
-    const template = registry_default.templates.find((t) => t.slot === slot);
-    const name = labels[cfg.slots.indexOf(slot)];
+  $("#triage-reset").onclick = mountTriage;
+  $("#triage-fault").onchange = () => {
+    $("#triage-hint").textContent = $("#triage-fault").value === "write-error" ? "已开启模拟写入失败：点「标为已读」将诚实报错并保留原条目与焦点。" : "按回车或点击「标为已读」，焦点自动顺移到下一条（不会掉回页面顶部）。";
+  };
+  $("#task-switch").append(
+    createSegmentedControl({
+      ariaLabel: "选择参考任务",
+      value: activeTask,
+      options: [
+        { value: "inspector", label: "规则检查与防重发（4 槽位）" },
+        { value: "reading-triage", label: "右栏阅读快筛（2.7 零弹窗）" }
+      ],
+      onChange: (next) => {
+        activeTask = next;
+        $("#inspector-workbench").hidden = activeTask !== "inspector";
+        $("#triage-workbench").hidden = activeTask !== "reading-triage";
+        if (activeTask === "reading-triage" && !triageCleanup) mountTriage();
+      }
+    })
+  );
+  var guideBuilt = false;
+  function buildGuide() {
+    if (!guideBuilt) {
+      guideBuilt = true;
+      $("#guide-prompt").replaceChildren(snippet(CREATOR_PROMPT, "创造模式一句话口令"));
+      $("#guide-slots").append(
+        createSegmentedControl({
+          ariaLabel: "选择模板槽位",
+          value: slot,
+          options: registry_default.templates.map((t, i) => ({ value: t.slot, label: SLOT_LABELS[i] })),
+          onChange: (value) => {
+            slot = value;
+            renderHandoff();
+          }
+        })
+      );
+    }
+    renderHandoff();
+  }
+  function renderHandoff() {
+    const template = registry_default.templates.find((t) => t.slot === slot) || registry_default.templates[0];
+    const name = SLOT_LABELS[cfg.slots.indexOf(slot)] || SLOT_LABELS[0];
     const cli = "npx --no-install dsh-ui";
     const args = " template " + template.id + " ./example";
     const cmd = cli + args;
     const task = slot === "actionCards" ? "验证只记录一次确认，决策后隐藏按钮。" : slot === "settings.section" ? "验证开关与保存结果一致。" : "先筛选异常，模拟写入后丢失回执，核对新目录，确认只提交一次。";
     const files = slot === "actionCards" ? "tasks/inspector/proposal.js" : "tasks/inspector/model.js 和 view.js";
     const notes = "为 DeepSeek Harness 制作" + name + "。在空目录用 dsh-ui " + registry_default.version + " 生成 " + template.id + "。先读生成目录中的 DESIGN.md，用 dsh-ui journey 核对减法契约，编辑 " + files + "，保留宿主 React 和卸载清理。" + task + "审阅本地代码后，在生成目录运行 node prepare.mjs 和 npx --no-install dsh-ui audit case.json --trust。换成真实业务后变更用例并复跑，分别报告本地模拟和真实宿主的验证结果。";
-    const body = $("#handoff");
-    body.replaceChildren(
-      el2("h2", {}, name + " · " + template.id),
-      el2("p", {}, template.summary + "。" + task),
-      el2("h2", {}, "交给创造模式"),
-      createCodeSnippet({ code: notes, language: "任务说明" }),
-      el2("h2", {}, "在自己的项目里生成"),
-      el2("p", {}, "在 npm 项目根目录（Node >= 22.13）运行。离线环境也可将第一行换为 npm install -D ./oxmumu3-dsh-ui-" + registry_default.version + ".tgz。"),
-      snippet("npm install -D @oxmumu3/dsh-ui@" + registry_default.version + "\n" + cli + " --version\n" + cmd + " --dry-run\n" + cmd),
-      el2("details", {}, [el2("summary", {}, "已下载 dsh-ui " + registry_default.version + " 源码"), snippet("node bin/dsh-ui.mjs" + args + " --dry-run\nnode bin/dsh-ui.mjs" + args)]),
-      el2("h2", {}, "验证刚生成的插件"),
-      el2("p", {}, "编辑 example 下的 " + files + "。先审阅本地代码，再在项目根目录构建并验证。预览使用模拟宿主，只测试本目录的 client.js。"),
-      snippet("npm install -D esbuild@0.28.2 react@19.3.1 react-dom@19.3.1 playwright@1.66.0\nnpx --no-install playwright install chromium --only-shell\nnode ./example/prepare.mjs\n" + cli + " audit ./example/case.json --trust"),
-      el2("p", {}, "源码仓将 npx --no-install dsh-ui 换成 node bin/dsh-ui.mjs。每次改动后重跑构建与验收。上线前还要在真实宿主核对权限、写入和重启结果。"),
-      el2("details", {}, [el2("summary", {}, "查看界面源码 · " + cfg.entry), createCodeSnippet({ language: "JavaScript", code: view_default })])
+    $("#handoff").replaceChildren(
+      el2("h3", {}, `${name} · ${template.id}`),
+      el2("p", {}, `${template.summary}。${task}`),
+      el2("h3", {}, "在自己的项目里生成模板（Node >= 22.13）"),
+      snippet(
+        `npm install -D @oxmumu3/dsh-ui@${registry_default.version}
+${cli} --version
+${cmd} --dry-run
+${cmd}`
+      ),
+      el2("h3", {}, "本地构建与自动体检（需本地安装 Playwright）"),
+      snippet(
+        `npm install -D esbuild@0.28.2 react@19.3.1 react-dom@19.3.1 playwright@1.66.0
+npx --no-install playwright install chromium --only-shell
+node ./example/prepare.mjs
+${cli} scan ./example/preview.html --trust
+${cli} audit ./example/case.json --trust`
+      ),
+      el2("details", {}, [
+        el2("summary", {}, "查看开发者模板任务说明"),
+        createCodeSnippet({ code: notes, language: "任务说明" })
+      ]),
+      el2("details", {}, [
+        el2("summary", {}, `查看界面源码 · ${cfg.entry}`),
+        createCodeSnippet({ language: "JavaScript", code: view_default })
+      ])
     );
+    applyTheme();
   }
   function panel(id) {
-    for (const btn of document.querySelectorAll(".mast button")) {
+    activePanel = id;
+    for (const btn of document.querySelectorAll(".mast nav button")) {
       const active = btn.dataset.panel === id;
       btn.setAttribute("aria-pressed", String(active));
       $("#" + btn.dataset.panel).hidden = !active;
     }
-    if (id === "guide") guide();
-    if (id === "gallery") show();
+    if (id === "guide") buildGuide();
+    if (id === "lab" && activeTask === "reading-triage" && !triageCleanup) mountTriage();
+    applyTheme();
   }
-  for (const b of document.querySelectorAll(".mast button")) b.onclick = () => panel(b.dataset.panel);
+  for (const b of document.querySelectorAll(".mast nav button")) {
+    b.onclick = () => panel(b.dataset.panel);
+  }
   $("#take").onclick = () => {
     panel("guide");
     $("#guide h1").tabIndex = -1;
     $("#guide h1").focus();
   };
-  function show() {
-    const spec = registry_default.primitives.find((p) => p.id === $("#primitive").value) || registry_default.primitives[0];
-    const area = $("#live"), msg = el2("p", { role: "status" });
-    const say = (text) => () => msg.textContent = text;
-    const btn = (label, fn) => createButton({ label, onClick: fn });
-    const finish = (decision) => () => {
-      area.replaceChildren(createActionCard({ title: "检查保存目录", decision }), btn("重置示例", show), msg);
-      msg.textContent = "需要重新体验时，可重置示例。";
-      area.querySelector("button")?.focus();
-    };
-    const settleApproval = (decisionLabel, stateName) => () => {
-      area.replaceChildren(
-        createCard({
-          title: "workspace.rules.json",
-          body: el2("div", {}, [createStatusIndicator({ state: stateName, label: decisionLabel })])
-        }),
-        btn("重置示例", show),
-        msg
-      );
-      msg.textContent = decisionLabel + " · 需要重新体验时，可重置示例。";
-      area.querySelector("button")?.focus();
-    };
-    const demos = {
-      "panel-shell": () => createPanelShell({ children: "工作区内容", topbar: createTopbar({ brand: "检查记录", draggable: false }) }),
-      topbar: () => createTopbar({ brand: "本地快照", draggable: false, right: btn("检查", say("检查完成")) }),
-      section: () => createSection({ title: "通知", description: "仅在发现冲突时提示。", children: createSwitch({ ariaLabel: "冲突通知" }) }),
-      colophon: () => createColophon({ name: "dsh-ui", version: registry_default.version }),
-      button: () => btn("保存快照", say("已保存示例快照")),
-      "segmented-control": () => createSegmentedControl({ options: ["全部", "异常"].map((value) => ({ value, label: value })), value: "全部", onChange: (v) => say(v)() }),
-      tabs: () => createTabs({ items: ["概览", "记录"].map((id) => ({ id, label: id })), activeId: "概览", onChange: (s) => say(s)() }),
-      switch: () => createSwitch({ ariaLabel: "自动检查", onChange: (v) => say(v ? "已开启" : "已关闭")() }),
-      input: () => createSearchField({ label: "搜索规则", id: "search", onChange: (q) => say(q ? "正在筛选 " + q : "显示全部")() }),
-      "settings-row": () => createSettingsRow({ title: "仅显示异常", control: createSwitch({ ariaLabel: "仅显示异常" }) }),
-      card: () => createCard({ title: "工作区", body: "3 条规则 · 1 处冲突" }),
-      "list-row": () => createListRow({ title: "快照保存目录", meta: "今天", onClick: say("workspace/snapshots") }),
-      "status-indicator": () => ["running", "wait", "error", "done"].map((state) => createStatusIndicator({ state })),
-      dialog: () => {
-        const dlg = createDialog({ title: "检查详情", body: "快照保存目录有冲突。" });
-        return [btn("查看详情", (e) => dlg.openModal(e.currentTarget)), dlg];
-      },
-      feedback: () => createEmptyState({ title: "未找到异常", description: "请尝试调整筛选条件。", actionLabel: "查看全部", onAction: say("3 条检查记录") }),
-      "action-card": () => createActionCard({ title: "检查保存目录", scope: "只读检查示例工作区。", confirmLabel: "开始", onConfirm: finish("示例检查完成"), onDismiss: finish("已跳过") }),
-      "execution-trace": () => createExecutionTrace({ steps: [{ title: "读取快照", state: "done", stateLabel: "完成", detail: "workspace/snapshots" }] }),
-      "approval-banner": () => createApprovalBanner({ scope: "workspace.rules.json", onApprove: settleApproval("已确认示例授权", "done"), onDeny: settleApproval("已拒绝示例授权", "wait") }),
-      "code-snippet": () => snippet("npx --no-install dsh-ui list"),
-      tooltip: () => createTooltip({ target: createKbd("⌘ K"), text: "打开搜索" }),
-      "revision-controller": () => [
-        createCard({ title: "版本与迟到回执隔离", body: "同一对象原地演进（v1 → v2），停止或改稿后自动丢弃过期 v1 回执。" }),
-        btn("模拟改稿并拦截旧回执", say("已切至版本 v2，迟到的 v1 回执已被丢弃"))
-      ],
-      "transaction-gate": () => [
-        createCard({ title: "五态回执与防重门禁", body: "回执丢失时进入待核对锁定态，禁止盲目重发副作用。" }),
-        btn("模拟回执未知", say("结果待核对 · 已锁定写入，仅允许只读查询"))
-      ],
-      "collection-focus": () => [
-        createCard({ title: "列表移除焦点接续", body: "按回车将当前未读项归档后，焦点自动落到下一项或空态恢复键。" }),
-        btn("模拟按回车归档", say("当前项已移出筛选视图，焦点已移至下一项"))
-      ],
-      "draft-store": () => [
-        createCard({ title: "草稿与已提交版本隔离", body: "清空或修补失败草稿不会误撤回上一版已生效方案，回退不继承旧执行许可。" }),
-        btn("模拟清空草稿", say("仅清空未提交草稿，上一版已生效记录保持不变"))
-      ],
-      "session-handoff": () => [
-        createCard({ title: "会话交接与错误通道隔离", body: "预填草稿不覆盖已有输入且不伪称已发送；后台轮询不擦除写操作报错。" }),
-        btn("模拟填入会话草稿", say("草稿已填入待发送（未自动提交，原输入已保护）"))
-      ]
-    };
-    const renderDemo = demos[spec.id] || (() => createCard({ title: spec.title, body: spec.role }));
-    area.replaceChildren(...[renderDemo()].flat(), msg);
-    $("#api").replaceChildren(
-      el2("h2", {}, spec.title),
-      el2("p", {}, spec.role),
-      snippet("npx --no-install dsh-ui init --flavor dom\nnpx --no-install dsh-ui add " + spec.id),
-      el2("p", {}, "Host React · " + spec.factories.react.join(", ")),
-      el2("p", {}, "DOM · " + spec.factories.dom.join(", "))
-    );
-    if (spec.id === "action-card") {
-      $("#api").append(
-        el2("p", {}, "让用户确认前，说明操作会影响什么。确认后传入 decision 收起按钮。未收到回执时先核对，避免重复提交。"),
-        createCodeSnippet({ language: "JavaScript", code: `import { createActionCard } from './src-ui/index.js';
-const target = document.querySelector('#card');
-function render(decision) {
-  target.replaceChildren(createActionCard({
-    title: '检查目录', scope: '只读示例数据', decision,
-    confirmLabel: '开始',
-    onConfirm: () => render('示例检查完成'),
-    onDismiss: () => render('已跳过')
-  }));
-}
-render();` })
-      );
-    }
-    theme();
+  buildGallery();
+  reset(true);
+  if (isFixture) {
+    document.body.classList.add("fixture");
+    panel("lab");
+  } else {
+    panel("gallery");
   }
-  registry_default.primitives.forEach((p) => $("#primitive").add(new Option(p.title, p.id)));
-  $("#primitive").onchange = show;
+  applyTheme();
 })();
-</script></body></html>
+</script>
+</body>
+</html>
